@@ -25,3 +25,4 @@ jobs:
       - run: npm run lint:package
       - run: npm test
       - run: npm run build-storybook
+      - run: npm run check:browser

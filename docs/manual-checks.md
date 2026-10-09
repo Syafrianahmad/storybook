@@ -5,9 +5,9 @@ Automated tools such as axe catch only part of the problems. These checks run by
 Start Storybook with `npm run storybook` and open the stories in the iframe view, for example
 `http://localhost:6006/iframe.html?viewMode=story&id=components-tabs--default`.
 
-## 1. Real keyboard in a real browser (automated, 2026-10-09)
+## 1. Real keyboard in a real browser (automated)
 
-Tests use synthetic events, so these were also run with real (trusted) key presses in Chromium against the dev server. All passed.
+The story tests use synthetic events, so `npm run check:browser` repeats the key checks with real (trusted) key presses in Chromium against the built Storybook. Run `npm run build-storybook` first. It also runs in CI. Add `-- --shots ./shots` to save screenshots, or `-- --url http://localhost:6006` to use a running Storybook. What it checks:
 
 - **Dialog:** focus lands on "Keep workspace"; Tab and Shift+Tab wrap inside; focus never leaves after 6 more Tabs; Escape closes; focus returns to the opener.
 - **Tabs:** Tab enters on the selected tab; Right Arrow, End, wrap-around and Left Arrow move and select; the next Tab goes to the panel.

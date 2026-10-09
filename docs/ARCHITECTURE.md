@@ -1,0 +1,69 @@
+# Architecture
+
+## Shape of the repo
+
+```
+src/
+  index.ts              public API: components and their prop types
+  components/<Name>/    <Name>.tsx  <Name>.css  <Name>.stories.tsx
+  tokens/               tokens.css (source of truth), contrast.ts, parse.ts, tokens.test.ts, Tokens.stories.tsx
+.storybook/             main.ts, preview.tsx (theme switch, fonts, a11y mode), preview.css
+scripts/check-browser.mjs   real-browser checks against storybook-static/
+docs/                   these documents
+.github/workflows/      ci.yml, release.yml
+.changeset/             release notes and versioning
+```
+
+`src/App.tsx`, `src/main.tsx`, `index.html`, `src/assets` and `public/` are leftovers from the Vite template. They are not part of the library, and `npm run dev` runs them. Removing them is an open decision.
+
+## How the pieces connect
+
+```mermaid
+flowchart LR
+  T[tokens.css<br/>--cl-* values] --> C[Component CSS<br/>var--cl-*]
+  T --> TT[tokens.test.ts<br/>contrast pairs, both themes]
+  C --> X[Component .tsx]
+  X --> I[src/index.ts]
+  I --> L[dist/index.js + index.css + .d.ts]
+  T -->|cp| D[dist/tokens.css]
+  X --> S[Stories + play tests]
+  S --> V[Vitest browser mode + axe]
+  S --> SB[Storybook static build]
+  SB --> CB[check:browser]
+```
+
+One rule holds it together: **a colour exists in exactly one place**, `tokens.css`. Components read it through `var(--cl-*)`, the contrast test reads the same text, and the Storybook `ThemeSwitch` story checks that the theme switch really changes the computed values. No TypeScript copy of a hex value can drift.
+
+## Build pipeline (`npm run build`)
+
+1. `tsc -b` typechecks the app, stories and tests (no emit).
+2. `vite build` in library mode: one ESM bundle from `src/index.ts`. React and `react/jsx-runtime` are external, so the library never ships its own React. `copyPublicDir` is off.
+3. `tsc -p tsconfig.build.json` emits only type declarations (`emitDeclarationOnly`, `rootDir: src`).
+4. `cp src/tokens/tokens.css dist/tokens.css` ships the tokens as a separate file.
+
+Package surface (`package.json` `exports`): `.` (types and ESM), `./index.css`, `./tokens.css`. `files` is `dist`; `sideEffects` lists CSS so bundlers keep it. React 19 is a peer dependency. `private: true` stays until the first release. publint checks the result in CI.
+
+## Components and their design decisions
+
+| Component | Decision | Why |
+| --- | --- | --- |
+| Button | Rest props go to a native `<button>`. `type="button"` default. `loading` is not `disabled`. | A button in a form must not submit by accident. `disabled` drops keyboard focus. |
+| TextField | `error` is a prop; no validation inside. The error slot is always rendered. | Small API, the app owns the rules and the timing. No layout shift. |
+| Tabs | One component, `<Tabs label items />`. Roving tabindex. Selection follows focus. | Simple interface; ARIA cannot be wired wrongly. Fits panels that are already loaded. |
+| Dialog | Native `<dialog>` + `showModal()`. Escape and the Tab cycle handled in the component. Backdrop click does nothing. | The browser provides inert background and focus return. Synthetic test events do not drive native keys, and a stray click must not answer a destructive question. |
+
+Known limits: Tabs has no controlled `value`, manual activation, vertical orientation or disabled tab. Dialog has no close button, other sizes or exit animation. A TextField error that wraps to several lines still adds height.
+
+## Storybook
+
+`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>`, and sets `a11y.test` to `'error'`, so an axe violation fails the test. Dark variants exist as separate stories so axe checks both themes.
+
+## CI and release
+
+- **CI** (`ci.yml`, on push to `main` and on pull requests): install, Playwright Chromium, lint, build, publint, tests, Storybook build, then `check:browser` against that build. Read-only permissions.
+- **Release** (`release.yml`, manual for now): Changesets opens a "Version Packages" pull request; merging it publishes with npm trusted publishing and provenance (`id-token: write`). No npm token is stored. The first release must be done by hand because npm needs the package to exist before a trusted publisher can be set.
+- Actions are pinned to major tags, not commit SHAs.
+
+## Decisions not taken (on purpose)
+
+No Tailwind or CSS-in-JS, no headless dependency for the four components, no CommonJS build, no automatic dark mode, no Chromatic, no polymorphic `as` prop, no monorepo.

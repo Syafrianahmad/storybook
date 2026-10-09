@@ -85,12 +85,14 @@ export const OverflowHint: Story = {
   play: async ({ canvas }) => {
     const list = canvas.getByRole('tablist')
     const mask = () => getComputedStyle(list).maskImage
-    await waitFor(() => expect(mask()).toContain('to right')) // more tabs to the right
-    await expect(mask()).not.toContain('to left')
+    const right = /to right|90deg/ // Chromium may serialise "to right" as 90deg
+    const left = /to left|270deg/
+    await waitFor(() => expect(mask()).toMatch(right)) // more tabs to the right
+    await expect(mask()).not.toMatch(left)
     await userEvent.tab()
     await userEvent.keyboard('{End}')
-    await waitFor(() => expect(mask()).toContain('to left')) // scrolled to the end: more tabs to the left
-    await expect(mask()).not.toContain('to right')
+    await waitFor(() => expect(mask()).toMatch(left)) // scrolled to the end: more tabs to the left
+    await expect(mask()).not.toMatch(right)
   },
 }
 

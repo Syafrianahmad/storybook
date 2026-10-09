@@ -1,0 +1,61 @@
+# Testing
+
+Automated tools catch only part of accessibility, so the strategy has four layers. Run the first two with one command: `npm test`.
+
+| Layer | What it proves | Where | How to run |
+| --- | --- | --- | --- |
+| 1. Token tests | Every colour pairing meets the Contrast floor in light and dark. | `src/tokens/tokens.test.ts` (Vitest project `tokens`, Node) | `npm test` |
+| 2. Story tests | Each story renders, its `play` function passes, and axe finds no violation, in light and dark. | `src/**/*.stories.tsx` (Vitest project `storybook`, Chromium via Playwright) | `npm test` |
+| 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real Tab and Escape, reflow at 320 and 640 px, full-width dialog actions and the tab fade on a narrow screen, reduced motion, forced colours. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
+| 4. Manual | Screen reader behaviour and zoom, by a person. | [manual-checks.md](manual-checks.md) | Before a release |
+
+Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run build-storybook`. CI runs layers 1 to 3 and the package checks. Only layer 4 is by hand.
+
+## Layer 1: tokens
+
+- Pairings are a list of `[foreground, background, minimum]`, separate from the colour values. The policy stays when values change.
+- The contrast function is calibrated against published WCAG examples (21:1, 4.48:1, 5.74:1), not against its own formula, so the test is not circular.
+- The test reads `tokens.css` with `node:fs`, because Vitest blanks CSS imports in Node.
+- The `ThemeSwitch` story (browser) checks that setting `data-theme` changes computed token values.
+
+## Layer 2: stories
+
+- **A story is a test.** The addon runs a smoke render plus the `play` function.
+- **Seam first.** Before writing tests for a component, agree what is tested and through which public surface: roles and names, keyboard, states, axe.
+- **Query like a user.** `canvas.getByRole('button', { name: 'Simpan' })`, not class names.
+- **Share contracts.** Button's `keyboardContract` is one `play` function reused by several stories.
+- **Dark twins.** Each state has a `...Dark` story (`globals: { theme: 'dark' }`) so axe checks contrast in both themes.
+- **A11y mode is `error`.** `.storybook/preview.tsx` makes an axe violation fail the test. It has been shown to bite: a button without an accessible name fails with `button-name`.
+- **Measure layout when layout is the claim.** `ErrorKeepsLayout` compares heights with and without an error.
+
+## Writing a test for a new behaviour
+
+1. Agree the seam.
+2. Write the story or test and watch it fail for the right reason.
+3. Implement until it passes.
+4. For a policy test (like contrast), break the input once to prove the test fails.
+5. Run the full suite more than once if timing or animation is involved.
+
+## Traps
+
+- `user-event` is synthetic. It does not drive native Escape or Tab on a `<dialog>`; `Dialog` handles those keys itself and layer 3 covers the real thing.
+- `toBeVisible()` on an animating element is flaky (opacity starts at 0). Check the `open` attribute instead.
+- Vitest blanks CSS imports in Node. Read the file as text.
+- Chromium may serialise a computed `to right` gradient as `90deg` (and `to left` as `270deg`). Match both with a regex, not a string.
+- A story with a `play` function runs it on load, also in the iframe that `check:browser` opens. The state you see is the state after `play` (the `OverflowHint` story ends scrolled to the last tab).
+- A browser check that cannot fail proves nothing. After writing one, break the code once and watch it fail.
+- On Arch-based systems install the browser with `npx playwright install chromium`.
+
+## Limits
+
+- axe finds only part of WCAG issues, so layers 3 and 4 are required, not optional.
+- No visual regression testing. Visual changes are reviewed in Storybook.
+- README code examples were compiled once by hand; no CI step keeps them honest. Idea: turn them into stories or a `tsc` check.
+- Manual screen reader results are still empty.
+
+## Release checklist
+
+1. CI is green.
+2. `npm run check:browser` passes against a fresh `build-storybook`.
+3. The screen reader table in `manual-checks.md` has a row for this release.
+4. `npm pack --dry-run` shows only `dist`, the README, the LICENSE and `package.json`.

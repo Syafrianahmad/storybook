@@ -167,6 +167,10 @@ Name the thing in the title and repeat the verb on the buttons. Avoid "Are you s
 | `Tabs` | `<Tabs label items />`. One tab stop for the whole list; arrow keys, Home and End move between tabs and selection follows focus. |
 | `Dialog` | A native `<dialog>` opened with `showModal()`. Focus goes to the first control, cycles inside, and returns to the opener. Escape closes; clicking the dimmed page does not. |
 
+## Project docs
+
+Product requirements, architecture, design system, code style, testing and rules for AI agents are in [docs/](docs/README.md).
+
 ## Accessibility
 
 - Native elements first; ARIA only where no native element does the job.
@@ -180,6 +184,7 @@ Name the thing in the title and repeat the verb on the buttons. Avoid "Are you s
 npm run storybook   # docs and sandbox on :6006
 npm test            # token tests and every story, in a real browser
 npm run build       # library into dist/
+npm run build-storybook && npm run check:browser   # real key presses in a real browser
 ```
 
 ## Release

@@ -29,6 +29,7 @@
     "build-storybook": "storybook build",
     "test": "vitest run",
     "lint:package": "publint",
+    "check:browser": "node scripts/check-browser.mjs",
     "changeset": "changeset",
     "release": "npm run build && changeset publish"
   },
