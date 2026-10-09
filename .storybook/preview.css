@@ -1,0 +1,5 @@
+body {
+  background: var(--cl-color-bg);
+  color: var(--cl-color-text);
+  font-family: var(--cl-font-sans);
+}
