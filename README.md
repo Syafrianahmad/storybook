@@ -2,7 +2,7 @@
 
 Accessible React components, tested for keyboard use and ARIA, written in TypeScript.
 
-> **Status: work in progress, source only.** Not published to npm. Only `Button`, `TextField` and `Tabs` exist. `@your-scope` in `package.json` is a placeholder for a future npm scope.
+> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs` and `Dialog` exist. `@your-scope` in `package.json` is a placeholder for a future npm scope.
 
 ## Run it
 
@@ -38,7 +38,7 @@ Dark theme: set `data-theme="dark"` on any ancestor, for example `<html data-the
 | `Button` | Variants `primary`, `secondary`, `danger`. Sizes `md`, `lg`. `loading` keeps focus and ignores activation. |
 | `TextField` | Label, hint and error tied to one input. The app decides when to pass `error` (usually after blur). The error line keeps its height, so nothing jumps. |
 | `Tabs` | `<Tabs label items />`. One tab stop for the whole list; arrow keys, Home and End move between tabs and selection follows focus. |
-| `Dialog` | Planned |
+| `Dialog` | A native `<dialog>` opened with `showModal()`. Focus goes to the first control, cycles inside, and returns to the opener. Escape closes; clicking the dimmed page does not. |
 
 ## Accessibility
 

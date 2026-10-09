@@ -1,0 +1,65 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). */
+.dialog {
+  box-sizing: border-box;
+  width: min(28rem, calc(100% - 2rem));
+  padding: var(--cl-space-6);
+  border: 1px solid var(--cl-color-border-control);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  color: var(--cl-color-text);
+  box-shadow: var(--cl-shadow-overlay);
+  font: 400 var(--cl-text-md) / 1.55 var(--cl-font-sans);
+}
+
+.dialog[open] {
+  animation: dialog-enter var(--cl-motion-enter) var(--cl-ease-out);
+}
+
+/* Custom properties are not reliable inside ::backdrop, so this one value is literal. */
+.dialog::backdrop {
+  background: rgb(10 14 20 / 0.55);
+}
+
+.dialog__title {
+  margin: 0 0 var(--cl-space-2);
+  font: 600 var(--cl-text-lg) / 1.3 var(--cl-font-sans);
+}
+
+.dialog__description {
+  margin: 0 0 var(--cl-space-4);
+  color: var(--cl-color-text-muted);
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-4);
+  justify-content: flex-end;
+  margin-top: var(--cl-space-6);
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: dialog-fade var(--cl-motion-press) linear;
+  }
+}

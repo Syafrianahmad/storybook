@@ -19,6 +19,7 @@
   --cl-color-on-danger: #FFFFFF;
   --cl-color-success: #1B6B3A;
   --cl-shadow-panel: 0 1px 3px rgba(20, 24, 31, 0.06);
+  --cl-shadow-overlay: 0 8px 32px rgba(20, 24, 31, 0.08);
 
   --cl-font-sans: 'Instrument Sans', system-ui, sans-serif;
   --cl-font-mono: 'DM Mono', ui-monospace, monospace;
@@ -71,4 +72,5 @@
   --cl-color-on-danger: #2A0A08;
   --cl-color-success: #6FD08C;
   --cl-shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --cl-shadow-overlay: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
