@@ -17,7 +17,7 @@ Tests use synthetic events, so these were also run with real (trusted) key press
 - **Reduced motion:** the spinner stops; the dialog only fades.
 - **Forced colours:** the focus ring is still drawn (solid, 2 px).
 
-Known rough edges seen in screenshots at 320 px: Dialog buttons wrap onto two right-aligned rows, and a clipped tab gives no visual hint that more tabs exist.
+Two rough edges seen in screenshots at 320 px were fixed the same day: Dialog actions now take the full width on narrow screens, and the Tabs list fades the edge where more tabs wait (tested by the `OverflowHint` story).
 
 ## 2. Screen reader (by hand)
 

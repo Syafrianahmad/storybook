@@ -3,6 +3,20 @@
   display: flex;
   overflow-x: auto; /* many tabs scroll sideways; they never wrap or fold into a menu */
   border-bottom: 1px solid var(--cl-color-divider);
+  scroll-padding-inline: 2rem; /* a tab scrolled into view clears the fade below */
+}
+
+/* Fade the edge where more tabs wait, so a clipped tab reads as "scroll for more". */
+.tabs__list[data-more-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+
+.tabs__list[data-more-start] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+
+.tabs__list[data-more-start][data-more-end] {
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
 }
 
 .tabs__tab {

@@ -38,6 +38,13 @@
   margin-top: var(--cl-space-6);
 }
 
+/* On a narrow screen each action takes the full width: bigger targets, no ragged rows. */
+@media (max-width: 30rem) {
+  .dialog__actions > * {
+    flex: 1 1 100%;
+  }
+}
+
 @keyframes dialog-enter {
   from {
     opacity: 0;

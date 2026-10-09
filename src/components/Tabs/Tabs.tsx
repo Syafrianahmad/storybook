@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import './Tabs.css'
 
@@ -19,6 +19,24 @@ export function Tabs({ label, items, defaultValue, onChange }: TabsProps) {
   const base = useId()
   const [selected, setSelected] = useState(defaultValue ?? items[0]?.id)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // Which edges have tabs scrolled out of view, so the list can fade them.
+  const [more, setMore] = useState({ start: false, end: false })
+  const measure = useCallback(() => {
+    const list = listRef.current
+    if (!list) return
+    const start = list.scrollLeft > 1
+    const end = list.scrollLeft + list.clientWidth < list.scrollWidth - 1
+    setMore((current) => (current.start === start && current.end === end ? current : { start, end }))
+  }, [])
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [measure])
   const tabId = (id: string) => `${base}-tab-${id}`
   const panelId = (id: string) => `${base}-panel-${id}`
 
@@ -46,7 +64,15 @@ export function Tabs({ label, items, defaultValue, onChange }: TabsProps) {
 
   return (
     <div className="tabs">
-      <div role="tablist" aria-label={label} className="tabs__list">
+      <div
+        ref={listRef}
+        role="tablist"
+        aria-label={label}
+        className="tabs__list"
+        data-more-start={more.start || undefined}
+        data-more-end={more.end || undefined}
+        onScroll={measure}
+      >
         {items.map((item, index) => (
           <button
             key={item.id}

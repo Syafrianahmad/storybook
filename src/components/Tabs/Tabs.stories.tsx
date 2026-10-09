@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent } from 'storybook/test'
+import { expect, fn, userEvent, waitFor } from 'storybook/test'
 import { Tabs } from './Tabs'
 
 const items = [
@@ -72,6 +72,37 @@ export const Navigation: Story = {
     await userEvent.click(canvas.getByRole('tab', { name: 'Keyboard' }))
     await expect(selectedName()).toHaveAccessibleName('Keyboard')
     await expect(args.onChange).toHaveBeenLastCalledWith('keyboard')
+  },
+}
+
+// A list wider than its box scrolls and fades the edge where more tabs wait.
+export const OverflowHint: Story = {
+  render: (args) => (
+    <div style={{ width: 220 }}>
+      <Tabs {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole('tablist')
+    const mask = () => getComputedStyle(list).maskImage
+    await waitFor(() => expect(mask()).toContain('to right')) // more tabs to the right
+    await expect(mask()).not.toContain('to left')
+    await userEvent.tab()
+    await userEvent.keyboard('{End}')
+    await waitFor(() => expect(mask()).toContain('to left')) // scrolled to the end: more tabs to the left
+    await expect(mask()).not.toContain('to right')
+  },
+}
+
+// When every tab fits there is nothing to hint at.
+export const NoHintWhenTabsFit: Story = {
+  render: (args) => (
+    <div style={{ width: 800 }}>
+      <Tabs {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(getComputedStyle(canvas.getByRole('tablist')).maskImage).toBe('none')
   },
 }
 
