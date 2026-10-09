@@ -44,6 +44,7 @@ Dark theme: set `data-theme="dark"` on any ancestor, for example `<html data-the
 
 - Native elements first; ARIA only where no native element does the job.
 - Every story is checked with the Storybook accessibility addon, in light and dark. Axe catches only part of WCAG, so keyboard and screen reader checks are also done by hand.
+- The by-hand checks and their results are in [docs/manual-checks.md](docs/manual-checks.md).
 - Text contrast is 4.5:1 and control borders and the focus ring are 3:1. A test enforces this for every colour token in both themes.
 
 ## Develop

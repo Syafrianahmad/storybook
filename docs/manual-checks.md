@@ -1,0 +1,43 @@
+# Manual accessibility checks
+
+Automated tools such as axe catch only part of the problems. These checks run by hand before every release. Record each run in the table at the bottom.
+
+Start Storybook with `npm run storybook` and open the stories in the iframe view, for example
+`http://localhost:6006/iframe.html?viewMode=story&id=components-tabs--default`.
+
+## 1. Real keyboard in a real browser (automated, 2026-10-09)
+
+Tests use synthetic events, so these were also run with real (trusted) key presses in Chromium against the dev server. All passed.
+
+- **Dialog:** focus lands on "Keep workspace"; Tab and Shift+Tab wrap inside; focus never leaves after 6 more Tabs; Escape closes; focus returns to the opener.
+- **Tabs:** Tab enters on the selected tab; Right Arrow, End, wrap-around and Left Arrow move and select; the next Tab goes to the panel.
+- **TextField:** hint and error are both in `aria-describedby`; the accessibility tree shows the input as invalid.
+- **Button:** loading keeps the same width (92 px idle and busy).
+- **Reflow:** no horizontal scroll at 640 px (200% zoom) and 320 px (400% zoom) for all four components.
+- **Reduced motion:** the spinner stops; the dialog only fades.
+- **Forced colours:** the focus ring is still drawn (solid, 2 px).
+
+Known rough edges seen in screenshots at 320 px: Dialog buttons wrap onto two right-aligned rows, and a clipped tab gives no visual hint that more tabs exist.
+
+## 2. Screen reader (by hand)
+
+Use Orca with Firefox on Linux. The wording below is what to listen for; exact speech differs between screen readers and versions.
+
+Setup on Arch-based systems: `sudo pacman -S orca`, then run `orca` (toggle with Super+Alt+S on GNOME). Orca's modifier key is Insert or Caps Lock.
+
+| Component | Do this | You should hear |
+| --- | --- | --- |
+| Button (`components-button--primary`) | Tab to the button. | The label and "button". |
+| Button loading (`components-button--loading`) | Tab to the button. Press Enter. | The label and "button", and nothing happens when activated. |
+| TextField (`components-textfield--default`) | Tab into the field. | The label, "edit", then the hint. |
+| TextField error (`components-textfield--with-error`) | Tab into the field. | The label, "invalid entry", the hint, then the error. |
+| Tabs (`components-tabs--default`) | Tab into the list. Press Right Arrow. | "About Tabs, tab list", the tab name, "selected", its position (for example 1 of 3). Then the next tab. |
+| Dialog (`components-dialog--open-light`) | Look at what is read when it opens. Tab around. Press Escape. | The title as the dialog name, then its description, then "Keep workspace, button". Focus stays inside. After Escape you are back on "Delete Analytics". |
+
+Also check each component at 200% browser zoom (Ctrl and +) and with the system set to reduced motion.
+
+## Results
+
+| Date | Browser | Screen reader | Component | Pass? | Notes |
+| --- | --- | --- | --- | --- | --- |
+|  |  |  |  |  |  |
