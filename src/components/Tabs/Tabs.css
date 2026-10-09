@@ -1,0 +1,42 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). */
+.tabs__list {
+  display: flex;
+  overflow-x: auto; /* many tabs scroll sideways; they never wrap or fold into a menu */
+  border-bottom: 1px solid var(--cl-color-divider);
+}
+
+.tabs__tab {
+  flex: none;
+  min-height: 3rem;
+  margin-bottom: -1px;
+  padding-inline: var(--cl-space-6);
+  border: 0;
+  border-bottom: 3px solid transparent; /* the underline is a shape, so selection does not rely on colour */
+  background: none;
+  color: var(--cl-color-text-muted);
+  font: 500 var(--cl-text-md) / 1.5 var(--cl-font-sans); /* same weight when selected: no layout shift */
+  cursor: pointer;
+}
+
+.tabs__tab:hover {
+  background: var(--cl-color-accent-soft);
+  color: var(--cl-color-text);
+}
+
+.tabs__tab[aria-selected='true'] {
+  border-bottom-color: var(--cl-color-accent);
+  color: var(--cl-color-text);
+}
+
+/* The ring is drawn inside: the list clips anything outside its box. */
+.tabs__tab:focus-visible,
+.tabs__panel:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: -2px;
+}
+
+.tabs__panel {
+  padding: var(--cl-space-6);
+  color: var(--cl-color-text);
+  font: 400 var(--cl-text-md) / 1.55 var(--cl-font-sans);
+}

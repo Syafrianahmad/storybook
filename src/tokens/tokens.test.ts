@@ -26,6 +26,7 @@ const pairs: [string, string, number][] = [
   ['color-text', 'color-surface', TEXT],
   ['color-text-muted', 'color-bg', TEXT],
   ['color-text-muted', 'color-surface', TEXT],
+  ['color-text', 'color-accent-soft', TEXT], // hover background of secondary buttons and tabs
   ['color-accent', 'color-bg', TEXT], // links and the focus ring sit on the page
   ['color-accent', 'color-surface', TEXT],
   ['color-accent', 'color-accent-soft', TEXT],
