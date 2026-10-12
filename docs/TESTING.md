@@ -9,7 +9,7 @@ Automated tools catch only part of accessibility, so the strategy has four layer
 | 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real Tab and Escape, reflow at 320 and 640 px, full-width dialog actions and the tab fade on a narrow screen, reduced motion, forced colours, and each story keeping its own theme on a docs page. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
 | 4. Manual | Screen reader behaviour and zoom, by a person. | [manual-checks.md](manual-checks.md) | Before a release |
 
-Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run build-storybook`. CI runs layers 1 to 3 and the package checks. Only layer 4 is by hand.
+Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run check:package` (packs the tarball and installs it into an empty project: files shipped, strict type-check with `skipLibCheck: false`, server render, CSS exports), `npm run build-storybook`. CI runs layers 1 to 3 and the package checks. Only layer 4 is by hand.
 
 ## Layer 1: tokens
 
@@ -46,6 +46,8 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 - A story with a `play` function runs it on load, also in the iframe that `check:browser` opens. The state you see is the state after `play` (the `OverflowHint` story ends scrolled to the last tab).
 - A browser check that cannot fail proves nothing. After writing one, break the code once and watch it fail.
 - On Arch-based systems install the browser with `npx playwright install chromium`.
+- `tsc` keeps side-effect imports in `.d.ts` files, so `import './Button.css'` once leaked into the published types and broke consumers who do not set `skipLibCheck`. `scripts/strip-css-imports.mjs` removes them, and `check:package` type-checks with `skipLibCheck: false` to catch a return.
+- `npm pack --json` prints an array on npm 10 (Node 22 in CI) and an object keyed by package name on npm 12. Read both.
 
 ## Limits
 
@@ -59,4 +61,4 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 1. CI is green.
 2. `npm run check:browser` passes against a fresh `build-storybook`.
 3. The screen reader table in `manual-checks.md` has a row for this release.
-4. `npm pack --dry-run` shows only `dist`, the README, the LICENSE and `package.json`.
+4. `npm run check:package` passes. It also checks that the tarball holds only `dist`, the README, the LICENSE and `package.json`.

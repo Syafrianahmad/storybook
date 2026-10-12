@@ -57,7 +57,7 @@ It is also a portfolio piece. Every claim (keyboard works, contrast holds, the p
 
 ## Acceptance
 
-A change is done when CI is green: `npm run lint`, `npm run build`, `npm run lint:package`, `npm test`, `npm run build-storybook`, `npm run check:browser`. Before a release, the screen reader table in [manual-checks.md](manual-checks.md) is filled in.
+A change is done when CI is green: `npm run lint`, `npm run build`, `npm run lint:package`, `npm run check:package`, `npm test`, `npm run build-storybook`, `npm run check:browser`. Before a release, the screen reader table in [manual-checks.md](manual-checks.md) is filled in.
 
 ## Status
 
@@ -77,7 +77,6 @@ A change is done when CI is green: `npm run lint`, `npm run build`, `npm run lin
 
 - The npm scope, and the product name.
 - GitHub Pages demo: `pages.yml` deploys on pushes to `main`. Storybook writes relative URLs, so no `base` subpath is needed (checked by running `check:browser` against a copy served under a fake subpath).
-- What to do with the leftover Vite demo app (`src/App.tsx`, `src/main.tsx`, `index.html`, `src/assets`). It is not part of the library.
 - Docs language is English. Keep it?
 
 ## Risks
