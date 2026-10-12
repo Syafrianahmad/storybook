@@ -20,7 +20,10 @@ export type TabsProps = {
 export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps) {
   const base = useId()
   const [owned, setOwned] = useState(defaultValue ?? items[0]?.id)
-  const selected = value ?? owned
+  // A requested id that matches no item (items still loading, or a value that is wrong) falls back to the first item,
+  // so the list always has one tab stop.
+  const requested = value ?? owned
+  const selected = items.some((item) => item.id === requested) ? requested : items[0]?.id
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const listRef = useRef<HTMLDivElement>(null)
 
