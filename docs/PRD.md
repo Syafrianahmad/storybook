@@ -70,7 +70,7 @@ A change is done when CI is green: `npm run lint`, `npm run build`, `npm run lin
 | Screen reader pass (Orca) | Pending, run by hand |
 | Distribution | GitHub only for now (no npm account) |
 | npm release | Deferred: needs an npm account, a real scope instead of `@your-scope`, a `repository` field, and removing `private`. `release.yml` is manual until then |
-| Storybook demo on GitHub Pages | Workflow added (`pages.yml`, 2026-10-12). Goes live after Pages is switched to "GitHub Actions" and `develop` is merged into `main` |
+| Storybook demo on GitHub Pages | Live (2026-10-12) at https://syafrianahmad.github.io/storybook/, deployed by `pages.yml` on pushes to `main` |
 | Checkbox, Accordion | Planned for v0.2 |
 
 ## Open questions
