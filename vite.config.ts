@@ -15,7 +15,7 @@ export default defineConfig({
   build: {
     copyPublicDir: false,
     lib: { entry: path.join(dirname, 'src/index.ts'), formats: ['es'], fileName: 'index' },
-    rollupOptions: { external: ['react', 'react/jsx-runtime', 'react-dom'] },
+    rolldownOptions: { external: ['react', 'react/jsx-runtime', 'react-dom'] },
   },
   test: {
     projects: [{

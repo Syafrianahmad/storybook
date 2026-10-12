@@ -61,6 +61,7 @@ Known limits: Tabs has no controlled `value`, manual activation, vertical orient
 ## CI and release
 
 - **CI** (`ci.yml`, on push to `main` and on pull requests): install, Playwright Chromium, lint, build, publint, tests, Storybook build, then `check:browser` against that build. Read-only permissions.
+- **Pages** (`pages.yml`, on push to `main` or manual): builds Storybook and publishes it to GitHub Pages as a public demo. Two jobs, so only the deploy job holds `pages: write`. Needs Settings > Pages > Source: "GitHub Actions" once. No `base` setting is needed because Storybook writes relative URLs.
 - **Release** (`release.yml`, manual for now): Changesets opens a "Version Packages" pull request; merging it publishes with npm trusted publishing and provenance (`id-token: write`). No npm token is stored. The first release must be done by hand because npm needs the package to exist before a trusted publisher can be set.
 - Actions are pinned to major tags, not commit SHAs.
 

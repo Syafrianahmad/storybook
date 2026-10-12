@@ -70,13 +70,13 @@ A change is done when CI is green: `npm run lint`, `npm run build`, `npm run lin
 | Screen reader pass (Orca) | Pending, run by hand |
 | Distribution | GitHub only for now (no npm account) |
 | npm release | Deferred: needs an npm account, a real scope instead of `@your-scope`, a `repository` field, and removing `private`. `release.yml` is manual until then |
-| Storybook demo on GitHub Pages | Deferred by choice (2026-10-09). Run Storybook locally |
+| Storybook demo on GitHub Pages | Workflow added (`pages.yml`, 2026-10-12). Goes live after Pages is switched to "GitHub Actions" and `develop` is merged into `main` |
 | Checkbox, Accordion | Planned for v0.2 |
 
 ## Open questions
 
 - The npm scope, and the product name.
-- GitHub Pages demo: deferred. If it comes back, it needs a `base` subpath.
+- GitHub Pages demo: `pages.yml` deploys on pushes to `main`. Storybook writes relative URLs, so no `base` subpath is needed (checked by running `check:browser` against a copy served under a fake subpath).
 - What to do with the leftover Vite demo app (`src/App.tsx`, `src/main.tsx`, `index.html`, `src/assets`). It is not part of the library.
 - Docs language is English. Keep it?
 
