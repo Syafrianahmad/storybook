@@ -3,3 +3,11 @@ body {
   color: var(--cl-color-text);
   font-family: var(--cl-font-sans);
 }
+
+/* In a docs page each story carries its own theme, so it also carries its own background. */
+.docs-theme {
+  padding: var(--cl-space-4);
+  background: var(--cl-color-bg);
+  color: var(--cl-color-text);
+  font-family: var(--cl-font-sans);
+}
