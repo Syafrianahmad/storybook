@@ -1,0 +1,25 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). */
+/* The whole row is the target, at least the 44px house size. */
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-3);
+  min-height: 2.75rem;
+  color: var(--cl-color-text);
+  font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+  cursor: pointer;
+}
+
+/* The box stays the browser's own control, tinted with the accent colour. */
+.checkbox__input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--cl-color-accent);
+  cursor: pointer;
+}
+
+.checkbox__input:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}

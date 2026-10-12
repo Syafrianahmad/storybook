@@ -1,6 +1,6 @@
 # Rules for AI agents and contributors
 
-An accessible React component library (Button, TextField, Tabs, Dialog), documented in Storybook. Read [CONTEXT.md](../CONTEXT.md) for the vocabulary, then [ARCHITECTURE.md](ARCHITECTURE.md) and [TESTING.md](TESTING.md) before changing code.
+An accessible React component library (Button, TextField, Tabs, Dialog, Checkbox, RadioGroup, Accordion, MenuButton), documented in Storybook. Read [CONTEXT.md](../CONTEXT.md) for the vocabulary, then [ARCHITECTURE.md](ARCHITECTURE.md) and [TESTING.md](TESTING.md) before changing code.
 
 ## Commands
 
@@ -11,7 +11,7 @@ An accessible React component library (Button, TextField, Tabs, Dialog), documen
 | `npm run lint` | ESLint. Delete `storybook-static/` first; see Gotchas. |
 | `npm run build` | Typecheck, library bundle, type declarations, copy `tokens.css` into `dist/`. |
 | `npm run lint:package` | publint on the built package. |
-| `npm run check:package` | Packs the tarball, installs it into an empty project, and checks types and runtime from there. Needs `dist/` and network access. |
+| `npm run check:package` | Packs the tarball, installs it into an empty project, and checks types and runtime from there. It also compiles the README `tsx` examples against that install. Needs `dist/` and network access. |
 | `npm run build-storybook` | Static Storybook in `storybook-static/`. |
 | `npm run check:browser` | Real-browser checks with trusted key presses. Needs `storybook-static/`. |
 | `npm run changeset` | Describe a user-visible change for the changelog. |

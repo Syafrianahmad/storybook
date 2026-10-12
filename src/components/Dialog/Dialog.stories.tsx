@@ -65,13 +65,29 @@ export const FocusAndTrap: Story = {
     const dialog = await canvas.findByRole('dialog')
     const keep = within(dialog).getByRole('button', { name: 'Keep workspace' })
     const remove = within(dialog).getByRole('button', { name: 'Delete workspace' })
+    const close = within(dialog).getByRole('button', { name: 'Close' })
     await expect(keep).toHaveFocus()
     await userEvent.tab()
     await expect(remove).toHaveFocus()
     await userEvent.tab()
+    await expect(close).toHaveFocus()
+    await userEvent.tab()
     await expect(keep).toHaveFocus() // wrapped forward
     await userEvent.tab({ shift: true })
-    await expect(remove).toHaveFocus() // wrapped backward
+    await expect(close).toHaveFocus() // wrapped backward
+  },
+}
+
+// The close button in the header is a second way out, besides Escape: it tells the app and returns focus.
+export const CloseButton: Story = {
+  play: async ({ args, canvas }) => {
+    const opener = canvas.getByRole('button', { name: 'Delete Analytics' })
+    await userEvent.click(opener)
+    const dialog = await canvas.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull())
+    await expect(args.onClose).toHaveBeenCalledTimes(1)
+    await expect(opener).toHaveFocus()
   },
 }
 

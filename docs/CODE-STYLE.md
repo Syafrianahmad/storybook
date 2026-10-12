@@ -21,7 +21,7 @@ There is no formatter configured. The rules below describe what `src/` already d
 ## React
 
 - Hooks follow the lint rules. Use `useId` for ids that link elements (label and input, tab and panel).
-- Controlled by the consumer where the state is theirs (`Dialog` `open`, `TextField` `error`). Own state only where the component owns the behaviour (`Tabs` selection).
+- Controlled by the consumer where the state is theirs (`Dialog` `open`, `TextField` `error`). Where the choice can be either, take `value` and `defaultValue` (`Tabs`, `RadioGroup`): with `value` the app owns it, without it the component does. Own state only where the component owns the behaviour (`MenuButton` open state).
 - Spread remaining props onto the native element so consumers can pass any attribute.
 - Do not store derived values in state.
 

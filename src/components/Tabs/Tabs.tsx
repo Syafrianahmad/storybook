@@ -8,16 +8,19 @@ export type TabsProps = {
   /** Names the tab list for screen readers. */
   label: string
   items: TabItem[]
-  /** Id of the tab selected first. Defaults to the first item. */
+  /** Id of the selected tab. Set it to control selection: then a change only moves the tab when the app updates `value`. */
+  value?: string
+  /** Id of the tab selected first, when `value` is not set. Defaults to the first item. */
   defaultValue?: string
   onChange?: (id: string) => void
 }
 
 // Roving tabindex: only the selected tab is a tab stop, arrow keys move between tabs.
 // Selection follows focus, which suits panels that are already loaded.
-export function Tabs({ label, items, defaultValue, onChange }: TabsProps) {
+export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps) {
   const base = useId()
-  const [selected, setSelected] = useState(defaultValue ?? items[0]?.id)
+  const [owned, setOwned] = useState(defaultValue ?? items[0]?.id)
+  const selected = value ?? owned
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const listRef = useRef<HTMLDivElement>(null)
 
@@ -44,7 +47,7 @@ export function Tabs({ label, items, defaultValue, onChange }: TabsProps) {
     const { id } = items[index]
     tabRefs.current[index]?.focus()
     if (id !== selected) {
-      setSelected(id)
+      if (value === undefined) setOwned(id)
       onChange?.(id)
     }
   }

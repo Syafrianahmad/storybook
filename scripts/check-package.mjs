@@ -69,14 +69,18 @@ try {
       step('Types (strict, declarations fully checked)', () => {
         writeFileSync(
           join(consumer, 'consumer.tsx'),
-          `import { Button, Dialog, Tabs, TextField } from '${pkg.name}'
-import type { ButtonProps, DialogProps, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
+          `import { Accordion, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
+import type { AccordionItem, ButtonProps, CheckboxProps, DialogProps, MenuItem, RadioItem, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
 
 const items: TabItem[] = [{ id: 'a', label: 'A', content: 'Tab A' }]
 const button: ButtonProps = { variant: 'danger', size: 'lg', loading: true }
 const field: TextFieldProps = { label: 'Email', hint: 'hint', error: 'error', required: true }
-const tabs: TabsProps = { label: 'Demo', items, onChange: (id: string) => id }
+const tabs: TabsProps = { label: 'Demo', items, value: 'a', onChange: (id: string) => id }
 const dialog: DialogProps = { open: true, onClose: () => {}, title: 'Title' }
+const box: CheckboxProps = { label: 'Box', defaultChecked: true }
+const radios: RadioItem[] = [{ value: 'x', label: 'X' }]
+const sections: AccordionItem[] = [{ id: 'a', title: 'A', content: 'Body' }]
+const menu: MenuItem[] = [{ id: 'a', label: 'A' }]
 
 export const tree = (
   <>
@@ -84,6 +88,10 @@ export const tree = (
     <TextField {...field} />
     <Tabs {...tabs} />
     <Dialog {...dialog} />
+    <Checkbox {...box} />
+    <RadioGroup label="Pick" items={radios} onChange={(value: string) => value} />
+    <Accordion items={sections} />
+    <MenuButton items={menu} onSelect={(id: string) => id}>Actions</MenuButton>
   </>
 )
 
@@ -106,6 +114,33 @@ export const bad = <Button variant="nope">x</Button>
         check('a consumer type-checks, and a wrong variant is rejected', true)
       })
 
+      // Every ```tsx block in the README is a promise to readers. Compiling them here, against the installed
+      // tarball, keeps the examples honest when the API changes.
+      step('README examples (compiled against the installed package)', () => {
+        const readme = readFileSync('README.md', 'utf8')
+        const examples = [...readme.matchAll(/```tsx\n([\s\S]*?)```/g)].map((match) => match[1])
+        if (examples.length === 0) throw new Error('README has no tsx examples to compile')
+        examples.forEach((code, index) => writeFileSync(join(consumer, `example-${index + 1}.tsx`), code))
+        // The examples call the app's own saveChanges(), and import CSS, which TypeScript 6 checks by default.
+        // Declare both the way an app would (vite/client does the CSS part), so only the library is being checked.
+        writeFileSync(
+          join(consumer, 'examples-globals.d.ts'),
+          "declare function saveChanges(): Promise<void>\ndeclare module '*.css'\n",
+        )
+        writeFileSync(
+          join(consumer, 'examples.tsconfig.json'),
+          JSON.stringify({
+            compilerOptions: {
+              strict: true, jsx: 'react-jsx', module: 'esnext', moduleResolution: 'bundler',
+              target: 'es2022', lib: ['es2022', 'dom'], types: [], noEmit: true, skipLibCheck: false,
+            },
+            include: ['example-*.tsx', 'examples-globals.d.ts'],
+          }),
+        )
+        run('node', [join(consumer, 'node_modules/typescript/bin/tsc'), '-p', 'examples.tsconfig.json'], consumer)
+        check(`${examples.length} README examples compile against the installed package`, true)
+      })
+
       step('Runtime (ESM import, server render, CSS exports)', () => {
         writeFileSync(
           join(consumer, 'runtime.mjs'),
@@ -113,7 +148,7 @@ export const bad = <Button variant="nope">x</Button>
 import { fileURLToPath } from 'node:url'
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Button, Dialog, Tabs, TextField } from '${pkg.name}'
+import { Accordion, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
 
 const css = (path) => readFileSync(fileURLToPath(import.meta.resolve('${pkg.name}/' + path)), 'utf8')
 let hidden = false
@@ -128,6 +163,10 @@ console.log(JSON.stringify({
   field: renderToString(h(TextField, { label: 'Email', error: 'Bad' })),
   tabs: renderToString(h(Tabs, { label: 'Demo', items: [{ id: 'a', label: 'A', content: 'x' }] })),
   dialog: renderToString(h(Dialog, { open: false, onClose() {}, title: 'T' })),
+  checkbox: renderToString(h(Checkbox, { label: 'Box' })),
+  radios: renderToString(h(RadioGroup, { label: 'Pick', items: [{ value: 'x', label: 'X' }] })),
+  accordion: renderToString(h(Accordion, { items: [{ id: 'a', title: 'A', content: 'Body' }] })),
+  menu: renderToString(h(MenuButton, { items: [{ id: 'a', label: 'A' }], onSelect() {} }, 'Actions')),
   tokens: css('tokens.css'),
   styles: css('index.css'),
   hidden,
@@ -138,7 +177,11 @@ console.log(JSON.stringify({
         check('Button renders a native button that does not submit by default', out.button.includes('<button') && out.button.includes('type="button"'))
         check('TextField ties its error to the input', out.field.includes('<label') && out.field.includes('aria-invalid="true"') && out.field.includes('role="alert"'))
         check('Tabs renders a tab list', out.tabs.includes('role="tablist"'))
-        check('Dialog renders a native dialog', out.dialog.includes('<dialog'))
+        check('Dialog renders a native dialog with a named close button', out.dialog.includes('<dialog') && out.dialog.includes('aria-label="Close"'))
+        check('Checkbox renders a native checkbox', out.checkbox.includes('type="checkbox"'))
+        check('RadioGroup renders a fieldset of native radios', out.radios.includes('<fieldset') && out.radios.includes('type="radio"'))
+        check('Accordion renders native details', out.accordion.includes('<details'))
+        check('MenuButton renders a trigger that says it opens a menu', out.menu.includes('aria-haspopup="menu"'))
         check('tokens.css resolves through exports and holds the tokens', out.tokens.includes('--cl-color-accent'))
         check('index.css resolves through exports and holds the component styles', out.styles.includes('.btn'))
         check('files outside exports cannot be imported', out.hidden === true)

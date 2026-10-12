@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor } from 'storybook/test'
 import { Tabs } from './Tabs'
+import type { TabsProps } from './Tabs'
 
 const items = [
   { id: 'overview', label: 'Overview', content: 'Tabs split one page into views that share a purpose.' },
@@ -105,6 +107,42 @@ export const NoHintWhenTabsFit: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(getComputedStyle(canvas.getByRole('tablist')).maskImage).toBe('none')
+  },
+}
+
+// With `value` the app owns the selection: a click asks through onChange, and the tab moves only when value changes.
+export const Controlled: Story = {
+  args: { value: 'overview', onChange: fn() },
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('tab', { name: 'Keyboard' }))
+    await expect(args.onChange).toHaveBeenLastCalledWith('keyboard')
+    await expect(canvas.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
+    await expect(canvas.getByRole('tabpanel')).toHaveAccessibleName('Overview')
+  },
+}
+
+// The app answers onChange by setting value, so the selection follows it.
+function AppControlledTabs(args: TabsProps) {
+  const [value, setValue] = useState('overview')
+  return (
+    <Tabs
+      {...args}
+      value={value}
+      onChange={(id) => {
+        setValue(id)
+        args.onChange?.(id)
+      }}
+    />
+  )
+}
+
+export const ControlledByApp: Story = {
+  args: { onChange: fn() },
+  render: (args) => <AppControlledTabs {...args} />,
+  play: async ({ args, canvas }) => {
+    await userEvent.click(canvas.getByRole('tab', { name: 'Keyboard' }))
+    await expect(canvas.getByRole('tabpanel')).toHaveAccessibleName('Keyboard')
+    await expect(args.onChange).toHaveBeenLastCalledWith('keyboard')
   },
 }
 

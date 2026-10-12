@@ -74,6 +74,12 @@ export function Dialog({ open, onClose, title, description, actions, children }:
       )}
       {children}
       {actions && <div className="dialog__actions">{actions}</div>}
+      {/* Last in the DOM so focus on open still lands on the first action; CSS puts it in the top corner. */}
+      <button type="button" className="dialog__close" aria-label="Close" onClick={onClose}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
     </dialog>
   )
 }
