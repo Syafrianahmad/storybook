@@ -6,7 +6,7 @@ Automated tools catch only part of accessibility, so the strategy has four layer
 | --- | --- | --- | --- |
 | 1. Token tests | Every colour pairing meets the Contrast floor in light and dark. | `src/tokens/tokens.test.ts` (Vitest project `tokens`, Node) | `npm test` |
 | 2. Story tests | Each story renders, its `play` function passes, and axe finds no violation, in light and dark. | `src/**/*.stories.tsx` (Vitest project `storybook`, Chromium via Playwright) | `npm test` |
-| 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real Tab and Escape, reflow at 320 and 640 px, full-width dialog actions and the tab fade on a narrow screen, reduced motion, forced colours. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
+| 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real Tab and Escape, reflow at 320 and 640 px, full-width dialog actions and the tab fade on a narrow screen, reduced motion, forced colours, and each story keeping its own theme on a docs page. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
 | 4. Manual | Screen reader behaviour and zoom, by a person. | [manual-checks.md](manual-checks.md) | Before a release |
 
 Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run build-storybook`. CI runs layers 1 to 3 and the package checks. Only layer 4 is by hand.
@@ -42,6 +42,7 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 - `toBeVisible()` on an animating element is flaky (opacity starts at 0). Check the `open` attribute instead.
 - Vitest blanks CSS imports in Node. Read the file as text.
 - Chromium may serialise a computed `to right` gradient as `90deg` (and `to left` as `270deg`). Match both with a regex, not a string.
+- A docs page renders many stories in one document. Anything global (like `data-theme` on `<html>`) is shared, so the story rendered last wins. The story tests cannot see this, because they run one story at a time; `check:browser` has a docs-page check for it.
 - A story with a `play` function runs it on load, also in the iframe that `check:browser` opens. The state you see is the state after `play` (the `OverflowHint` story ends scrolled to the last tab).
 - A browser check that cannot fail proves nothing. After writing one, break the code once and watch it fail.
 - On Arch-based systems install the browser with `npx playwright install chromium`.

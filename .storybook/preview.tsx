@@ -16,7 +16,17 @@ const preview: Preview = {
   },
   initialGlobals: { theme: 'light' },
   decorators: [
-    (Story, { globals }) => {
+    (Story, { globals, viewMode }) => {
+      // A docs page renders many stories at once, so the theme goes on a wrapper per story there.
+      // On <html> the story rendered last (a dark one) would recolour all the others.
+      if (viewMode === 'docs') {
+        delete document.documentElement.dataset.theme
+        return (
+          <div data-theme={globals.theme} className="docs-theme">
+            <Story />
+          </div>
+        )
+      }
       document.documentElement.dataset.theme = globals.theme
       return <Story />
     },

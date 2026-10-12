@@ -215,6 +215,36 @@ await scenario('Forced colours (Windows high contrast)', async () => {
   await page.context().close()
 })
 
+// A docs page renders many stories at once, so each story must keep its own theme: the theme cannot live
+// only on <html>, or the story rendered last (a dark one) would recolour all the others.
+await scenario('Docs page (each story keeps its own theme)', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await context.newPage()
+  await page.goto(base.replace('viewMode=story', 'viewMode=docs') + 'components-button--docs')
+  await page.waitForSelector('[id="anchor--components-button--primary-dark"] .btn', { timeout: 20000 })
+  await page.waitForTimeout(600)
+  const colours = await page.evaluate(() => {
+    // The accent of each theme, read from the tokens themselves, so tokens.css stays the only source of colour.
+    const accent = (theme) => {
+      const wrapper = document.createElement('div')
+      wrapper.dataset.theme = theme
+      const swatch = document.createElement('span')
+      swatch.style.color = 'var(--cl-color-accent)'
+      wrapper.append(swatch)
+      document.body.append(wrapper)
+      const value = getComputedStyle(swatch).color
+      wrapper.remove()
+      return value
+    }
+    const fill = (story) =>
+      getComputedStyle(document.querySelector(`[id="anchor--components-button--${story}"] .btn`)).backgroundColor
+    return { light: accent('light'), dark: accent('dark'), primary: fill('primary'), primaryDark: fill('primary-dark') }
+  })
+  check('a light story shows the light accent', colours.primary === colours.light, `${colours.primary} vs ${colours.light}`)
+  check('a dark story shows the dark accent', colours.primaryDark === colours.dark, `${colours.primaryDark} vs ${colours.dark}`)
+  await context.close()
+})
+
 await browser.close()
 served?.server.close()
 console.log(failed === 0 ? '\nALL CHECKS PASSED' : `\n${failed} CHECK(S) FAILED`)

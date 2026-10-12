@@ -56,7 +56,7 @@ Known limits: Tabs has no controlled `value`, manual activation, vertical orient
 
 ## Storybook
 
-`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>`, and sets `a11y.test` to `'error'`, so an axe violation fails the test. Dark variants exist as separate stories so axe checks both themes.
+`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>` (in a single story) or on a wrapper around each story (on a docs page, which renders many stories at once), and sets `a11y.test` to `'error'`, so an axe violation fails the test. Dark variants exist as separate stories so axe checks both themes.
 
 ## CI and release
 
