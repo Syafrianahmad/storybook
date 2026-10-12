@@ -23,18 +23,20 @@ export function MenuButton({ children, items, onSelect, variant = 'secondary' }:
   const [open, setOpen] = useState(false)
   const wrapperRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const openOnLast = useRef(false) // ArrowUp opens on the last item, as the pattern asks
   const trigger = () => wrapperRef.current?.querySelector<HTMLButtonElement>('.menu-button__trigger')
 
   // A document listener, not a blur check: Safari does not focus a button on click, so blur would close the menu before the click lands.
   useEffect(() => {
     if (!open) return
-    itemRefs.current[0]?.focus()
+    itemRefs.current[openOnLast.current ? items.length - 1 : 0]?.focus()
+    openOnLast.current = false
     const onPointerDown = (event: PointerEvent) => {
       if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [open])
+  }, [open, items.length])
 
   const close = (returnFocus: boolean) => {
     setOpen(false)
@@ -42,8 +44,9 @@ export function MenuButton({ children, items, onSelect, variant = 'secondary' }:
   }
 
   const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== 'ArrowDown') return
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
+    openOnLast.current = event.key === 'ArrowUp'
     setOpen(true)
   }
 
