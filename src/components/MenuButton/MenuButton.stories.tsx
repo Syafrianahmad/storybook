@@ -68,6 +68,16 @@ export const Keyboard: Story = {
   },
 }
 
+// ArrowUp on the trigger opens the menu on its last item, as the menu button pattern asks.
+export const ArrowUpOpens: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowUp}')
+    await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'Archive' })).toHaveFocus())
+    await expect(canvas.getByRole('button', { name: 'Actions' })).toHaveAttribute('aria-expanded', 'true')
+  },
+}
+
 // Choosing an item reports its id, closes the menu and gives focus back to the trigger.
 export const Choose: Story = {
   play: async ({ args, canvas }) => {

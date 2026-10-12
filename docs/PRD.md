@@ -57,7 +57,7 @@ It is also a portfolio piece. Every claim (keyboard works, contrast holds, the p
 | **Checkbox** | Native checkbox inside its label. `checked` or `defaultChecked`. Space toggles; a click on the label toggles. |
 | **RadioGroup** | Native radios in a `fieldset` with a `legend`. `value` (controlled) or `defaultValue`, `onChange(value)`. One tab stop; arrow keys choose. |
 | **Accordion** | Native `details` and `summary`. Each section opens on its own. No state of its own. |
-| **MenuButton** | WAI-ARIA menu button pattern. `aria-haspopup`, `aria-expanded`, `role="menu"` named by the trigger. ArrowDown opens on the first item; arrows, Home and End move and wrap. Escape and a choice return focus to the trigger. Tab and a press outside close the menu. `onSelect(id)`. |
+| **MenuButton** | WAI-ARIA menu button pattern. `aria-haspopup`, `aria-expanded`, `role="menu"` named by the trigger. ArrowDown opens on the first item, ArrowUp on the last; arrows, Home and End move and wrap. Escape and a choice return focus to the trigger. Tab and a press outside close the menu. `onSelect(id)`. |
 
 ## Acceptance
 

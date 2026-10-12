@@ -56,7 +56,7 @@ Package surface (`package.json` `exports`): `.` (types and ESM), `./index.css`, 
 | Accordion | Native `details` and `summary`. | The browser gives the heading its keyboard and screen reader behaviour. No state to keep. |
 | MenuButton | WAI-ARIA menu button pattern in JavaScript: the menu is a `div role="menu"` of buttons, rendered only while open. | No native element is a menu with arrow keys. Popover would not move focus into the menu. Dismissal is one `pointerdown` listener, so Safari's click focus does not matter. |
 
-Known limits: Tabs has no manual activation, vertical orientation or disabled tab. Dialog has no other sizes or exit animation. Accordion cannot allow one open section at a time. MenuButton has no submenus, typeahead or ArrowUp to open. A TextField error that wraps to several lines still adds height.
+Known limits: Tabs has no manual activation, vertical orientation or disabled tab. Dialog has no other sizes or exit animation. Accordion cannot allow one open section at a time. MenuButton has no submenus or typeahead. A TextField error that wraps to several lines still adds height.
 
 ## Storybook
 
