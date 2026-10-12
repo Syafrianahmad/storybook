@@ -1,0 +1,64 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). */
+.accordion {
+  border-top: 1px solid var(--cl-color-divider);
+}
+
+.accordion__item {
+  border-bottom: 1px solid var(--cl-color-divider);
+}
+
+.accordion__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cl-space-4);
+  min-height: 3rem;
+  padding-block: var(--cl-space-3);
+  color: var(--cl-color-text);
+  font: 600 var(--cl-text-md) / 1.5 var(--cl-font-sans); /* same weight open or closed: no layout shift */
+  list-style: none; /* the chevron below is the only marker */
+  cursor: pointer;
+}
+
+.accordion__summary::-webkit-details-marker {
+  display: none;
+}
+
+.accordion__summary:hover {
+  background: var(--cl-color-accent-soft);
+}
+
+/* Drawn inside the row, so the ring does not collide with the divider lines above and below. */
+.accordion__summary:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: -2px;
+}
+
+/* A chevron drawn with borders, so it takes the text colour and needs no icon font. */
+.accordion__summary::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: var(--cl-space-1);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--cl-motion-enter) var(--cl-ease-out);
+}
+
+.accordion__item[open] > .accordion__summary::after {
+  transform: rotate(225deg);
+}
+
+.accordion__content {
+  padding-bottom: var(--cl-space-4);
+  color: var(--cl-color-text);
+  font: 400 var(--cl-text-md) / 1.55 var(--cl-font-sans);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accordion__summary::after {
+    transition: none;
+  }
+}

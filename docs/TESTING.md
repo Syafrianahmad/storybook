@@ -9,7 +9,7 @@ Automated tools catch only part of accessibility, so the strategy has four layer
 | 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real Tab and Escape, reflow at 320 and 640 px, full-width dialog actions and the tab fade on a narrow screen, reduced motion, forced colours, and each story keeping its own theme on a docs page. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
 | 4. Manual | Screen reader behaviour and zoom, by a person. | [manual-checks.md](manual-checks.md) | Before a release |
 
-Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run check:package` (packs the tarball and installs it into an empty project: files shipped, strict type-check with `skipLibCheck: false`, server render, CSS exports), `npm run build-storybook`. CI runs layers 1 to 3 and the package checks. Only layer 4 is by hand.
+Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run check:package` (packs the tarball and installs it into an empty project: files shipped, strict type-check with `skipLibCheck: false`, every `tsx` example in the README compiled against that install, server render, CSS exports), `npm run build-storybook`. CI runs layers 1 to 3 and the package checks. Only layer 4 is by hand.
 
 ## Layer 1: tokens
 
@@ -39,6 +39,7 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 ## Traps
 
 - `user-event` is synthetic. It does not drive native Escape or Tab on a `<dialog>`; `Dialog` handles those keys itself and layer 3 covers the real thing.
+- `user-event` moves Tab from the element that had focus when the key went down. If a component removes that element on Tab (MenuButton closes its menu), the story cannot show where focus lands. Check it with real keys in layer 3.
 - `toBeVisible()` on an animating element is flaky (opacity starts at 0). Check the `open` attribute instead.
 - Vitest blanks CSS imports in Node. Read the file as text.
 - Chromium may serialise a computed `to right` gradient as `90deg` (and `to left` as `270deg`). Match both with a regex, not a string.
@@ -53,7 +54,7 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 
 - axe finds only part of WCAG issues, so layers 3 and 4 are required, not optional.
 - No visual regression testing. Visual changes are reviewed in Storybook.
-- README code examples were compiled once by hand; no CI step keeps them honest. Idea: turn them into stories or a `tsc` check.
+- README examples are type-checked against the installed package, not run. A snippet can compile and still do the wrong thing.
 - Manual screen reader results are still empty.
 
 ## Release checklist

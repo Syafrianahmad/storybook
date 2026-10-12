@@ -9,7 +9,8 @@ Start Storybook with `npm run storybook` and open the stories in the iframe view
 
 The story tests use synthetic events, so `npm run check:browser` repeats the key checks with real (trusted) key presses in Chromium against the built Storybook. Run `npm run build-storybook` first. It also runs in CI. Add `-- --shots ./shots` to save screenshots, or `-- --url http://localhost:6006` to use a running Storybook. What it checks:
 
-- **Dialog:** focus lands on "Keep workspace"; Tab and Shift+Tab wrap inside; focus never leaves after 6 more Tabs; Escape closes; focus returns to the opener.
+- **Dialog:** focus lands on "Keep workspace"; Tab and Shift+Tab wrap inside, through the × button; focus never leaves after 6 more Tabs; Escape closes; focus returns to the opener.
+- **MenuButton:** focus lands on the first item after the menu opens; Escape closes it and focus returns to the button; ArrowDown on the button opens it; Tab closes it and moves to the next control.
 - **Tabs:** Tab enters on the selected tab; Right Arrow, End, wrap-around and Left Arrow move and select; the next Tab goes to the panel.
 - **TextField:** hint and error are both in `aria-describedby`; the accessibility tree shows the input as invalid.
 - **Button:** loading keeps the same width (92 px idle and busy).

@@ -69,7 +69,7 @@ The library does not bundle fonts. Storybook loads them from `@fontsource` (self
 
 ## Focus
 
-`focus-width` 2px and `focus-offset` 2px. The ring is an `outline`, never a `box-shadow`, so forced-colours mode keeps it. It uses `color-accent` and sits outside the control, so it is measured against the page. Exception: Tabs draw it inside (offset -2px) because the tab list clips what is outside its box.
+`focus-width` 2px and `focus-offset` 2px. The ring is an `outline`, never a `box-shadow`, so forced-colours mode keeps it. It uses `color-accent` and sits outside the control, so it is measured against the page. Exceptions: Tabs, MenuButton items and Accordion headings draw it inside (offset -2px), so it stays within its row or box.
 
 ## Motion
 
@@ -85,7 +85,7 @@ Animate only `transform` and `opacity`. Every animated component has a `prefers-
 
 ## Sizes
 
-Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), Button `lg` is 3.25rem, Tabs 3rem. WCAG 2.2 asks for 24px at least; 44px is the house guideline for touch.
+Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), Button `lg` is 3.25rem, Tabs 3rem. Checkbox and RadioGroup rows, MenuButton items and the Dialog close button are 2.75rem. WCAG 2.2 asks for 24px at least; 44px is the house guideline for touch.
 
 ## Component patterns
 

@@ -22,7 +22,44 @@
 
 .dialog__title {
   margin: 0 0 var(--cl-space-2);
+  padding-inline-end: var(--cl-space-12); /* room for the close button in the corner */
   font: 600 var(--cl-text-lg) / 1.3 var(--cl-font-sans);
+}
+
+/* 2.75rem square, the house touch target; the icon takes its colour from the text. */
+.dialog__close {
+  position: absolute;
+  inset-block-start: var(--cl-space-4);
+  inset-inline-end: var(--cl-space-4);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cl-radius-control);
+  background: none;
+  color: var(--cl-color-text-muted);
+  cursor: pointer;
+}
+
+.dialog__close:hover {
+  background: var(--cl-color-accent-soft);
+  color: var(--cl-color-text);
+}
+
+.dialog__close:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+.dialog__close svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 2;
 }
 
 .dialog__description {

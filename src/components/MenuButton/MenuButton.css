@@ -1,0 +1,43 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). */
+.menu-button {
+  position: relative;
+  display: inline-block;
+}
+
+.menu-button__menu {
+  position: absolute;
+  inset-block-start: calc(100% + var(--cl-space-1));
+  inset-inline-start: 0;
+  z-index: 1;
+  display: grid;
+  min-width: 10rem;
+  padding: var(--cl-space-1);
+  border: 1px solid var(--cl-color-border-control);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-overlay);
+}
+
+.menu-button__item {
+  min-height: 2.75rem; /* the 44px house touch target */
+  padding: var(--cl-space-2) var(--cl-space-3);
+  border: 0;
+  border-radius: var(--cl-radius-control);
+  background: none;
+  color: var(--cl-color-text);
+  font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu-button__item:hover,
+.menu-button__item:focus {
+  background: var(--cl-color-accent-soft);
+}
+
+/* The ring is drawn inside the item, so the menu box does not clip it. */
+.menu-button__item:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: -2px;
+}

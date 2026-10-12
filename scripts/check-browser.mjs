@@ -77,8 +77,12 @@ async function open(id, { viewport = { width: 1280, height: 800 }, ready, ...con
   return page
 }
 
+// An icon-only button has no text, so its aria-label names it.
 const activeText = (page) =>
-  page.evaluate(() => document.activeElement?.textContent?.trim() ?? document.activeElement?.tagName)
+  page.evaluate(() => {
+    const el = document.activeElement
+    return el?.textContent?.trim() || el?.getAttribute('aria-label') || el?.tagName
+  })
 
 const shot = (page, name) => (shotsDir ? page.screenshot({ path: join(shotsDir, name) }) : undefined)
 
@@ -98,9 +102,11 @@ await scenario('Dialog (real keys)', async () => {
   await page.keyboard.press('Tab')
   check('Tab moves to Delete workspace', (await activeText(page)) === 'Delete workspace', await activeText(page))
   await page.keyboard.press('Tab')
+  check('Tab moves to the Close button', (await activeText(page)) === 'Close', await activeText(page))
+  await page.keyboard.press('Tab')
   check('Tab wraps to Keep workspace', (await activeText(page)) === 'Keep workspace', await activeText(page))
   await page.keyboard.press('Shift+Tab')
-  check('Shift+Tab wraps back to Delete workspace', (await activeText(page)) === 'Delete workspace', await activeText(page))
+  check('Shift+Tab wraps back to the Close button', (await activeText(page)) === 'Close', await activeText(page))
   for (let i = 0; i < 6; i++) await page.keyboard.press('Tab')
   check('focus never leaves the dialog after 6 more Tabs', await page.evaluate(() => !!document.activeElement?.closest('dialog')))
   await shot(page, 'dialog-1280.png')
@@ -212,6 +218,27 @@ await scenario('Forced colours (Windows high contrast)', async () => {
     return `${style.outlineStyle} ${style.outlineWidth}`
   })
   check('focus ring is still drawn', ring.startsWith('solid') && ring.includes('2px'), ring)
+  await page.context().close()
+})
+
+await scenario('MenuButton (real keys)', async () => {
+  const page = await open('components-menubutton--open-light', { ready: '[role="menu"]' })
+  check('the menu opens with focus on its first item', (await activeText(page)) === 'Duplicate', await activeText(page))
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(100)
+  check(
+    'Escape closes the menu and focus returns to the trigger',
+    (await activeText(page)) === 'Actions' && !(await page.$('[role="menu"]')),
+    await activeText(page),
+  )
+  await page.keyboard.press('ArrowDown')
+  check('ArrowDown on the trigger opens the menu on its first item', (await activeText(page)) === 'Duplicate', await activeText(page))
+  await page.keyboard.press('Tab')
+  check(
+    'Tab closes the menu and moves on to the next control',
+    (await activeText(page)) === 'Next' && !(await page.$('[role="menu"]')),
+    await activeText(page),
+  )
   await page.context().close()
 })
 

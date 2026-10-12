@@ -52,8 +52,12 @@ It is also a portfolio piece. Every claim (keyboard works, contrast holds, the p
 | --- | --- |
 | **Button** | Variants `primary`, `secondary`, `danger`. Sizes `md`, `lg`. `type="button"` by default. A disabled button is skipped by Tab. `loading` sets `aria-busy`, keeps focus, ignores click, Enter, Space and form submit, and keeps the button width. Native attributes pass through. |
 | **TextField** | Visible label, with "(required)" written in words. Optional hint. `error` comes from the consumer; the component never validates. `aria-invalid` and `aria-describedby` (hint, then error). The error has an icon and text, and sits in a slot that reserves its height. `id` is generated unless given. |
-| **Tabs** | `label`, `items`, `defaultValue`, `onChange`. One tab stop for the whole list. Left and Right Arrow wrap; Home and End jump. Selection follows focus. Panels are hidden, not unmounted, so `aria-controls` always resolves. Panels are focusable. Edges fade when tabs are scrolled out of view. |
-| **Dialog** | Native `<dialog>` opened with `showModal()`. Controlled by `open` and `onClose`. Escape calls `onClose`. Tab and Shift+Tab cycle inside. Focus goes to the first control and returns to the opener. A click on the dimmed page does nothing. Named by the title, described by the description. Actions go full width below 30rem. |
+| **Tabs** | `label`, `items`, `value` (controlled) or `defaultValue`, `onChange`. One tab stop for the whole list. Left and Right Arrow wrap; Home and End jump. Selection follows focus. Panels are hidden, not unmounted, so `aria-controls` always resolves. Panels are focusable. Edges fade when tabs are scrolled out of view. |
+| **Dialog** | Native `<dialog>` opened with `showModal()`. Controlled by `open` and `onClose`. Escape and the × button in the corner call `onClose`. Tab and Shift+Tab cycle inside, the × included; focus on open still lands on the first action. Focus returns to the opener. A click on the dimmed page does nothing. Named by the title, described by the description. Actions go full width below 30rem. |
+| **Checkbox** | Native checkbox inside its label. `checked` or `defaultChecked`. Space toggles; a click on the label toggles. |
+| **RadioGroup** | Native radios in a `fieldset` with a `legend`. `value` (controlled) or `defaultValue`, `onChange(value)`. One tab stop; arrow keys choose. |
+| **Accordion** | Native `details` and `summary`. Each section opens on its own. No state of its own. |
+| **MenuButton** | WAI-ARIA menu button pattern. `aria-haspopup`, `aria-expanded`, `role="menu"` named by the trigger. ArrowDown opens on the first item; arrows, Home and End move and wrap. Escape and a choice return focus to the trigger. Tab and a press outside close the menu. `onSelect(id)`. |
 
 ## Acceptance
 
@@ -71,7 +75,7 @@ A change is done when CI is green: `npm run lint`, `npm run build`, `npm run lin
 | Distribution | GitHub only for now (no npm account) |
 | npm release | Deferred: needs an npm account, a real scope instead of `@your-scope`, a `repository` field, and removing `private`. `release.yml` is manual until then |
 | Storybook demo on GitHub Pages | Live (2026-10-12) at https://syafrianahmad.github.io/storybook/, deployed by `pages.yml` on pushes to `main` |
-| Checkbox, Accordion | Planned for v0.2 |
+| Checkbox, RadioGroup, Accordion, MenuButton; Tabs `value`; Dialog close button | Done (2026-10-12), each with stories in light and dark, README examples compiled by `check:package` |
 
 ## Open questions
 
