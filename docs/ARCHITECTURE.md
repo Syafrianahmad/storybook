@@ -50,7 +50,7 @@ Package surface (`package.json` `exports`): `.` (types and ESM), `./index.css`, 
 | --- | --- | --- |
 | Button | Rest props go to a native `<button>`. `type="button"` default. `loading` is not `disabled`. | A button in a form must not submit by accident. `disabled` drops keyboard focus. |
 | TextField | `error` is a prop; no validation inside. The error slot is always rendered. | Small API, the app owns the rules and the timing. No layout shift. |
-| Tabs | One component, `<Tabs label items />`. Roving tabindex. Selection follows focus. `value` gives the app the selection; without it Tabs keeps its own. | Simple interface; ARIA cannot be wired wrongly. Fits panels that are already loaded. |
+| Tabs | One component, `<Tabs label items />`. Roving tabindex. Selection follows focus. `value` gives the app the selection; without it Tabs keeps its own. If the selected id matches no item (items still loading), the first item takes the tab stop. | Simple interface; ARIA cannot be wired wrongly. Fits panels that are already loaded. |
 | Dialog | Native `<dialog>` + `showModal()`. Escape and the Tab cycle handled in the component. Backdrop click does nothing. The × button sits last in the DOM. | The browser provides inert background and focus return. Synthetic test events do not drive native keys, and a stray click must not answer a destructive question. Last in the DOM keeps focus on open on the first action. |
 | Checkbox, RadioGroup | Native `input` elements. RadioGroup shares one `name`, so the browser makes it one tab stop. | The browser already does the checked state, Space and arrow keys. |
 | Accordion | Native `details` and `summary`. | The browser gives the heading its keyboard and screen reader behaviour. No state to keep. |

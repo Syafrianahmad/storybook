@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, waitFor } from 'storybook/test'
 import { Tabs } from './Tabs'
-import type { TabsProps } from './Tabs'
+import type { TabItem, TabsProps } from './Tabs'
 
 const items = [
   { id: 'overview', label: 'Overview', content: 'Tabs split one page into views that share a purpose.' },
@@ -143,6 +143,34 @@ export const ControlledByApp: Story = {
     await userEvent.click(canvas.getByRole('tab', { name: 'Keyboard' }))
     await expect(canvas.getByRole('tabpanel')).toHaveAccessibleName('Keyboard')
     await expect(args.onChange).toHaveBeenLastCalledWith('keyboard')
+  },
+}
+
+// Items that arrive after the first render (fetched data) must still give the list one tab stop.
+function LateItemsTabs(args: TabsProps) {
+  const [items, setItems] = useState<TabItem[]>([])
+  useEffect(() => {
+    const timer = setTimeout(() => setItems(args.items), 50)
+    return () => clearTimeout(timer)
+  }, [args.items])
+  return <Tabs {...args} items={items} />
+}
+
+export const ItemsArriveLater: Story = {
+  render: (args) => <LateItemsTabs {...args} />,
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getAllByRole('tab')).toHaveLength(3))
+    await userEvent.tab()
+    await expect(canvas.getByRole('tab', { name: 'Overview' })).toHaveFocus()
+  },
+}
+
+// A value that matches no item must not leave the list without a tab stop: the first tab takes over.
+export const UnknownValue: Story = {
+  args: { value: 'missing' },
+  play: async ({ canvas }) => {
+    await userEvent.tab()
+    await expect(canvas.getByRole('tab', { name: 'Overview' })).toHaveFocus()
   },
 }
 

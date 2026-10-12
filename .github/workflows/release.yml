@@ -24,7 +24,7 @@ jobs:
           # No npm cache in release builds: npm's trusted publishing guide says never to cache them.
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or newer.
-      - run: npm install -g npm@latest
+      - run: npm install -g npm@11.5.1
       - run: npm ci
       # Opens a "Version Packages" PR; merging it publishes. No npm token is stored.
       - uses: changesets/action@v1
