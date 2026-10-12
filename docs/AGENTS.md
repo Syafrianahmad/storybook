@@ -11,11 +11,12 @@ An accessible React component library (Button, TextField, Tabs, Dialog), documen
 | `npm run lint` | ESLint. Delete `storybook-static/` first; see Gotchas. |
 | `npm run build` | Typecheck, library bundle, type declarations, copy `tokens.css` into `dist/`. |
 | `npm run lint:package` | publint on the built package. |
+| `npm run check:package` | Packs the tarball, installs it into an empty project, and checks types and runtime from there. Needs `dist/` and network access. |
 | `npm run build-storybook` | Static Storybook in `storybook-static/`. |
 | `npm run check:browser` | Real-browser checks with trusted key presses. Needs `storybook-static/`. |
 | `npm run changeset` | Describe a user-visible change for the changelog. |
 
-`npm run dev` starts the leftover Vite demo app, not the library. Use Storybook.
+There is no `dev` or `preview` script and no demo app: Storybook is the dev loop.
 
 ## Rules
 
@@ -49,4 +50,4 @@ An accessible React component library (Button, TextField, Tabs, Dialog), documen
 
 ## Definition of done
 
-Lint, build, `lint:package`, `npm test`, `build-storybook` and `check:browser` pass (CI runs all six). New behaviour has a test that failed first. Docs are updated. No secrets in the diff.
+Lint, build, `lint:package`, `check:package`, `npm test`, `build-storybook` and `check:browser` pass (CI runs all seven). New behaviour has a test that failed first. Docs are updated. No secrets in the diff.

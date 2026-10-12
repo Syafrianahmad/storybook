@@ -14,7 +14,7 @@ docs/                   these documents
 .changeset/             release notes and versioning
 ```
 
-`src/App.tsx`, `src/main.tsx`, `index.html`, `src/assets` and `public/` are leftovers from the Vite template. They are not part of the library, and `npm run dev` runs them. Removing them is an open decision.
+There is no demo app. The leftovers of the Vite template (`App.tsx`, `main.tsx`, `index.html`, `src/assets`, `public/`) were removed on 2026-10-12, so Storybook is the only place components run.
 
 ## How the pieces connect
 
@@ -39,7 +39,8 @@ One rule holds it together: **a colour exists in exactly one place**, `tokens.cs
 1. `tsc -b` typechecks the app, stories and tests (no emit).
 2. `vite build` in library mode: one ESM bundle from `src/index.ts`. React and `react/jsx-runtime` are external, so the library never ships its own React. `copyPublicDir` is off.
 3. `tsc -p tsconfig.build.json` emits only type declarations (`emitDeclarationOnly`, `rootDir: src`).
-4. `cp src/tokens/tokens.css dist/tokens.css` ships the tokens as a separate file.
+4. `node scripts/strip-css-imports.mjs` removes the `import './X.css'` lines that `tsc` leaves in the `.d.ts` files. The CSS ships as `index.css`, and a consumer's compiler cannot resolve those lines.
+5. `cp src/tokens/tokens.css dist/tokens.css` ships the tokens as a separate file.
 
 Package surface (`package.json` `exports`): `.` (types and ESM), `./index.css`, `./tokens.css`. `files` is `dist`; `sideEffects` lists CSS so bundlers keep it. React 19 is a peer dependency. `private: true` stays until the first release. publint checks the result in CI.
 
@@ -60,7 +61,7 @@ Known limits: Tabs has no controlled `value`, manual activation, vertical orient
 
 ## CI and release
 
-- **CI** (`ci.yml`, on push to `main` and on pull requests): install, Playwright Chromium, lint, build, publint, tests, Storybook build, then `check:browser` against that build. Read-only permissions.
+- **CI** (`ci.yml`, on push to `main` and on pull requests): install, Playwright Chromium, lint, build, publint, `check:package` (installs the packed tarball into an empty project), tests, Storybook build, then `check:browser` against that build. Read-only permissions.
 - **Pages** (`pages.yml`, on push to `main` or manual): builds Storybook and publishes it to GitHub Pages as a public demo. Two jobs, so only the deploy job holds `pages: write`. Needs Settings > Pages > Source: "GitHub Actions" once. No `base` setting is needed because Storybook writes relative URLs.
 - **Release** (`release.yml`, manual for now): Changesets opens a "Version Packages" pull request; merging it publishes with npm trusted publishing and provenance (`id-token: write`). No npm token is stored. The first release must be done by hand because npm needs the package to exist before a trusted publisher can be set.
 - Actions are pinned to major tags, not commit SHAs.

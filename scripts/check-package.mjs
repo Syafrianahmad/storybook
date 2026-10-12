@@ -1,0 +1,153 @@
+// Installs the packed tarball into a throwaway consumer project and checks what a real user would hit:
+// the files that ship, the type declarations, the ESM entry at runtime, and the two CSS files.
+// publint checks package.json; this checks that the package actually works once installed.
+//
+//   npm run build && npm run check:package
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
+const dev = pkg.devDependencies
+
+if (!existsSync('dist/index.js')) {
+  console.error('dist/ not found. Run "npm run build" first.')
+  process.exit(2)
+}
+
+let failed = 0
+const check = (name, ok, detail = '') => {
+  if (!ok) failed++
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  [${detail}]` : ''}`)
+}
+
+const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+
+// A step that throws (install failed, tsc found errors) is a failure with its output, not a crash.
+function step(title, action) {
+  console.log(`== ${title}`)
+  try {
+    return action()
+  } catch (error) {
+    const output = `${error.stdout ?? ''}${error.stderr ?? ''}` || String(error.message)
+    check(`${title} ran to the end`, false, output.trim().split('\n').slice(0, 6).join(' | '))
+  }
+}
+
+const work = mkdtempSync(join(tmpdir(), 'check-package-'))
+try {
+  const packed = step('Tarball', () => {
+    // npm 10 prints an array, npm 12 an object keyed by package name.
+    const json = JSON.parse(run('npm', ['pack', '--json', '--pack-destination', work], process.cwd()))
+    const info = Array.isArray(json) ? json[0] : Object.values(json)[0]
+    const stray = info.files.map((file) => file.path).filter((path) => !/^(dist\/|package\.json$|README\.md$|LICENSE$)/.test(path))
+    check('tarball holds only dist, package.json, README and LICENSE', stray.length === 0, stray.join(', ') || `${info.files.length} files`)
+    return info
+  })
+
+  if (packed) {
+    const consumer = join(work, 'consumer')
+    mkdirSync(consumer)
+    const installed = step('Install into an empty project', () => {
+      writeFileSync(join(consumer, 'package.json'), JSON.stringify({ name: 'consumer', private: true, type: 'module' }))
+      run(
+        'npm',
+        [
+          'install', '--no-audit', '--no-fund',
+          join(work, packed.filename),
+          `react@${dev.react}`, `react-dom@${dev['react-dom']}`, `typescript@${dev.typescript}`,
+          `@types/react@${dev['@types/react']}`, `@types/react-dom@${dev['@types/react-dom']}`,
+        ],
+        consumer,
+      )
+      check('the tarball installs next to React 19', true)
+      return true
+    })
+
+    if (installed) {
+      step('Types (strict, declarations fully checked)', () => {
+        writeFileSync(
+          join(consumer, 'consumer.tsx'),
+          `import { Button, Dialog, Tabs, TextField } from '${pkg.name}'
+import type { ButtonProps, DialogProps, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
+
+const items: TabItem[] = [{ id: 'a', label: 'A', content: 'Tab A' }]
+const button: ButtonProps = { variant: 'danger', size: 'lg', loading: true }
+const field: TextFieldProps = { label: 'Email', hint: 'hint', error: 'error', required: true }
+const tabs: TabsProps = { label: 'Demo', items, onChange: (id: string) => id }
+const dialog: DialogProps = { open: true, onClose: () => {}, title: 'Title' }
+
+export const tree = (
+  <>
+    <Button {...button}>Save</Button>
+    <TextField {...field} />
+    <Tabs {...tabs} />
+    <Dialog {...dialog} />
+  </>
+)
+
+// If the declarations were empty or "any", this line would compile and the directive would be an error.
+// @ts-expect-error variant is a union of three names, so "nope" must not compile
+export const bad = <Button variant="nope">x</Button>
+`,
+        )
+        writeFileSync(
+          join(consumer, 'tsconfig.json'),
+          JSON.stringify({
+            compilerOptions: {
+              strict: true, jsx: 'react-jsx', module: 'esnext', moduleResolution: 'bundler',
+              target: 'es2022', lib: ['es2022', 'dom'], types: [], noEmit: true, skipLibCheck: false,
+            },
+            include: ['consumer.tsx'],
+          }),
+        )
+        run('node', [join(consumer, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'], consumer)
+        check('a consumer type-checks, and a wrong variant is rejected', true)
+      })
+
+      step('Runtime (ESM import, server render, CSS exports)', () => {
+        writeFileSync(
+          join(consumer, 'runtime.mjs'),
+          `import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { createElement as h } from 'react'
+import { renderToString } from 'react-dom/server'
+import { Button, Dialog, Tabs, TextField } from '${pkg.name}'
+
+const css = (path) => readFileSync(fileURLToPath(import.meta.resolve('${pkg.name}/' + path)), 'utf8')
+let hidden = false
+try {
+  import.meta.resolve('${pkg.name}/dist/index.js')
+} catch {
+  hidden = true
+}
+
+console.log(JSON.stringify({
+  button: renderToString(h(Button, null, 'Save')),
+  field: renderToString(h(TextField, { label: 'Email', error: 'Bad' })),
+  tabs: renderToString(h(Tabs, { label: 'Demo', items: [{ id: 'a', label: 'A', content: 'x' }] })),
+  dialog: renderToString(h(Dialog, { open: false, onClose() {}, title: 'T' })),
+  tokens: css('tokens.css'),
+  styles: css('index.css'),
+  hidden,
+}))
+`,
+        )
+        const out = JSON.parse(run('node', ['runtime.mjs'], consumer))
+        check('Button renders a native button that does not submit by default', out.button.includes('<button') && out.button.includes('type="button"'))
+        check('TextField ties its error to the input', out.field.includes('<label') && out.field.includes('aria-invalid="true"') && out.field.includes('role="alert"'))
+        check('Tabs renders a tab list', out.tabs.includes('role="tablist"'))
+        check('Dialog renders a native dialog', out.dialog.includes('<dialog'))
+        check('tokens.css resolves through exports and holds the tokens', out.tokens.includes('--cl-color-accent'))
+        check('index.css resolves through exports and holds the component styles', out.styles.includes('.btn'))
+        check('files outside exports cannot be imported', out.hidden === true)
+      })
+    }
+  }
+} finally {
+  rmSync(work, { recursive: true, force: true })
+}
+
+console.log(failed === 0 ? '\nPACKAGE OK' : `\n${failed} CHECK(S) FAILED`)
+process.exit(failed === 0 ? 0 : 1)
