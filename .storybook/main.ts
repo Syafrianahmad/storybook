@@ -10,6 +10,8 @@ const config: StorybookConfig = {
     "@storybook/addon-a11y",
     "@storybook/addon-docs"
   ],
-  "framework": "@storybook/react-vite"
+  "framework": "@storybook/react-vite",
+  // Storybook sends anonymous usage data from the CLI by default. This project opts out.
+  "core": { "disableTelemetry": true }
 };
 export default config;
