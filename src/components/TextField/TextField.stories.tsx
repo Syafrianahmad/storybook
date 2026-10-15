@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent } from 'storybook/test'
+import { contrastRatio } from '../../tokens/contrast'
 import { TextField } from './TextField'
 
 const meta = {
@@ -11,6 +12,9 @@ const meta = {
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+// Computed colours are rgb(), the contrast helper takes #RRGGBB.
+const toHex = (rgb: string) => '#' + (rgb.match(/\d+/g) ?? []).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('')
 
 // The label names the input and the hint describes it; with no error nothing is announced as invalid.
 export const Default: Story = {
@@ -33,6 +37,45 @@ export const WithError: Story = {
   },
 }
 
+// A consumer's aria-describedby is added to the hint and error ids, not swapped for them.
+export const DescribedByMerged: Story = {
+  args: { error: 'Enter an email like name@domain.com', defaultValue: 'mira@' },
+  render: (args) => (
+    <>
+      <TextField {...args} label="Email" aria-describedby="extra" />
+      <p id="extra">Sent to your work account.</p>
+    </>
+  ),
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('textbox', { name: 'Email' })
+    await expect(input).toBeInvalid()
+    await expect(input).toHaveAccessibleDescription('We send the receipt here. Enter an email like name@domain.com Sent to your work account.')
+  },
+}
+
+// An aria-invalid from the consumer cannot undo the error: with an error the input is always invalid.
+export const AriaInvalidWins: Story = {
+  render: () => (
+    <>
+      <TextField label="Forced" error="Enter an email like name@domain.com" aria-invalid="false" />
+      <TextField label="Plain" aria-invalid="true" />
+    </>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox', { name: 'Forced' })).toBeInvalid()
+    await expect(canvas.getByRole('textbox', { name: 'Plain' })).toHaveAttribute('aria-invalid', 'true')
+  },
+}
+
+// A ref reaches the input itself, not the wrapper: consumers can focus or measure the field.
+const refSeen = fn()
+export const RefReachesInput: Story = {
+  render: () => <TextField label="Email" ref={refSeen} />,
+  play: async () => {
+    await expect(refSeen).toHaveBeenCalledWith(expect.any(HTMLInputElement))
+  },
+}
+
 // Showing an error moves nothing: the field is as tall with an error as without.
 export const ErrorKeepsLayout: Story = {
   render: (args) => (
@@ -47,6 +90,21 @@ export const ErrorKeepsLayout: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByTestId('errored').offsetHeight).toBe(canvas.getByTestId('plain').offsetHeight)
+  },
+}
+
+// A long word with no spaces wraps inside a narrow field instead of widening the page.
+const LONG = 'Abcdefghij'.repeat(6)
+export const LongText: Story = {
+  args: { label: LONG, hint: LONG, error: LONG, defaultValue: 'mira@' },
+  render: (args) => (
+    <div data-testid="narrow" style={{ width: 240 }}>
+      <TextField {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const box = canvas.getByTestId('narrow')
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
   },
 }
 
@@ -71,12 +129,31 @@ export const Required: Story = {
   },
 }
 
+// requiredLabel replaces "(required)" in the accessible name, for another language or wording.
+export const RequiredLabel: Story = {
+  args: { required: true, requiredLabel: '(wajib)' },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('textbox', { name: 'Email (wajib)' })).toBeRequired()
+  },
+}
+
 // A disabled field is skipped by Tab.
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvas }) => {
     await userEvent.tab()
     await expect(canvas.getByRole('textbox', { name: 'Email' })).not.toHaveFocus()
+  },
+}
+
+// Placeholder text must reach 4.5:1 on the field, and opacity must stay 1 so nothing dims it.
+export const Placeholder: Story = {
+  args: { placeholder: 'name@domain.com' },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('textbox', { name: 'Email' })
+    const placeholder = getComputedStyle(input, '::placeholder')
+    await expect(placeholder.opacity).toBe('1')
+    await expect(contrastRatio(toHex(placeholder.color), toHex(getComputedStyle(input).backgroundColor))).toBeGreaterThanOrEqual(4.5)
   },
 }
 
@@ -91,5 +168,13 @@ export const WithErrorDark: Story = {
   args: { error: 'Enter an email like name@domain.com', defaultValue: 'mira@' },
   globals: { theme: 'dark' },
 }
+
+export const DescribedByMergedDark: Story = { ...DescribedByMerged, globals: { theme: 'dark' } }
+
+export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' } }
+
+export const RequiredLabelDark: Story = { ...RequiredLabel, globals: { theme: 'dark' } }
+
+export const PlaceholderDark: Story = { ...Placeholder, globals: { theme: 'dark' } }
 
 export const DisabledDark: Story = { args: { disabled: true }, globals: { theme: 'dark' } }

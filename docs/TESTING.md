@@ -5,11 +5,11 @@ Automated tools catch only part of accessibility, so the strategy has four layer
 | Layer | What it proves | Where | How to run |
 | --- | --- | --- | --- |
 | 1. Token tests | Every colour pairing meets the Contrast floor in light and dark. | `src/tokens/tokens.test.ts` (Vitest project `tokens`, Node) | `npm test` |
-| 2. Story tests | Each story renders, its `play` function passes, and axe finds no violation, in light and dark. | `src/**/*.stories.tsx` (Vitest project `storybook`, Chromium via Playwright) | `npm test` |
-| 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real Tab and Escape, reflow at 320 and 640 px, full-width dialog actions and the tab fade on a narrow screen, reduced motion, forced colours, and each story keeping its own theme on a docs page. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
+| 2. Story tests | Each story renders, its `play` function passes, and axe finds no violation. Stories with a `...Dark` twin are checked in dark too. | `src/**/*.stories.tsx` (Vitest project `storybook`, Chromium via Playwright) | `npm test` |
+| 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real key presses, the focus ring of the first control of each component, reflow at 320 and 640 px for every component story, reduced motion, forced colours, and each story keeping its own theme on a docs page. The list is under Layer 3. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
 | 4. Manual | Screen reader behaviour and zoom, by a person. | [manual-checks.md](manual-checks.md) | Before a release |
 
-Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run check:package` (packs the tarball and installs it into an empty project: files shipped, strict type-check with `skipLibCheck: false`, every `tsx` example in the README compiled against that install, server render, CSS exports), `npm run build-storybook`. CI runs layers 1 to 3 and the package checks. Only layer 4 is by hand.
+Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run check:package` (packs the tarball and installs it into an empty project: files shipped, strict type-check with `skipLibCheck: false`, every `tsx` example in the README compiled against that install, server render, CSS exports), `npm run build-storybook`. `npm run check:coverage` (after `build-storybook`) fails when a component folder is not named in the exports, stories, README, manual checks, the focus list in `check-browser`, a `check-browser` scenario (the label is "named in a scenario") or the PRD. It checks that the names exist, not that the behaviour is right. CI runs layers 1 to 3, the package checks and `check:coverage`. Only layer 4 is by hand.
 
 ## Layer 1: tokens
 
@@ -17,6 +17,7 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 - The contrast function is calibrated against published WCAG examples (21:1, 4.48:1, 5.74:1), not against its own formula, so the test is not circular.
 - The test reads `tokens.css` with `node:fs`, because Vitest blanks CSS imports in Node.
 - The `ThemeSwitch` story (browser) checks that setting `data-theme` changes computed token values.
+- `color-scheme` is checked in both theme blocks (`describe('color-scheme')`).
 
 ## Layer 2: stories
 
@@ -24,9 +25,20 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 - **Seam first.** Before writing tests for a component, agree what is tested and through which public surface: roles and names, keyboard, states, axe.
 - **Query like a user.** `canvas.getByRole('button', { name: 'Simpan' })`, not class names.
 - **Share contracts.** Button's `keyboardContract` is one `play` function reused by several stories.
-- **Dark twins.** Each state has a `...Dark` story (`globals: { theme: 'dark' }`) so axe checks contrast in both themes.
+- **Dark twins.** Some states have a `...Dark` story (`globals: { theme: 'dark' }`) so axe checks contrast in both themes. Not every story has one.
 - **A11y mode is `error`.** `.storybook/preview.tsx` makes an axe violation fail the test. It has been shown to bite: a button without an accessible name fails with `button-name`.
 - **Measure layout when layout is the claim.** `ErrorKeepsLayout` compares heights with and without an error.
+
+## Layer 3: real-browser checks
+
+`scripts/check-browser.mjs` serves `storybook-static/` itself and takes about a minute. It checks:
+
+- **Keys:** Dialog (focus starts on the safe action; Tab and Shift+Tab wrap through the × button; Escape closes; focus returns to the opener); a Dialog that starts on an Accordion heading; Tabs (Tab, arrows, End, wrap; Home is not in the real-key check); MenuButton (opens, Escape, ArrowDown, Tab closes it; inside a Dialog, Escape closes only the menu); Button (Enter and Space each click); Checkbox (Space checks it); RadioGroup (one tab stop, arrows choose); Accordion (Enter opens, Space closes).
+- **Focus ring:** the first control of eight components, normal and under forced colours. Under forced colours the selected Tabs underline differs from the idle ones.
+- **Reflow:** every `Components/*` story, read from `storybook-static/index.json`. A dark story is skipped when its light twin exists. Each story loads at 640 px, then is resized to 320 px.
+- **Layout:** Dialog actions take the full width at 320 px; the Tabs fade appears only when tabs overflow; a long Dialog at 320 × 480 scrolls under a real wheel, and the page behind does not scroll; the TextField error is in `aria-describedby`; Button keeps its width while loading.
+- **Motion:** reduced motion stops the spinner, makes the dialog only fade, and turns off the Button press and Accordion chevron transitions.
+- **Docs page:** each story keeps its own theme.
 
 ## Writing a test for a new behaviour
 
@@ -49,12 +61,18 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 - On Arch-based systems install the browser with `npx playwright install chromium`.
 - `tsc` keeps side-effect imports in `.d.ts` files, so `import './Button.css'` once leaked into the published types and broke consumers who do not set `skipLibCheck`. `scripts/strip-css-imports.mjs` removes them, and `check:package` type-checks with `skipLibCheck: false` to catch a return.
 - `npm pack --json` prints an array on npm 10 (Node 22 in CI) and an object keyed by package name on npm 12. Read both.
+- `user-event` cannot toggle a native `<details>`, so Accordion's Enter and Space are proven only by layer 3.
+- Chrome makes a scrollable element the initial focus of `showModal()`. That is why Dialog scrolls itself, not a wrapper inside it.
+- The 320 px reflow check resizes a page that loaded at 640 px. That is the same layout pass as zooming from 200% to 400%.
+- `check:browser` reads `window.__STORYBOOK_PREVIEW__.storyRenders`, an internal Storybook 10 API. If it changes, the scenario fails at its 20-second timeout.
 
 ## Limits
 
 - axe finds only part of WCAG issues, so layers 3 and 4 are required, not optional.
 - No visual regression testing. Visual changes are reviewed in Storybook.
-- README examples are type-checked against the installed package, not run. A snippet can compile and still do the wrong thing.
+- README `tsx` examples are compiled by `check:package` against the installed package, not run. A snippet can compile and still do the wrong thing.
+- `.storybook/` is typechecked by `npm run build`, not by the tests.
+- RTL is not tested, and the browser checks run in Chromium only.
 - Manual screen reader results are still empty.
 
 ## Release checklist
@@ -63,3 +81,4 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 2. `npm run check:browser` passes against a fresh `build-storybook`.
 3. The screen reader table in `manual-checks.md` has a row for this release.
 4. `npm run check:package` passes. It also checks that the tarball holds only `dist`, the README, the LICENSE and `package.json`.
+5. `npm run check:coverage` passes against the same fresh `build-storybook`.

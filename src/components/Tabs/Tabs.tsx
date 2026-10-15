@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import './Tabs.css'
 
@@ -24,6 +24,7 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
   // so the list always has one tab stop.
   const requested = value ?? owned
   const selected = items.some((item) => item.id === requested) ? requested : items[0]?.id
+  const selectedIndex = items.findIndex((item) => item.id === selected)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const listRef = useRef<HTMLDivElement>(null)
 
@@ -36,6 +37,19 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
     const end = list.scrollLeft + list.clientWidth < list.scrollWidth - 1
     setMore((current) => (current.start === start && current.end === end ? current : { start, end }))
   }, [])
+  // Tabs can arrive or grow without the list box changing size, so the observer stays silent: measure again.
+  useLayoutEffect(() => measure(), [items, measure])
+  // Scroll the list only: scrollIntoView would also scroll the page to a tab below the fold.
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const tab = tabRefs.current[selectedIndex]
+    if (!list || !tab) return
+    const pad = parseFloat(getComputedStyle(list).scrollPaddingInlineStart) || 0
+    const box = list.getBoundingClientRect()
+    const { left, right } = tab.getBoundingClientRect()
+    if (left < box.left + pad) list.scrollLeft -= box.left + pad - left
+    else if (right > box.right - pad) list.scrollLeft += right - (box.right - pad)
+  }, [selectedIndex])
   useEffect(() => {
     const list = listRef.current
     if (!list) return

@@ -35,6 +35,7 @@ const pairs: [string, string, number][] = [
   ['color-on-danger', 'color-danger', TEXT],
   ['color-on-danger', 'color-danger-hover', TEXT],
   ['color-danger', 'color-surface', TEXT],
+  ['color-danger', 'color-bg', TEXT], // error text (.tf__error) sits on the page, outside a card
   ['color-danger', 'color-danger-soft', TEXT],
   ['color-success', 'color-surface', TEXT],
   ['color-border-control', 'color-surface', NON_TEXT],
@@ -53,5 +54,19 @@ describe.each(Object.entries(themes))('%s theme', (_name, selector) => {
 
   it.each(pairs)('%s on %s is at least %d:1', (fg, bg, min) => {
     expect(contrastRatio(color(fg), color(bg))).toBeGreaterThanOrEqual(min)
+  })
+})
+
+// color-scheme is not a --cl-* token, so parseBlock does not return it; read the block here.
+const colorScheme = (selector: string) => {
+  const start = css.indexOf(`${selector} {`)
+  const body = css.slice(start, css.indexOf('}', start))
+  return body.match(/color-scheme:\s*(\w+);/)?.[1]
+}
+
+// Without it the browser draws unchecked checkboxes, radios and scrollbars light on a dark page.
+describe('color-scheme', () => {
+  it.each([['light', LIGHT], ['dark', DARK]])('the %s block declares its color-scheme', (scheme, selector) => {
+    expect(colorScheme(selector)).toBe(scheme)
   })
 })

@@ -51,6 +51,20 @@
 
 .tabs__panel {
   padding: var(--cl-space-6);
+  overflow-wrap: anywhere; /* an unbroken word wraps instead of widening the panel and the page */
   color: var(--cl-color-text);
   font: 400 var(--cl-text-md) / 1.55 var(--cl-font-sans);
+}
+
+/* Forced colours turn the transparent underline into text colour, so every tab got one.
+   Canvas keeps the idle underline invisible; Highlight marks the selected tab. System colours are
+   the one exception to the token rule: forced colours replace the palette, so tokens cannot be used here. */
+@media (forced-colors: active) {
+  .tabs__tab {
+    border-bottom-color: Canvas;
+  }
+
+  .tabs__tab[aria-selected='true'] {
+    border-bottom-color: Highlight;
+  }
 }

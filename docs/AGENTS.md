@@ -9,11 +9,12 @@ An accessible React component library (Button, TextField, Tabs, Dialog, Checkbox
 | `npm run storybook` | Docs and sandbox on :6006. This is the dev loop. |
 | `npm test` | Token tests, plus every story as a test in a real browser (with axe). |
 | `npm run lint` | ESLint. Delete `storybook-static/` first; see Gotchas. |
-| `npm run build` | Typecheck, library bundle, type declarations, copy `tokens.css` into `dist/`. |
+| `npm run build` | Typecheck `src` and `.storybook/`, library bundle, type declarations, copy `tokens.css` into `dist/`. |
 | `npm run lint:package` | publint on the built package. |
 | `npm run check:package` | Packs the tarball, installs it into an empty project, and checks types and runtime from there. It also compiles the README `tsx` examples against that install. Needs `dist/` and network access. |
 | `npm run build-storybook` | Static Storybook in `storybook-static/`. |
-| `npm run check:browser` | Real-browser checks with trusted key presses. Needs `storybook-static/`. |
+| `npm run check:browser` | Real-browser checks with trusted key presses. Needs `storybook-static/`. Takes about a minute. |
+| `npm run check:coverage` | Fails when a component folder is not named in the exports, stories (with a dark twin), README, `manual-checks.md`, `check-browser`'s focus list, a `check-browser` scenario or the PRD. It checks names, not behaviour. Needs `storybook-static/`; reads files only. |
 | `npm run changeset` | Describe a user-visible change for the changelog. |
 
 There is no `dev` or `preview` script and no demo app: Storybook is the dev loop.
@@ -25,9 +26,16 @@ There is no `dev` or `preview` script and no demo app: Storybook is the dev loop
 3. **Tokens are the only source of colour.** Colours live in `src/tokens/tokens.css`. Component CSS uses `var(--cl-*)`. A new colour pairing gets a row in `tokens.test.ts` for both themes.
 4. **Native elements first.** `button`, `input`, `dialog`. ARIA only where no native element does the job.
 5. **Never use `disabled` to mean busy.** It throws keyboard focus to `<body>`. See Button `loading`.
-6. **New component:** folder `src/components/<Name>/` with `.tsx`, `.css`, `.stories.tsx`; export the component and its props type from `src/index.ts`; add stories for each state in light and dark.
+6. **New component:** a checklist:
+   - Folder `src/components/<Name>/` with `.tsx`, `.css`, `.stories.tsx`; export the component and its props type from `src/index.ts`.
+   - Stories for each state, with a `...Dark` twin for the states that show colour (not every story has one; see TESTING).
+   - README: a section with a compiled `tsx` example, and a row in the Components table.
+   - `docs/PRD.md`: a row in the Components table, and the count in Goal 1.
+   - `docs/manual-checks.md`: a row in the screen reader table.
+   - `scripts/check-browser.mjs`: the component's story id must appear in a scenario (`check:coverage` checks only the name), and a real-key scenario if the component has keyboard behaviour. Reflow reads `index.json`, so it is automatic. The first-control focus ring uses a hard-coded list (`FIRST_STOP`), so add the component there.
 7. **User-visible change:** add a changeset.
 8. **Docs move with code.** If an API, token, command or behaviour changes, update the matching file in `docs/` and the README in the same change.
+9. **Every audit starts with the graphify skill.** Run it from a scratch directory, never the repo root, on a copy of `src`, `scripts` and `.storybook`. Keep its `GRAPH_REPORT.md` and `graph.json` with the audit notes, dated, and record the node, edge and community counts, so audits can be compared over time. Graphify's call graph is incomplete (it missed `scenario()`), so never use it as dead-code evidence; check with `grep`.
 
 ## Git and secrets
 
@@ -47,7 +55,12 @@ There is no `dev` or `preview` script and no demo app: Storybook is the dev loop
 - Do not `pkill -f` a pattern that appears in your own command line; it kills your shell.
 - `npm run build` uses `cp`: Linux and macOS only.
 - The first write of each new file may be blocked by a fact-forcing hook. State the facts, then repeat the call.
+- A shell command that contains `rm` is refused by a hook, even after the facts are stated. Move files with `mv` instead.
+- `user-event` cannot toggle a native `<details>`. Accordion's Enter and Space are proven only by `check:browser`.
+- Chrome makes a scrollable element the initial focus of `showModal()`. Keep the scrolling on the dialog itself.
+- `check:browser` uses Storybook's internal `window.__STORYBOOK_PREVIEW__` API. If that changes, its scenarios fail at a 20-second timeout.
+- `npm run build` typechecks `.storybook/` too. A type error there fails the build.
 
 ## Definition of done
 
-Lint, build, `lint:package`, `check:package`, `npm test`, `build-storybook` and `check:browser` pass (CI runs all seven). New behaviour has a test that failed first. Docs are updated. No secrets in the diff.
+Lint, build, `lint:package`, `check:package`, `npm test`, `build-storybook`, `check:coverage` and `check:browser` pass (CI runs all eight). New behaviour has a test that failed first. Docs are updated. No secrets in the diff.

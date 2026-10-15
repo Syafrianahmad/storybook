@@ -11,9 +11,12 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       # ponytail: pinned to major tags; pin to commit SHAs when hardening (see WeatherApp).
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false # no later step pushes or fetches with the token
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -26,4 +29,5 @@ jobs:
       - run: npm run check:package
       - run: npm test
       - run: npm run build-storybook
+      - run: npm run check:coverage
       - run: npm run check:browser

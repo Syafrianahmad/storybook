@@ -101,7 +101,7 @@ export const OverflowHint: Story = {
 // When every tab fits there is nothing to hint at.
 export const NoHintWhenTabsFit: Story = {
   render: (args) => (
-    <div style={{ width: 800 }}>
+    <div style={{ maxWidth: 800 }}>
       <Tabs {...args} />
     </div>
   ),
@@ -171,6 +171,70 @@ export const UnknownValue: Story = {
   play: async ({ canvas }) => {
     await userEvent.tab()
     await expect(canvas.getByRole('tab', { name: 'Overview' })).toHaveFocus()
+  },
+}
+
+const manyItems: TabItem[] = Array.from({ length: 10 }, (_, i) => ({ id: `tab-${i + 1}`, label: `Tab ${i + 1}`, content: `Panel ${i + 1}` }))
+
+// Tabs that arrive one at a time overflow the box; the fade must follow them, not stay as it was at mount.
+function GrowingTabs(args: TabsProps) {
+  const [count, setCount] = useState(1)
+  useEffect(() => {
+    if (count >= manyItems.length) return
+    const timer = setTimeout(() => setCount((current) => current + 1), 30)
+    return () => clearTimeout(timer)
+  }, [count])
+  return <Tabs {...args} items={manyItems.slice(0, count)} />
+}
+
+export const FadeWhenItemsGrow: Story = {
+  render: (args) => (
+    <div style={{ width: 220 }}>
+      <GrowingTabs {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getAllByRole('tab')).toHaveLength(manyItems.length))
+    await waitFor(() => expect(getComputedStyle(canvas.getByRole('tablist')).maskImage).toMatch(/to right|90deg/))
+  },
+}
+
+export const FadeWhenItemsGrowDark: Story = { ...FadeWhenItemsGrow, globals: { theme: 'dark' } }
+
+// The selected tab starts off screen: the list scrolls to it, and the page does not move.
+export const SelectedOffScreen: Story = {
+  args: { items: manyItems, defaultValue: 'tab-10' },
+  render: (args) => (
+    <div>
+      <div style={{ height: 3000 }} />
+      <div style={{ width: 220 }}>
+        <Tabs {...args} />
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await waitFor(() => {
+      const box = canvas.getByRole('tablist').getBoundingClientRect()
+      const rect = canvas.getByRole('tab', { name: 'Tab 10' }).getBoundingClientRect()
+      expect(rect.left >= box.left && rect.right <= box.right).toBe(true)
+    })
+    await expect(window.scrollY).toBe(0)
+  },
+}
+
+export const SelectedOffScreenDark: Story = { ...SelectedOffScreen, globals: { theme: 'dark' } }
+
+// A panel word wider than the panel wraps inside it, so the panel and the page do not widen.
+export const LongPanel: Story = {
+  args: { items: [{ id: 'long', label: 'Panjang', content: 'Analytics'.repeat(7) }] },
+  render: (args) => (
+    <div style={{ width: 220 }}>
+      <Tabs {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const panel = canvas.getByRole('tabpanel')
+    await expect(panel.scrollWidth <= panel.clientWidth).toBe(true)
   },
 }
 

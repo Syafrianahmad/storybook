@@ -19,4 +19,4 @@ New contributor: PRD, then ARCHITECTURE, then CODE-STYLE and TESTING. AI agent: 
 
 ## Keeping the docs true
 
-Docs change in the same change as the code. A new token updates DESIGN-SYSTEM. A new command or rule updates AGENTS. A new component or limit updates PRD and ARCHITECTURE. These pages were written against the code of 2026-10-09; if you find one wrong, fix the document rather than work around it.
+Docs change in the same change as the code. A new token updates DESIGN-SYSTEM. A new command or rule updates AGENTS. A new component or limit updates PRD and ARCHITECTURE. These pages were written against the code of 2026-10-15; if you find one wrong, fix the document rather than work around it.

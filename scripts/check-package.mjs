@@ -10,6 +10,11 @@ import { join } from 'node:path'
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 const dev = pkg.devDependencies
+// Both consumer compiles below use these options; only the files they include differ.
+const compilerOptions = {
+  strict: true, jsx: 'react-jsx', module: 'esnext', moduleResolution: 'bundler',
+  target: 'es2022', lib: ['es2022', 'dom'], types: [], noEmit: true, skipLibCheck: false,
+}
 
 if (!existsSync('dist/index.js')) {
   console.error('dist/ not found. Run "npm run build" first.')
@@ -69,27 +74,33 @@ try {
       step('Types (strict, declarations fully checked)', () => {
         writeFileSync(
           join(consumer, 'consumer.tsx'),
-          `import { Accordion, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
-import type { AccordionItem, ButtonProps, CheckboxProps, DialogProps, MenuItem, RadioItem, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
+          `import { createRef } from 'react'
+import { Accordion, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
+import type { AccordionItem, ButtonProps, CheckboxProps, DialogProps, MenuItem, RadioGroupProps, RadioItem, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
 
 const items: TabItem[] = [{ id: 'a', label: 'A', content: 'Tab A' }]
 const button: ButtonProps = { variant: 'danger', size: 'lg', loading: true }
-const field: TextFieldProps = { label: 'Email', hint: 'hint', error: 'error', required: true }
+const field: TextFieldProps = { label: 'Email', hint: 'hint', error: 'error', required: true, requiredLabel: '(wajib)' }
 const tabs: TabsProps = { label: 'Demo', items, value: 'a', onChange: (id: string) => id }
-const dialog: DialogProps = { open: true, onClose: () => {}, title: 'Title' }
-const box: CheckboxProps = { label: 'Box', defaultChecked: true }
+const dialog: DialogProps = { open: true, onClose: () => {}, title: 'Title', closeLabel: 'Tutup' }
+const box: CheckboxProps = { label: 'Box', defaultChecked: true, hint: 'hint', error: 'error', required: true, requiredLabel: '(wajib)' }
 const radios: RadioItem[] = [{ value: 'x', label: 'X' }]
+const group: RadioGroupProps = { label: 'Pick', items: radios, name: 'pick', disabled: false, required: true, requiredLabel: '(wajib)', hint: 'hint', error: 'error' }
 const sections: AccordionItem[] = [{ id: 'a', title: 'A', content: 'Body' }]
 const menu: MenuItem[] = [{ id: 'a', label: 'A' }]
+// ref is a plain prop in React 19. If the typings dropped it, these lines would stop compiling.
+const buttonRef = createRef<HTMLButtonElement>()
+const fieldRef = createRef<HTMLInputElement>()
+const boxRef = createRef<HTMLInputElement>()
 
 export const tree = (
   <>
-    <Button {...button}>Save</Button>
-    <TextField {...field} />
+    <Button {...button} ref={buttonRef}>Save</Button>
+    <TextField {...field} ref={fieldRef} />
     <Tabs {...tabs} />
     <Dialog {...dialog} />
-    <Checkbox {...box} />
-    <RadioGroup label="Pick" items={radios} onChange={(value: string) => value} />
+    <Checkbox {...box} ref={boxRef} />
+    <RadioGroup {...group} onChange={(value: string) => value} />
     <Accordion items={sections} />
     <MenuButton items={menu} onSelect={(id: string) => id}>Actions</MenuButton>
   </>
@@ -98,17 +109,14 @@ export const tree = (
 // If the declarations were empty or "any", this line would compile and the directive would be an error.
 // @ts-expect-error variant is a union of three names, so "nope" must not compile
 export const bad = <Button variant="nope">x</Button>
+// closeLabel is a string, so a number must not compile: the prop is typed, not any.
+// @ts-expect-error closeLabel is a string
+export const badLabel = <Dialog open onClose={() => {}} title="T" closeLabel={1} />
 `,
         )
         writeFileSync(
           join(consumer, 'tsconfig.json'),
-          JSON.stringify({
-            compilerOptions: {
-              strict: true, jsx: 'react-jsx', module: 'esnext', moduleResolution: 'bundler',
-              target: 'es2022', lib: ['es2022', 'dom'], types: [], noEmit: true, skipLibCheck: false,
-            },
-            include: ['consumer.tsx'],
-          }),
+          JSON.stringify({ compilerOptions, include: ['consumer.tsx'] }),
         )
         run('node', [join(consumer, 'node_modules/typescript/bin/tsc'), '-p', 'tsconfig.json'], consumer)
         check('a consumer type-checks, and a wrong variant is rejected', true)
@@ -129,13 +137,7 @@ export const bad = <Button variant="nope">x</Button>
         )
         writeFileSync(
           join(consumer, 'examples.tsconfig.json'),
-          JSON.stringify({
-            compilerOptions: {
-              strict: true, jsx: 'react-jsx', module: 'esnext', moduleResolution: 'bundler',
-              target: 'es2022', lib: ['es2022', 'dom'], types: [], noEmit: true, skipLibCheck: false,
-            },
-            include: ['example-*.tsx', 'examples-globals.d.ts'],
-          }),
+          JSON.stringify({ compilerOptions, include: ['example-*.tsx', 'examples-globals.d.ts'] }),
         )
         run('node', [join(consumer, 'node_modules/typescript/bin/tsc'), '-p', 'examples.tsconfig.json'], consumer)
         check(`${examples.length} README examples compile against the installed package`, true)

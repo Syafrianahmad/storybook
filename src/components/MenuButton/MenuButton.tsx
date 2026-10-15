@@ -21,38 +21,53 @@ export type MenuButtonProps = {
 export function MenuButton({ children, items, onSelect, variant = 'secondary' }: MenuButtonProps) {
   const id = useId()
   const [open, setOpen] = useState(false)
+  const empty = items.length === 0
+  // Items that empty close the menu, so they cannot bring it back when they fill again. Setting state during render
+  // is React's pattern for this: React re-renders before the DOM is written.
+  if (open && empty) setOpen(false)
+  const showing = open && !empty // an empty menu is never shown
   const wrapperRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const openOnLast = useRef(false) // ArrowUp opens on the last item, as the pattern asks
   const trigger = () => wrapperRef.current?.querySelector<HTMLButtonElement>('.menu-button__trigger')
 
+  // Focus moves in only when the user opens the menu. Items that change while it is open leave focus alone, and
+  // emptying closes it (above), so items that come back do not reopen it.
   // A document listener, not a blur check: Safari does not focus a button on click, so blur would close the menu before the click lands.
   useEffect(() => {
-    if (!open) return
-    itemRefs.current[openOnLast.current ? items.length - 1 : 0]?.focus()
+    if (!showing) return
+    const first = openOnLast.current ? itemRefs.current.findLast(Boolean) : itemRefs.current[0]
+    first?.focus()
     openOnLast.current = false
     const onPointerDown = (event: PointerEvent) => {
       if (!wrapperRef.current?.contains(event.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
-  }, [open, items.length])
+  }, [showing])
 
   const close = (returnFocus: boolean) => {
     setOpen(false)
     if (returnFocus) trigger()?.focus()
   }
 
+  // Nothing to open: ignore the keys too, or ArrowUp would leave openOnLast set for the next time the menu opens.
   const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    if (empty || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
     event.preventDefault()
     openOnLast.current = event.key === 'ArrowUp'
     setOpen(true)
   }
 
+  const onTriggerClick = () => {
+    if (!empty) setOpen((current) => !current)
+  }
+
   const onMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault()
+      // The menu may sit inside a Dialog, which also closes on Escape: stop here so only the menu closes.
+      event.stopPropagation()
       close(true)
       return
     }
@@ -86,14 +101,16 @@ export function MenuButton({ children, items, onSelect, variant = 'secondary' }:
         className="menu-button__trigger"
         variant={variant}
         aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? `${id}-menu` : undefined}
-        onClick={() => setOpen((current) => !current)}
+        aria-expanded={showing}
+        aria-controls={showing ? `${id}-menu` : undefined}
+        // Nothing to open: `disabled` would drop focus to the body, so the trigger stays focusable and ignores activation.
+        aria-disabled={empty || undefined}
+        onClick={onTriggerClick}
         onKeyDown={onTriggerKeyDown}
       >
         {children}
       </Button>
-      {open && (
+      {showing && (
         <div
           id={`${id}-menu`}
           role="menu"
