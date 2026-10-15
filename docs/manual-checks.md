@@ -9,14 +9,16 @@ Start Storybook with `npm run storybook` and open the stories in the iframe view
 
 The story tests use synthetic events, so `npm run check:browser` repeats the key checks with real (trusted) key presses in Chromium against the built Storybook. Run `npm run build-storybook` first. It also runs in CI. Add `-- --shots ./shots` to save screenshots, or `-- --url http://localhost:6006` to use a running Storybook. What it checks:
 
-- **Dialog:** focus lands on "Keep workspace"; Tab and Shift+Tab wrap inside, through the × button; focus never leaves after 6 more Tabs; Escape closes; focus returns to the opener.
-- **MenuButton:** focus lands on the first item after the menu opens; Escape closes it and focus returns to the button; ArrowDown on the button opens it; Tab closes it and moves to the next control.
+- **Dialog:** focus lands on "Keep workspace"; Tab and Shift+Tab wrap inside, through the × button; focus never leaves after 6 more Tabs; Escape closes; focus returns to the opener. A Dialog that starts on an Accordion heading keeps Shift+Tab inside. A long Dialog at 320 × 480 scrolls under a real wheel, and the page behind does not scroll.
+- **MenuButton:** focus lands on the first item after the menu opens; Escape closes it and focus returns to the button; ArrowDown on the button opens it; Tab closes it and moves to the next control. Inside a Dialog, Escape closes only the menu.
 - **Tabs:** Tab enters on the selected tab; Right Arrow, End, wrap-around and Left Arrow move and select; the next Tab goes to the panel.
-- **TextField:** hint and error are both in `aria-describedby`; the accessibility tree shows the input as invalid.
-- **Button:** loading keeps the same width (92 px idle and busy).
-- **Reflow:** no horizontal scroll at 640 px (200% zoom) and 320 px (400% zoom) for all four components.
-- **Reduced motion:** the spinner stops; the dialog only fades.
-- **Forced colours:** the focus ring is still drawn (solid, 2 px).
+- **Checkbox, RadioGroup, Accordion:** Space checks the box; RadioGroup is one tab stop, and arrows choose; Enter and Space open and close an Accordion section.
+- **TextField:** hint and error are both in `aria-describedby`; `aria-invalid` is true.
+- **Button:** loading keeps the same width as idle (`check:browser` compares the two widths; no pixel value is recorded here).
+- **Focus ring:** the first control of each of the eight components shows a solid outline of at least 2 px.
+- **Reflow:** no horizontal scroll at 640 px (200% zoom) and 320 px (400% zoom) for every component story (listed from `storybook-static/index.json`).
+- **Reduced motion:** the spinner stops; the dialog only fades; the Button press and the Accordion chevron do not transition.
+- **Forced colours:** the focus ring is still drawn (solid, 2 px), and the selected Tabs underline differs from the others. Tabs uses the system colours `Highlight` and `Canvas` there, so their contrast is not measured.
 
 Two rough edges seen in screenshots at 320 px were fixed the same day: Dialog actions now take the full width on narrow screens, and the Tabs list fades the edge where more tabs wait (tested by the `OverflowHint` story).
 
@@ -29,11 +31,18 @@ Setup on Arch-based systems: `sudo pacman -S orca`, then run `orca` (toggle with
 | Component | Do this | You should hear |
 | --- | --- | --- |
 | Button (`components-button--primary`) | Tab to the button. | The label and "button". |
-| Button loading (`components-button--loading`) | Tab to the button. Press Enter. | The label and "button", and nothing happens when activated. |
+| Button loading (`components-button--loading`) | Reload the story (its play function already focuses the button), then press Enter. | The label and "button", and nothing happens when activated. |
 | TextField (`components-textfield--default`) | Tab into the field. | The label, "edit", then the hint. |
 | TextField error (`components-textfield--with-error`) | Tab into the field. | The label, "invalid entry", the hint, then the error. |
 | Tabs (`components-tabs--default`) | Tab into the list. Press Right Arrow. | "About Tabs, tab list", the tab name, "selected", its position (for example 1 of 3). Then the next tab. |
-| Dialog (`components-dialog--open-light`) | Look at what is read when it opens. Tab around. Press Escape. | The title as the dialog name, then its description, then "Keep workspace, button". Focus stays inside. After Escape you are back on "Delete Analytics". |
+| Dialog (`components-dialog--open-light`) | Reload the story (the dialog is already open when it loads), then Tab until focus is on "Keep workspace". Tab around. Press Escape. | The title as the dialog name, then its description, then "Keep workspace, button". Focus stays inside. After Escape you are back on "Delete Analytics". |
+| Checkbox (`components-checkbox--default`) | Tab to the box. Press Space. | The name "Send me release notes", role checkbox, not checked. After Space it is checked (`check:browser` proves the state change). |
+| RadioGroup (`components-radiogroup--default`) | Tab into the group. Press Down Arrow. | The group "How should we contact you?", then "Email", radio, not checked. Down Arrow moves to "Text message" and checks it. |
+| RadioGroup with error (`components-radiogroup--with-error`) | Tab into the group. | The group "How should we contact you?", described by "We only write when something changes. Choose one way to hear from us." (hint, then error). "Email", radio, invalid. |
+| Accordion (`components-accordion--default`) | Tab to "What is it?". Press Enter. | "What is it?", a group, collapsed. After Enter the answer "A component library, tested for keyboard use and ARIA." is part of the group. |
+| MenuButton (`components-menubutton--click-outside-closes`) | Reload the story (its play function ends with focus on "Next"), then Shift+Tab until focus is on "Actions". Press Enter. | "Actions", button, collapsed. After Enter focus moves to "Duplicate", a menu item in the menu "Actions" (Duplicate, Rename, Archive). |
+
+The "You should hear" column is what the code and the accessibility tree (role, name, state) lead us to expect. It is not screen reader speech, and the words a reader says vary by screen reader and version. Treat every entry as expected until Orca has said it. Words such as "collapsed", "1 of 3" and the hint-then-error order come from the code and are not yet heard. In Accordion, the `<details>` expanded state appears in the Chromium accessibility tree but not in the Playwright snapshot, so Orca and Firefox decide whether it is spoken. With `required` the name ends in "(required)" (`components-checkbox--required`, `components-radiogroup--required`).
 
 Also check each component at 200% browser zoom (Ctrl and +) and with the system set to reduced motion.
 

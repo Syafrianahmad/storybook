@@ -11,7 +11,7 @@ There is no formatter configured. The rules below describe what `src/` already d
 
 ## TypeScript
 
-- `type` aliases for props, not `interface`. Native props come from `ComponentPropsWithoutRef<'button'>` intersected with our own props.
+- `type` aliases for props, not `interface`. Components that forward native props use `ComponentPropsWithRef<'button'>` (or `'input'`) intersected with their own props, so `ref` is typed: Button, TextField, Checkbox. The others take only their own props.
 - Variants are string literal unions: `'primary' | 'secondary' | 'danger'`.
 - Components are named function declarations with destructured props. Named exports only, no default exports.
 - Export the props type next to the component and re-export both from `src/index.ts`.
@@ -41,7 +41,8 @@ There is no formatter configured. The rules below describe what `src/` already d
 ## Accessibility rules in code
 
 - Real `<button>`, `<input>`, `<label>`, `<dialog>`. Never a clickable `div`.
-- Every control has a visible label. `aria-describedby` links hints and errors.
+- Every control has a visible label. `aria-describedby` links hints and errors. A consumer's `aria-describedby` and `aria-invalid` are merged with ours, never replace them; our error wins over `aria-invalid`.
+- Text that becomes an accessible name (`closeLabel`, `requiredLabel`) is a prop with an English default, so the app can translate it.
 - Busy is `aria-busy`, not `disabled`.
 - Information is never only a colour.
 - Do not remove the focus outline.

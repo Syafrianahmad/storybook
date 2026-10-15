@@ -5,12 +5,33 @@
   border: 0;
   color: var(--cl-color-text);
   font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+  overflow-wrap: anywhere; /* a long unbroken choice wraps at 320 px instead of running past the edge */
 }
 
 .radio-group__legend {
   margin-bottom: var(--cl-space-2);
   padding: 0;
   font: 600 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+}
+
+.radio-group__hint {
+  margin: 0 0 var(--cl-space-2);
+  color: var(--cl-color-text-muted);
+  font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
+}
+
+.radio-group__error {
+  display: flex;
+  gap: var(--cl-space-2);
+  align-items: flex-start;
+  margin-top: var(--cl-space-1);
+  color: var(--cl-color-danger);
+  font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
+}
+
+.radio-group__icon {
+  flex: none;
+  margin-top: 0.125rem;
 }
 
 /* Each choice is a row at least the 44px house size, so the whole row is the target. */

@@ -2,6 +2,8 @@
 .tf {
   display: flex;
   flex-direction: column;
+  /* A long word with no spaces breaks instead of widening the field past its container. */
+  overflow-wrap: anywhere;
 }
 
 .tf__label {
@@ -26,6 +28,12 @@
   background: var(--cl-color-surface);
   color: var(--cl-color-text);
   font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+}
+
+/* Placeholder is text, so it uses a token pairing the token tests check at 4.5:1. Opacity stays 1 so nothing dims it. */
+.tf__input::placeholder {
+  color: var(--cl-color-text-muted);
+  opacity: 1;
 }
 
 .tf__input:focus-visible {

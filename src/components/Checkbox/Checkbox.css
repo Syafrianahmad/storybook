@@ -8,6 +8,7 @@
   color: var(--cl-color-text);
   font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
   cursor: pointer;
+  overflow-wrap: anywhere; /* a long unbroken label wraps at 320 px instead of running past the edge */
 }
 
 /* The box stays the browser's own control, tinted with the accent colour. */
@@ -22,4 +23,27 @@
 .checkbox__input:focus-visible {
   outline: var(--cl-focus-width) solid var(--cl-color-accent);
   outline-offset: var(--cl-focus-offset);
+}
+
+/* Hint and error sit under the row, indented to line up with the label text. */
+.checkbox__hint {
+  margin: 0 0 var(--cl-space-2) calc(1.25rem + var(--cl-space-3));
+  overflow-wrap: anywhere;
+  color: var(--cl-color-text-muted);
+  font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
+}
+
+.checkbox__error {
+  display: flex;
+  gap: var(--cl-space-2);
+  align-items: flex-start;
+  margin: var(--cl-space-1) 0 0 calc(1.25rem + var(--cl-space-3));
+  overflow-wrap: anywhere;
+  color: var(--cl-color-danger);
+  font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
+}
+
+.checkbox__icon {
+  flex: none;
+  margin-top: 0.125rem;
 }
