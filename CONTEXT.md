@@ -1,6 +1,6 @@
 # Component Library
 
-An accessible React component library documented in Storybook and published to npm. Accessibility is the product, so the language below names the things that keep it accessible.
+An accessible React component library documented in Storybook and meant to be published to npm (not published yet: `private` in `package.json`). Accessibility is the product, so the language below names the things that keep it accessible.
 
 ## Language
 

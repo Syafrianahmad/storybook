@@ -57,3 +57,23 @@ export const OneOpenDark: Story = {
     await expect(canvas.getByText('What is it?').closest('details')).toHaveAttribute('open')
   },
 }
+
+// 60 letters with no space, in the heading and the panel, in a 240 px box. Opened, so the panel is measured too.
+const unbroken = 'Abcdefghij'.repeat(6)
+
+export const LongText: Story = {
+  args: { items: [{ id: 'long', title: unbroken, content: unbroken }] },
+  render: (args) => (
+    <div data-testid="narrow" style={{ width: 240 }}>
+      <Accordion {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByText(unbroken, { selector: 'summary' }))
+    await expect(canvas.getByText(unbroken, { selector: 'summary' }).closest('details')).toHaveAttribute('open')
+    const box = canvas.getByTestId('narrow')
+    await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
+  },
+}
+
+export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' } }

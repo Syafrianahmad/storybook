@@ -10,7 +10,11 @@
   inset-inline-start: 0;
   z-index: 1;
   display: grid;
+  /* max-content keeps a short menu on one line on wide screens; the cap lets long items wrap on a phone. */
+  box-sizing: border-box; /* the cap counts padding and border too, so the menu fits the screen */
+  width: max-content;
   min-width: 10rem;
+  max-width: calc(100vw - 2rem);
   padding: var(--cl-space-1);
   border: 1px solid var(--cl-color-border-control);
   border-radius: var(--cl-radius-panel);
@@ -27,13 +31,30 @@
   color: var(--cl-color-text);
   font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
   text-align: start;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
 .menu-button__item:hover,
 .menu-button__item:focus {
   background: var(--cl-color-accent-soft);
+}
+
+/* Nothing to open: the same look as Button's :disabled, which this trigger no longer gets. Loaded after Button.css, so it wins. */
+.menu-button__trigger[aria-disabled='true'] {
+  background: var(--cl-color-bg);
+  color: var(--cl-color-text-muted);
+  border-color: var(--cl-color-divider);
+  cursor: not-allowed;
+  transform: none; /* a disabled button does not press */
+}
+
+/* :disabled maps to GrayText in forced colours, aria-disabled does not, so name it. */
+@media (forced-colors: active) {
+  .menu-button__trigger[aria-disabled='true'] {
+    color: GrayText;
+    border-color: GrayText;
+  }
 }
 
 /* The ring is drawn inside the item, so the menu box does not clip it. */

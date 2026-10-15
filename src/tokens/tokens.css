@@ -3,6 +3,8 @@
   Colours are checked by tokens.test.ts against WCAG contrast. Change a colour there-first.
 */
 :root, [data-theme="light"] {
+  /* Without it the browser draws form controls and scrollbars light even on a dark page. */
+  color-scheme: light;
   --cl-color-bg: #F1F3F5;
   --cl-color-surface: #FFFFFF;
   --cl-color-text: #14181F;
@@ -54,8 +56,9 @@
   --cl-ease-in: cubic-bezier(0.7, 0, 0.84, 0);
 }
 
-/* Only colours and the shadow change in dark; everything else is inherited from :root. */
+/* Only colours, the shadow and color-scheme change in dark; everything else is inherited from :root. */
 [data-theme="dark"] {
+  color-scheme: dark;
   --cl-color-bg: #0F1318;
   --cl-color-surface: #171C23;
   --cl-color-text: #E8EAED;

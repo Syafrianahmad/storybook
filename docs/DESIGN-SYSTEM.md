@@ -16,13 +16,13 @@ import '@your-scope/ui/tokens.css' // the --cl-* tokens
 import '@your-scope/ui/index.css' // component styles
 ```
 
-`@your-scope` is a placeholder until the package is published. The two files are separate so the library never touches your `:root` unasked. Dark theme: `data-theme="dark"` on any ancestor. There is no automatic `prefers-color-scheme`.
+`@your-scope` is a placeholder until the package is published. The two files are separate so the library never touches your `:root` unasked. Dark theme: `data-theme="dark"` on any ancestor. There is no automatic `prefers-color-scheme`. Each theme block also sets `color-scheme` (`light` or `dark`), so native controls (checkboxes, radios, scrollbars) follow the theme. Without it an unchecked checkbox stays white on a dark page.
 
 All tokens start with `--cl-`. Names are semantic (`--cl-color-accent`, not `--cl-blue-600`), so values can change without renaming.
 
 ## Colour
 
-Light is the default. Dark overrides only the colours and the two shadows; everything else is inherited.
+Light is the default. Dark overrides only the colours, the two shadows and `color-scheme`; everything else is inherited.
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
@@ -89,9 +89,12 @@ Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), 
 
 ## Component patterns
 
-- **States.** Each component documents default, hover, focus-visible, active, disabled and, where they apply, error and loading. Each has a story in light and dark.
+- **States.** Stories show the states that matter for each component (for example default, error, disabled, loading, checked). Some states have a `...Dark` twin story, so axe checks their colours in dark too. Hover has no story of its own: its colours are token pairings in `tokens.test.ts`. The focus ring is checked by `check:browser`.
 - **Loading is not disabled.** The button keeps focus, ignores activation, hides the label (still the accessible name) and shows a spinner, so its width never changes.
-- **Fixed error slot.** The TextField error line always exists with a reserved height, so showing an error moves nothing.
+- **Error slot.** TextField reserves one line for its error (`min-height: 1.5rem`), so a one-line error moves nothing. A two-line error moves the content below by 36.9 px at 320 px. Checkbox and RadioGroup reserve no room, so showing an error moves what follows.
+- **No wrapper.** Checkbox renders a fragment, so the label keeps its place when a hint or error appears. A changed root remounts the input and drops focus to `body`.
+- **Required text.** `required` adds `requiredLabel` (default `(required)`) after the label, with one space. The brackets are part of the text, so a translation includes them.
+- **Placeholder.** Placeholder text uses `--cl-color-text-muted`, the token hints use. The browser's default placeholder failed 4.5:1 on the dark surface.
 - **Tab underline.** The selected tab has a 3px underline and the same font weight as the others, so widths do not shift.
 - **Overflowing tabs fade.** When tabs are scrolled out of view, that edge fades (a mask, 2rem) so a clipped tab reads as "scroll for more". Nothing fades when every tab fits. The fade is a visual hint only; hidden tabs stay reachable by keyboard and screen reader.
 - **Narrow screens.** Below 30rem the dialog actions take the full width, one per row, safest action first.
@@ -101,7 +104,7 @@ Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), 
 ## Rules for component CSS
 
 1. Use `var(--cl-*)`. No hex colours or raw sizes that a token already covers.
-2. Two known literals: the Dialog `::backdrop` colour (custom properties are unreliable there) and the `#000` in Tabs' `mask-image`, which is a mask and not a colour.
+2. Literals that tokens cannot cover: the Dialog `::backdrop` colour (custom properties are unreliable there), the `#000` in Tabs' `mask-image` (a mask, not a colour), and the system colours `Canvas` and `Highlight` in Tabs' `forced-colors` block and `GrayText` in MenuButton's (forced colours replace the palette, and `aria-disabled` is not mapped to `GrayText` the way `:disabled` is).
 3. Class names: short prefix, then `__element` and `--modifier` (`btn--primary`, `tf__error`).
 4. Never remove the focus outline without drawing a replacement that meets 3:1.
 

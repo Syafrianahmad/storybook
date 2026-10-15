@@ -13,25 +13,62 @@ export type RadioGroupProps = {
   /** Value selected first, when `value` is not set. Nothing is selected by default. */
   defaultValue?: string
   onChange?: (value: string) => void
+  /** The field name a form submits the choice under. Generated when not set, so two groups never share one. */
+  name?: string
+  /** Turns off every choice of the group. */
+  disabled?: boolean
+  /** Marks every choice as required and adds `requiredLabel` to the legend. */
+  required?: boolean
+  /** Added to the legend when `required` is set, so it is read with the name. Defaults to "(required)". */
+  requiredLabel?: string
+  /** Help text under the legend. Read as the description, before the error. */
+  hint?: string
+  /** Shown under the choices and marks each one invalid. The consumer decides when, usually after the group loses focus. */
+  error?: string
 }
 
 // Native radios share one name, so the browser makes the group one tab stop and handles the arrow keys.
-export function RadioGroup({ label, items, value, defaultValue, onChange }: RadioGroupProps) {
-  const name = useId()
+export function RadioGroup({
+  label,
+  items,
+  value,
+  defaultValue,
+  onChange,
+  name,
+  disabled,
+  required,
+  requiredLabel = '(required)',
+  hint,
+  error,
+}: RadioGroupProps) {
+  const generatedId = useId()
   const [owned, setOwned] = useState(defaultValue)
   const selected = value ?? owned
+  const hintId = `${generatedId}-hint`
+  const errorId = `${generatedId}-error`
+  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ')
 
   return (
-    <fieldset className="radio-group">
-      <legend className="radio-group__legend">{label}</legend>
+    <fieldset className="radio-group" disabled={disabled} aria-describedby={describedBy || undefined}>
+      <legend className="radio-group__legend">
+        {label}
+        {required && ` ${requiredLabel}`}
+      </legend>
+      {hint && (
+        <p className="radio-group__hint" id={hintId}>
+          {hint}
+        </p>
+      )}
       {items.map((item) => (
         <label key={item.value} className="radio-group__option">
           <input
             type="radio"
-            name={name}
+            name={name ?? generatedId}
             value={item.value}
             checked={item.value === selected}
             className="radio-group__input"
+            required={required}
+            aria-invalid={error ? true : undefined}
             onChange={() => {
               if (value === undefined) setOwned(item.value)
               onChange?.(item.value)
@@ -40,6 +77,15 @@ export function RadioGroup({ label, items, value, defaultValue, onChange }: Radi
           <span>{item.label}</span>
         </label>
       ))}
+      {error && (
+        <div className="radio-group__error" id={errorId}>
+          <svg className="radio-group__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v5M12 16.5v.01" />
+          </svg>
+          <span role="alert">{error}</span>
+        </div>
+      )}
     </fieldset>
   )
 }

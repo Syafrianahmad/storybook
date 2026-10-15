@@ -59,7 +59,7 @@ export function SaveButton() {
 }
 ```
 
-Other props: `variant` (`primary`, `secondary`, `danger`), `size` (`md`, `lg`), and every attribute of a native button.
+Other props: `variant` (`primary`, `secondary`, `danger`), `size` (`md`, `lg`), and every attribute of a native button. `ref` is a plain prop (React 19).
 
 ### TextField
 
@@ -92,7 +92,7 @@ export function EmailField() {
 }
 ```
 
-`required` adds "(required)" to the label in words. Write errors that say what to do, not what the person did wrong.
+`required` adds "(required)" to the label in words; `requiredLabel` replaces those words, so translate them there. It is added after the label with one space, so write the brackets too if you want them (`requiredLabel="(wajib)"`). Your own `aria-describedby` is added to the hint and error ids, not swapped in. An error sets `aria-invalid` even if you pass your own value. Write errors that say what to do, not what the person did wrong.
 
 ### Tabs
 
@@ -106,7 +106,7 @@ export function AboutTabs() {
     <Tabs
       label="About the library"
       items={[
-        { id: 'overview', label: 'Overview', content: <p>Four components, tested for keyboard use.</p> },
+        { id: 'overview', label: 'Overview', content: <p>Each tab shows one panel.</p> },
         { id: 'keyboard', label: 'Keyboard', content: <p>Arrow keys move between tabs.</p> },
       ]}
       onChange={(id) => console.log(id)}
@@ -130,7 +130,7 @@ export function ControlledTabs() {
       value={value}
       onChange={setValue}
       items={[
-        { id: 'overview', label: 'Overview', content: <p>Four components, tested for keyboard use.</p> },
+        { id: 'overview', label: 'Overview', content: <p>Each tab shows one panel.</p> },
         { id: 'keyboard', label: 'Keyboard', content: <p>Arrow keys move between tabs.</p> },
       ]}
     />
@@ -140,7 +140,7 @@ export function ControlledTabs() {
 
 ### Dialog
 
-You own `open`. Put the safest action first in `actions`: it receives focus when the dialog opens. Escape and the × button in the corner call `onClose`. Clicking the dimmed page does nothing.
+You own `open`. Put the safest action first in `actions`: it receives focus when the dialog opens, unless `children` has a control before it. Escape and the × button in the corner call `onClose`. Clicking the dimmed page does nothing. The × has the accessible name `closeLabel` (default `Close`); translate it there.
 
 ```tsx
 import { useState } from 'react'
@@ -185,7 +185,7 @@ Name the thing in the title and repeat the verb on the buttons. Avoid "Are you s
 
 ### Checkbox
 
-A native checkbox with its label. It is uncontrolled unless you pass `checked`; use `defaultChecked` for a starting state.
+A native checkbox with its label. It is uncontrolled unless you pass `checked`; use `defaultChecked` for a starting state. `hint` sits under the box, `error` shows under it and marks it invalid, and `required` adds `requiredLabel` (default `(required)`, after a space) to the label.
 
 ```tsx
 import { useState } from 'react'
@@ -200,7 +200,7 @@ export function ReleaseNotesOptIn() {
 
 ### RadioGroup
 
-One choice from a list, named by `label`. Arrow keys move and choose, and the group is one tab stop. Pass `value` to control it, or `defaultValue` for a starting choice.
+One choice from a list, named by `label`. Arrow keys move and choose, and the group is one tab stop. Pass `value` to control it, or `defaultValue` for a starting choice. `name` is generated unless you pass one. `disabled` turns off every choice; `required` marks them and adds `requiredLabel` (default `(required)`, after a space) to the legend; `hint` and `error` work as in TextField.
 
 ```tsx
 import { useState } from 'react'
@@ -244,7 +244,7 @@ export function Faq() {
 
 ### MenuButton
 
-A button that opens a menu of actions. Arrow keys move through the items, Escape or a choice returns focus to the button, and a press outside closes the menu.
+A button that opens a menu of actions. Arrow keys move through the items, Escape or a choice returns focus to the button, and a press outside closes the menu. With no `items` the button is not `disabled`: it stays in the Tab order (`aria-disabled`) and does not open.
 
 ```tsx
 import { useState } from 'react'
@@ -275,13 +275,22 @@ export function RowActions() {
 | Component | Status |
 | --- | --- |
 | `Button` | Variants `primary`, `secondary`, `danger`. Sizes `md`, `lg`. `loading` keeps focus and ignores activation. |
-| `TextField` | Label, hint and error tied to one input. The app decides when to pass `error` (usually after blur). The error line keeps its height, so nothing jumps. |
+| `TextField` | Label, hint and error tied to one input. The app decides when to pass `error` (usually after blur). The error line keeps one line of height; a two-line error moves what follows. |
 | `Tabs` | `<Tabs label items />`. One tab stop for the whole list; arrow keys, Home and End move between tabs and selection follows focus. `value` makes selection controlled. |
-| `Dialog` | A native `<dialog>` opened with `showModal()`. Focus goes to the first control, cycles inside, and returns to the opener. Escape and the × button close; clicking the dimmed page does not. |
-| `Checkbox` | A native checkbox with its label. Controlled with `checked`, or uncontrolled with `defaultChecked`. |
-| `RadioGroup` | Native radios in a fieldset, named by a legend. `value` to control it, or `defaultValue`. One tab stop; arrow keys choose. |
+| `Dialog` | A native `<dialog>` opened with `showModal()`. Focus goes to the first control, cycles inside, and returns to the opener. Escape and the × button close (the × is named by `closeLabel`); clicking the dimmed page does not. |
+| `Checkbox` | A native checkbox with its label. Controlled with `checked`, or uncontrolled with `defaultChecked`. `hint`, `error` (marks it invalid) and `requiredLabel`. |
+| `RadioGroup` | Native radios in a fieldset, named by a legend. `value` to control it, or `defaultValue`. One tab stop; arrow keys choose. `name`, `disabled`, `required`, `hint`, `error`. |
 | `Accordion` | Native `<details>` sections. Each opens and closes on its own. |
-| `MenuButton` | A button that opens a menu, following the WAI-ARIA menu button pattern: arrow keys, Home and End, Escape returns focus to the button. |
+| `MenuButton` | A button that opens a menu, following the WAI-ARIA menu button pattern: arrow keys, Home and End, Escape returns focus to the button. With empty `items` the trigger is `aria-disabled` and does not open. Escape stops at the menu, so a Dialog around it stays open. |
+
+## Known limits
+
+- TextField's error slot keeps one line. A two-line error moves the content below it by 36.9 px at 320 px.
+- Checkbox and RadioGroup reserve no room for an error, so showing one moves what follows.
+- RTL is not tested. Tabs' arrow keys, the scroll that keeps the selected tab in view, and the tab fade assume left-to-right.
+- Tests run in Chromium only. Dialog's sticky close button and initial focus are not checked in Firefox or WebKit.
+- At 320 px, MenuButton's menu may still overflow the right edge when the button sits at that edge. The amount was not re-measured after the width fix.
+- Escape with focus on the MenuButton trigger does not close an open menu.
 
 ## Project docs
 
@@ -290,9 +299,9 @@ Product requirements, architecture, design system, code style, testing and rules
 ## Accessibility
 
 - Native elements first; ARIA only where no native element does the job.
-- Every story is checked with the Storybook accessibility addon, in light and dark. Axe catches only part of WCAG, so keyboard and screen reader checks are also done by hand.
+- Every story is checked with the Storybook accessibility addon (axe), and a violation fails the test. Some stories have a `...Dark` twin, which axe checks in dark. Axe catches only part of WCAG, so keyboard and screen reader checks are also done by hand.
 - The by-hand checks and their results are in [docs/manual-checks.md](docs/manual-checks.md).
-- Text contrast is 4.5:1 and control borders and the focus ring are 3:1. A test enforces this for every colour token in both themes.
+- Text contrast is 4.5:1 and control borders and the focus ring are 3:1. A test checks the listed colour pairings in both themes (`src/tokens/tokens.test.ts`).
 
 ## Develop
 
@@ -300,12 +309,13 @@ Product requirements, architecture, design system, code style, testing and rules
 npm run storybook   # docs and sandbox on :6006
 npm test            # token tests and every story, in a real browser
 npm run build       # library into dist/
+npm run check:package   # packs the tarball, installs it in an empty project, compiles the README examples (after build)
 npm run build-storybook && npm run check:browser   # real key presses in a real browser
 ```
 
 ## Release
 
-Releases use [Changesets](https://github.com/changesets/changesets). Describe a change with `npx changeset`, merge, then merge the "Version Packages" pull request the release workflow opens.
+Not published yet: `package.json` is `private: true`. Changes are recorded with [Changesets](https://github.com/changesets/changesets) (`npm run changeset`). The release workflow is manual for now; see [ARCHITECTURE](docs/ARCHITECTURE.md#ci-and-release).
 
 ## License
 

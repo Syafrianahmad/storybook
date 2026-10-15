@@ -74,9 +74,39 @@ export const LoadingInForm: Story = {
   },
 }
 
+// React 19 passes `ref` as a normal prop, so Button must hand it on to the native element.
+let focusTarget: HTMLButtonElement | null = null
+export const ForwardsRef: Story = {
+  render: (args) => <Button {...args} ref={(element) => { focusTarget = element }} />,
+  play: async ({ canvas }) => {
+    await expect(focusTarget).toBe(canvas.getByRole('button', { name: 'Simpan' }))
+  },
+}
+
+// A label with no spaces must wrap, not overflow the page. The column is 320 px, or the screen if narrower.
+export const LongLabel: Story = {
+  args: { children: 'A'.repeat(60) },
+  render: (args) => (
+    <div style={{ width: 'min(320px, 100%)' }}>
+      <Button {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('button').getBoundingClientRect().width).toBeLessThanOrEqual(320)
+  },
+}
+
 // Same stories in the dark theme, so the axe gate checks contrast in both.
 export const PrimaryDark: Story = { globals: { theme: 'dark' } }
 
 export const SecondaryDark: Story = { args: { variant: 'secondary' }, globals: { theme: 'dark' } }
 
 export const DangerDark: Story = { args: { variant: 'danger' }, globals: { theme: 'dark' } }
+
+export const LargeDark: Story = { args: { size: 'lg' }, globals: { theme: 'dark' } }
+
+export const DisabledDark: Story = { args: { disabled: true }, globals: { theme: 'dark' } }
+
+export const LoadingDark: Story = { args: { loading: true }, globals: { theme: 'dark' } }
+
+export const LongLabelDark: Story = { ...LongLabel, globals: { theme: 'dark' } }

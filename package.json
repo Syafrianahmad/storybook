@@ -13,6 +13,14 @@
     "typescript",
     "storybook"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Syafrianahmad/storybook.git"
+  },
+  "homepage": "https://github.com/Syafrianahmad/storybook#readme",
+  "bugs": {
+    "url": "https://github.com/Syafrianahmad/storybook/issues"
+  },
   "type": "module",
   "files": [
     "dist"
@@ -38,7 +46,8 @@
     "check:browser": "node scripts/check-browser.mjs",
     "changeset": "changeset",
     "release": "npm run build && changeset publish",
-    "check:package": "node scripts/check-package.mjs"
+    "check:package": "node scripts/check-package.mjs",
+    "check:coverage": "node scripts/check-coverage.mjs"
   },
   "peerDependencies": {
     "react": "^19.0.0"

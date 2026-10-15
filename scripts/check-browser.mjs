@@ -7,7 +7,7 @@
 //   npm run check:browser -- --shots ./shots               (also save screenshots)
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
-import { extname, join, normalize, resolve } from 'node:path'
+import { extname, join, normalize, resolve, sep } from 'node:path'
 import { chromium } from 'playwright'
 
 const args = process.argv.slice(2)
@@ -20,19 +20,15 @@ if (shotsDir) mkdirSync(shotsDir, { recursive: true })
 
 // A tiny static server for storybook-static/, so no dev server is needed (and CI can run it).
 const ROOT = resolve('storybook-static')
+// Only the types storybook-static/ ships (listed with find); any other extension is served as octet-stream.
 const TYPES = {
   '.html': 'text/html',
   '.js': 'text/javascript',
-  '.mjs': 'text/javascript',
   '.css': 'text/css',
   '.json': 'application/json',
-  '.map': 'application/json',
   '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.ico': 'image/x-icon',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
-  '.txt': 'text/plain',
 }
 
 function serve() {
@@ -41,9 +37,17 @@ function serve() {
     process.exit(2)
   }
   const server = createServer((req, res) => {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://localhost').pathname))
+    // %E0%A4%A is not valid UTF-8: decodeURIComponent throws, and an uncaught throw here kills the whole run.
+    let path
+    try {
+      path = normalize(decodeURIComponent(new URL(req.url, 'http://localhost').pathname))
+    } catch {
+      res.writeHead(400).end('bad request')
+      return
+    }
     const file = join(ROOT, path === '/' ? 'index.html' : path)
-    if (!file.startsWith(ROOT) || !existsSync(file) || !statSync(file).isFile()) {
+    // normalize() already drops '..'; ROOT + sep is a second guard, since a bare prefix match would accept storybook-static-old.
+    if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) {
       res.writeHead(404).end('not found')
       return
     }
@@ -56,7 +60,8 @@ function serve() {
 
 const external = flag('--url')
 const served = external ? null : await serve()
-const base = `${external ?? served.url}/iframe.html?viewMode=story&id=`
+const origin = external ?? served.url
+const base = `${origin}/iframe.html?viewMode=story&id=`
 
 let failed = 0
 const check = (name, ok, detail = '') => {
@@ -73,9 +78,14 @@ async function open(id, { viewport = { width: 1280, height: 800 }, ready, ...con
   await page.goto(base + id)
   await page.waitForSelector('#storybook-root *', { timeout: 20000 })
   if (ready) await page.waitForSelector(ready, { timeout: 10000 })
-  await page.waitForTimeout(600) // let the play function and enter animations settle
+  // Storybook marks the story 'completed' once its play function has finished; two frames after that let React commit.
+  await page.waitForFunction(() => ['completed', 'finished', 'errored', 'aborted'].includes(window.__STORYBOOK_PREVIEW__?.storyRenders?.at(-1)?.phase), null, { timeout: 20000 })
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
   return page
 }
+
+// Waits for a change the app makes on its own, but never longer than `ms`. The check after it still judges the result.
+const settle = (page, condition, ms = 1000) => page.waitForFunction(condition, null, { timeout: ms }).catch(() => {})
 
 // An icon-only button has no text, so its aria-label names it.
 const activeText = (page) =>
@@ -96,6 +106,20 @@ async function scenario(title, run) {
   }
 }
 
+// Every component story, read from the index Storybook builds, so a new story is covered without editing this file.
+// A dark story is skipped when its light twin (`x` or `x-light`) is listed: same layout in the other theme.
+async function componentStories() {
+  const { entries } = await (await fetch(`${origin}/index.json`)).json()
+  const known = new Set(Object.keys(entries))
+  return Object.values(entries)
+    .filter((entry) => entry.type === 'story' && entry.title.startsWith('Components/'))
+    .map((entry) => entry.id)
+    .filter((id) => {
+      const twin = id.match(/^(.+)-dark$/)
+      return !twin || !(known.has(twin[1]) || known.has(`${twin[1]}-light`))
+    })
+}
+
 await scenario('Dialog (real keys)', async () => {
   const page = await open('components-dialog--open-light', { ready: 'dialog[open]' })
   check('opens with focus on the safe action', (await activeText(page)) === 'Keep workspace', await activeText(page))
@@ -111,9 +135,64 @@ await scenario('Dialog (real keys)', async () => {
   check('focus never leaves the dialog after 6 more Tabs', await page.evaluate(() => !!document.activeElement?.closest('dialog')))
   await shot(page, 'dialog-1280.png')
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(200)
+  await settle(page, () => !document.querySelector('dialog[open]'))
   check('Escape closes the dialog', await page.evaluate(() => !document.querySelector('dialog[open]')))
   check('focus returns to the opener', (await activeText(page)) === 'Delete Analytics', await activeText(page))
+  await page.context().close()
+})
+
+// The first control is an Accordion heading (summary). Real Shift+Tab from it must wrap inside the dialog, not leave it.
+await scenario('Dialog that starts on a summary (real keys)', async () => {
+  const page = await open('components-dialog--trap-starts-on-summary', { ready: 'dialog[open]' })
+  // The story's play function ends with focus on Close. Reopen the way a user does: Escape, then Enter on the opener.
+  await page.keyboard.press('Escape')
+  await settle(page, () => !document.querySelector('dialog[open]'))
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('dialog[open]', { timeout: 5000 })
+  const focus = () =>
+    page.evaluate(() => ({
+      tag: document.activeElement?.tagName,
+      text: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim(),
+      inside: !!document.activeElement?.closest('dialog'),
+    }))
+  const first = await focus()
+  check('opens with focus on the first heading', first.tag === 'SUMMARY' && first.text === 'Satu', `${first.tag} ${first.text}`)
+  await page.keyboard.press('Shift+Tab')
+  const back = await focus()
+  check('Shift+Tab stays inside the dialog', back.inside, `${back.tag} ${back.text}`)
+  check('Shift+Tab wraps to the Close button', back.text === 'Close', back.text)
+  // Six Tabs from Close: wrap to the heading, then around again, so the heading is reached a second time.
+  const visits = []
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab')
+    visits.push(await focus())
+  }
+  check('every Tab after the wrap stays inside the dialog', visits.every((v) => v.inside))
+  check('Tab reaches the heading again after the wrap', visits.filter((v) => v.tag === 'SUMMARY' && v.text === 'Satu').length >= 2, visits.map((v) => v.text).join(' > '))
+  await page.context().close()
+})
+
+// A disabled radio group and a hidden input sit first in the DOM. The cycle must skip them: Shift+Tab from the safe action
+// reaches Close, and Tab from Close goes on to the safe action instead of sticking on Close.
+await scenario('Dialog skips controls that cannot take focus (real keys)', async () => {
+  const page = await open('components-dialog--skips-unfocusable-controls', { ready: 'dialog[open]' })
+  // The story's play function opens the dialog and ends on Keep workspace. Close it, then open it with a real click on the opener.
+  await page.keyboard.press('Escape')
+  await settle(page, () => !document.querySelector('dialog[open]'))
+  await page.getByRole('button', { name: 'Delete Analytics' }).click()
+  await page.waitForSelector('dialog[open]', { timeout: 5000 })
+  check('opens with focus on the safe action', (await activeText(page)) === 'Keep workspace', await activeText(page))
+  await page.keyboard.press('Shift+Tab')
+  const onClose = await page.evaluate(
+    () => document.activeElement?.classList.contains('dialog__close') === true && !!document.activeElement.closest('dialog'),
+  )
+  check('Shift+Tab from the safe action reaches the Close button, inside the dialog', onClose, await activeText(page))
+  // Tab from Close on its own: focus is put on Close first, so this check does not depend on the Shift+Tab step above.
+  await page.getByRole('button', { name: 'Close' }).focus()
+  await page.keyboard.press('Tab')
+  check('Tab from Close is not stuck: it wraps to Keep workspace', (await activeText(page)) === 'Keep workspace', await activeText(page))
+  await page.keyboard.press('Tab')
+  check('Tab moves on to Delete workspace', (await activeText(page)) === 'Delete workspace', await activeText(page))
   await page.context().close()
 })
 
@@ -165,17 +244,105 @@ await scenario('Button', async () => {
   await busy.context().close()
 })
 
-for (const [width, label] of [[640, '200%'], [320, '400%']]) {
-  await scenario(`Reflow at ${width}px (${label} zoom)`, async () => {
-    for (const id of ['components-button--primary', 'components-textfield--with-error', 'components-tabs--default', 'components-dialog--open-light']) {
-      const page = await open(id, { viewport: { width, height: 700 }, ready: id.includes('dialog') ? 'dialog[open]' : undefined })
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-      check(`${id} has no horizontal scroll`, overflow <= 0, `overflow ${overflow}px`)
-      if (id.includes('dialog') || id.includes('tabs')) await shot(page, `${id.replace('components-', '').split('--')[0]}-${width}.png`)
-      await page.context().close()
-    }
+// The first control of each component must take a real Tab and show a ring: a solid outline of at least 2px,
+// which Windows high contrast keeps. Dialog focuses its first button itself; the MenuButton story ends with its
+// menu open, so Escape returns focus to the trigger.
+const FIRST_STOP = [
+  ['components-button--primary', 'Tab'],
+  ['components-checkbox--default', 'Tab'],
+  ['components-radiogroup--default', 'Tab'],
+  ['components-accordion--default', 'Tab'],
+  ['components-tabs--default', 'Tab'],
+  ['components-textfield--default', 'Tab'],
+  ['components-dialog--default', null],
+  ['components-menubutton--default', 'Escape'],
+]
+// Each story has its own page, so they run 8 at a time; the results are printed in list order.
+for (const forcedColors of ['none', 'active']) {
+  await scenario(`Focus ring on the first control (forced colours: ${forcedColors})`, async () => {
+    // allSettled: one story that fails to open is reported on its own line, and the other results still print.
+    const results = await Promise.allSettled(
+      FIRST_STOP.map(async ([id, key]) => {
+        const page = await open(id, { forcedColors })
+        // Proves the emulation is on, so the 'active' pass really runs under forced colours.
+        const forced = forcedColors === 'active' && id === FIRST_STOP[0][0] ? await page.evaluate(() => matchMedia('(forced-colors: active)').matches) : undefined
+        if (key) await page.keyboard.press(key)
+        const ring = await page.evaluate(() => {
+          const el = document.activeElement
+          const style = getComputedStyle(el)
+          return { name: el?.textContent?.trim().replace(/\s+/g, ' ').slice(0, 30) || el?.tagName, style: style.outlineStyle, width: parseFloat(style.outlineWidth) }
+        })
+        await page.context().close()
+        return { id, forced, ring }
+      }),
+    )
+    results.forEach((result, i) => {
+      const id = FIRST_STOP[i][0]
+      if (result.status === 'rejected') {
+        return check(`${id} opens for the focus ring (forced colours: ${forcedColors})`, false, String(result.reason?.message ?? result.reason).split('\n')[0])
+      }
+      const { forced, ring } = result.value
+      if (forced !== undefined) check('forced colours are switched on', forced)
+      check(`${id} shows a focus ring`, ring.style === 'solid' && ring.width >= 2, `${ring.name}: ${ring.style} ${ring.width}px`)
+    })
   })
 }
+
+// Native controls do their own keyboard work; these press real keys, not the story's user-event play.
+await scenario('Native controls keep their keyboard behaviour (real keys)', async () => {
+  // Button: Enter and Space each click the native element, which runs its onClick.
+  let page = await open('components-button--primary')
+  await page.keyboard.press('Tab')
+  await page.evaluate(() => {
+    window.activations = 0
+    document.querySelector('button.btn').addEventListener('click', () => window.activations++)
+  })
+  await page.keyboard.press('Enter')
+  await page.keyboard.press(' ')
+  const clicks = await page.evaluate(() => window.activations)
+  check('Button: Enter and Space each click it', clicks === 2, `${clicks} click(s)`)
+  await page.context().close()
+
+  // Checkbox: Tab reaches the box, Space checks it.
+  page = await open('components-checkbox--default')
+  await page.keyboard.press('Tab')
+  const box = page.getByRole('checkbox', { name: 'Send me release notes' })
+  check('Checkbox: Tab reaches the box', await box.evaluate((el) => el === document.activeElement))
+  await page.keyboard.press(' ')
+  check('Checkbox: Space checks it', await box.isChecked())
+  await page.context().close()
+
+  // RadioGroup: one tab stop. Tab enters on the first choice, ArrowDown moves and selects, the next Tab leaves.
+  page = await open('components-radiogroup--default')
+  const focusedRadio = () => page.evaluate(() => (document.activeElement?.type === 'radio' ? document.activeElement.value : null))
+  await page.keyboard.press('Tab')
+  check('RadioGroup: Tab enters on the first choice', (await focusedRadio()) === 'email', String(await focusedRadio()))
+  await page.keyboard.press('ArrowDown')
+  check(
+    'RadioGroup: ArrowDown moves focus and selects the next choice',
+    (await focusedRadio()) === 'sms' && (await page.getByRole('radio', { name: 'Text message' }).isChecked()),
+  )
+  await page.keyboard.press('Tab')
+  check('RadioGroup: the next Tab leaves the group', (await focusedRadio()) === null, String(await focusedRadio()))
+  await page.keyboard.press('Shift+Tab')
+  check('RadioGroup: Shift+Tab re-enters on the checked choice', (await focusedRadio()) === 'sms', String(await focusedRadio()))
+  await page.context().close()
+
+  // Accordion: the heading is the control. Enter opens, Space closes; the state is the details "open" attribute.
+  page = await open('components-accordion--default')
+  await page.keyboard.press('Tab')
+  const section = page.locator('details').first()
+  const isOpen = () => section.evaluate((el) => el.hasAttribute('open'))
+  check('Accordion: Tab reaches the first heading', await page.evaluate(() => document.activeElement?.tagName === 'SUMMARY'))
+  check('Accordion: the section starts closed', !(await isOpen()))
+  await page.keyboard.press('Enter')
+  const opened = await isOpen()
+  check('Accordion: Enter opens the section', opened)
+  await page.keyboard.press(' ')
+  // Requires the section to be open first, so a failed Enter cannot make this pass.
+  check('Accordion: Space closes it', opened && !(await isOpen()))
+  await page.context().close()
+})
 
 await scenario('Narrow screen details', async () => {
   const dialog = await open('components-dialog--open-light', { viewport: { width: 320, height: 700 }, ready: 'dialog[open]' })
@@ -199,6 +366,88 @@ await scenario('Narrow screen details', async () => {
   check('no fade when every tab fits', fitting === 'none', fitting.slice(0, 40))
 })
 
+// An unbroken title wider than the dialog wraps inside it: the page and the dialog itself must not scroll sideways.
+await scenario('Long dialog title on a 320 px screen', async () => {
+  const page = await open('components-dialog--long-title', { viewport: { width: 320, height: 700 }, ready: 'dialog[open]' })
+  const overflow = await page.evaluate(() => {
+    const dialog = document.querySelector('dialog')
+    return {
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      dialog: dialog.scrollWidth - dialog.clientWidth,
+    }
+  })
+  check('the page does not scroll sideways', overflow.page <= 0, `overflow ${overflow.page}px`)
+  check('the dialog does not scroll sideways: its title wraps inside it', overflow.dialog <= 0, `overflow ${overflow.dialog}px`)
+  await page.context().close()
+})
+
+// An unbroken word wider than the panel wraps inside it: the panel and the page must not scroll sideways.
+await scenario('Tabs panel with an unbroken word on a 320 px screen', async () => {
+  const page = await open('components-tabs--long-panel', { viewport: { width: 320, height: 700 }, ready: '.tabs__panel' })
+  const overflow = await page.evaluate(() => {
+    const panel = document.querySelector('.tabs__panel')
+    return {
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      panel: panel.scrollWidth - panel.clientWidth,
+    }
+  })
+  check('the page does not scroll sideways', overflow.page <= 0, `overflow ${overflow.page}px`)
+  check('the panel wraps its unbroken word', overflow.panel <= 0, `overflow ${overflow.panel}px`)
+  await page.context().close()
+})
+
+// A long dialog scrolls inside itself. A real wheel over it must reach its end without scrolling the page behind.
+await scenario('Long dialog on a 320 px screen (real wheel)', async () => {
+  const page = await open('components-dialog--long-content', { viewport: { width: 320, height: 480 }, ready: 'dialog[open]' })
+  // A tall page behind the dialog, so a wheel that leaks through would really scroll it.
+  await page.evaluate(() => {
+    const spacer = document.createElement('div')
+    spacer.style.height = '3000px'
+    document.body.append(spacer)
+  })
+  const box = await page.locator('dialog').boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400)
+  await page.waitForTimeout(300) // a page that scrolls by mistake would move within this time
+  const state = await page.evaluate(() => {
+    const dialog = document.querySelector('dialog')
+    const onScreen = (el) => {
+      const r = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && !!hit && el.contains(hit)
+    }
+    const button = (name) => [...dialog.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent.trim()) === name)
+    return {
+      pageCanScroll: document.documentElement.scrollHeight > innerHeight,
+      atEnd: dialog.scrollTop + dialog.clientHeight >= dialog.scrollHeight - 1,
+      scrollTop: dialog.scrollTop,
+      close: onScreen(button('Close')),
+      actions: ['Keep workspace', 'Delete workspace'].every((name) => onScreen(button(name))),
+      scrollY: window.scrollY,
+    }
+  })
+  check('the page behind is tall enough to scroll', state.pageCanScroll)
+  check('the wheel scrolls the dialog to its end', state.scrollTop > 0 && state.atEnd, `scrollTop ${state.scrollTop}, atEnd ${state.atEnd}`)
+  check('the close button is on screen and can be pressed', state.close)
+  check('the actions are on screen and can be pressed', state.actions)
+  check('the page behind does not scroll', state.scrollY === 0, `scrollY ${state.scrollY}`)
+  // Escape closes it, focus goes back to the opener, and Enter opens it again: it must start at the top, with the title on screen.
+  await page.keyboard.press('Escape')
+  await settle(page, () => !document.querySelector('dialog[open]'))
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('dialog[open]', { timeout: 5000 })
+  const reopened = await page.evaluate(() => {
+    const dialog = document.querySelector('dialog')
+    const title = dialog.querySelector('h2').getBoundingClientRect()
+    const box = dialog.getBoundingClientRect()
+    return { scrollTop: dialog.scrollTop, titleInBox: title.top >= box.top && title.bottom <= box.bottom }
+  })
+  check('reopened with Enter, the dialog starts at the top', reopened.scrollTop === 0, `scrollTop ${reopened.scrollTop}`)
+  check('the title is inside the dialog box when it opens', reopened.titleInBox)
+  check('Keep workspace has focus when it opens', (await activeText(page)) === 'Keep workspace', await activeText(page))
+  await page.context().close()
+})
+
 await scenario('Reduced motion', async () => {
   const button = await open('components-button--loading', { reducedMotion: 'reduce' })
   const spinner = await button.locator('.btn__spinner').evaluate((el) => getComputedStyle(el).animationName)
@@ -208,6 +457,28 @@ await scenario('Reduced motion', async () => {
   const animation = await dialog.locator('dialog').evaluate((el) => getComputedStyle(el).animationName)
   check('dialog only fades', animation === 'dialog-fade', animation)
   await dialog.context().close()
+})
+
+// Press feedback (Button) and the Accordion chevron are transitions, so reduced motion must switch them off.
+await scenario('Transitions with and without reduced motion', async () => {
+  const durations = async (reducedMotion) => {
+    const button = await open('components-button--primary', { reducedMotion })
+    const press = await button.locator('button.btn').evaluate((el) => getComputedStyle(el).transitionDuration)
+    await button.context().close()
+    const accordion = await open('components-accordion--default', { reducedMotion })
+    const chevron = await accordion
+      .locator('.accordion__summary')
+      .first()
+      .evaluate((el) => getComputedStyle(el, '::after').transitionDuration)
+    await accordion.context().close()
+    return { press, chevron }
+  }
+  const normal = await durations('no-preference')
+  const reduced = await durations('reduce')
+  check('Button press transition runs by default', normal.press !== '0s', normal.press)
+  check('Button press transition is off with reduced motion', reduced.press === '0s', reduced.press)
+  check('Accordion chevron turns by default', normal.chevron !== '0s', normal.chevron)
+  check('Accordion chevron does not turn with reduced motion', reduced.chevron === '0s', reduced.chevron)
 })
 
 await scenario('Forced colours (Windows high contrast)', async () => {
@@ -221,11 +492,43 @@ await scenario('Forced colours (Windows high contrast)', async () => {
   await page.context().close()
 })
 
+// Forced colours replace the palette, so the selected tab's underline must differ from the idle ones, or the selection is invisible.
+await scenario('Tabs under forced colours: the selected tab has its own underline', async () => {
+  for (const id of ['components-tabs--default', 'components-tabs--default-dark']) {
+    const page = await open(id, { forcedColors: 'active' })
+    const underline = await page.evaluate(() => {
+      const colour = (selected) => {
+        const tab = document.querySelector(`[role="tab"][aria-selected="${selected}"]`)
+        return tab ? getComputedStyle(tab).borderBottomColor : null
+      }
+      return { forced: matchMedia('(forced-colors: active)').matches, selected: colour('true'), idle: colour('false') }
+    })
+    check(`${id}: forced colours are on`, underline.forced)
+    check(`${id}: selected and idle underlines differ`, !!underline.selected && underline.selected !== underline.idle, `${underline.selected} vs ${underline.idle}`)
+    await page.context().close()
+  }
+})
+
+// :disabled maps to GrayText in forced colours and aria-disabled does not, so the empty trigger must name it, or it looks live.
+await scenario('MenuButton with no items under forced colours looks disabled', async () => {
+  const page = await open('components-menubutton--no-items', { forcedColors: 'active', ready: '.menu-button__trigger' })
+  const look = await page.locator('.menu-button__trigger').evaluate((trigger) => {
+    const probe = document.body.appendChild(document.createElement('i'))
+    probe.style.color = 'GrayText'
+    const gray = getComputedStyle(probe).color
+    const style = getComputedStyle(trigger)
+    return { gray, color: style.color, border: style.borderTopColor }
+  })
+  check('the empty trigger text is GrayText', look.color === look.gray, `${look.color} vs ${look.gray}`)
+  check('the empty trigger border is GrayText', look.border === look.gray, `${look.border} vs ${look.gray}`)
+  await page.context().close()
+})
+
 await scenario('MenuButton (real keys)', async () => {
   const page = await open('components-menubutton--open-light', { ready: '[role="menu"]' })
   check('the menu opens with focus on its first item', (await activeText(page)) === 'Duplicate', await activeText(page))
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(100)
+  await settle(page, () => !document.querySelector('[role="menu"]'))
   check(
     'Escape closes the menu and focus returns to the trigger',
     (await activeText(page)) === 'Actions' && !(await page.$('[role="menu"]')),
@@ -240,6 +543,84 @@ await scenario('MenuButton (real keys)', async () => {
     await activeText(page),
   )
   await page.context().close()
+})
+
+// Escape in a menu inside a dialog closes only the menu: the menu stops the key from reaching the dialog.
+await scenario('MenuButton inside a Dialog (real keys)', async () => {
+  const page = await open('components-menubutton--menu-in-dialog', { ready: 'dialog[open]' })
+  await page.getByRole('button', { name: 'Actions' }).click()
+  await page.waitForSelector('[role="menu"]', { timeout: 5000 })
+  await page.keyboard.press('Escape')
+  await settle(page, () => !document.querySelector('[role="menu"]'))
+  check('Escape closes the menu', !(await page.$('[role="menu"]')))
+  check('the dialog stays open', await page.evaluate(() => !!document.querySelector('dialog[open]')))
+  await page.context().close()
+})
+
+// An empty MenuButton keeps its trigger in the Tab order (aria-disabled, not disabled), ignores Enter, Space, ArrowDown
+// and ArrowUp, and keeps focus on the trigger. Items that come back must not reopen the menu from those keys.
+await scenario('MenuButton with no items (real keys)', async () => {
+  // no-items has the Next button after the trigger (emptied-keeps-focus renders its own story without it).
+  const tabStop = await open('components-menubutton--no-items', { ready: '.menu-button__trigger' })
+  await tabStop.getByRole('button', { name: 'Next' }).focus()
+  await tabStop.keyboard.press('Shift+Tab')
+  check('the empty trigger is in the Tab order', (await activeText(tabStop)) === 'Actions', await activeText(tabStop))
+  await tabStop.context().close()
+
+  // The story empties the menu on load and ends with the trigger focused.
+  const page = await open('components-menubutton--emptied-keeps-focus', { ready: '.menu-button__trigger' })
+  const menuOpen = () => page.evaluate(() => !!document.querySelector('[role="menu"]'))
+  for (const key of ['Enter', ' ', 'ArrowDown', 'ArrowUp']) await page.keyboard.press(key)
+  check(
+    'Enter, Space, ArrowDown and ArrowUp do not open the empty menu',
+    !(await menuOpen()) && (await page.getByRole('button', { name: 'Actions' }).getAttribute('aria-expanded')) === 'false',
+  )
+  check('focus stays on the trigger', (await activeText(page)) === 'Actions', await activeText(page))
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new CustomEvent('set-items', {
+        detail: [
+          { id: 'duplicate', label: 'Duplicate' },
+          { id: 'rename', label: 'Rename' },
+          { id: 'archive', label: 'Archive' },
+        ],
+      }),
+    ),
+  )
+  await settle(page, () => !document.querySelector('.menu-button__trigger[aria-disabled]'))
+  check('items that come back do not reopen the menu by themselves', !(await menuOpen()))
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[role="menu"]', { timeout: 5000 }).catch(() => {})
+  // An ArrowUp that was ignored while empty must not leave a "last item" flag: Enter opens on the first item.
+  check('Enter then opens the menu on its first item', (await activeText(page)) === 'Duplicate', await activeText(page))
+  await page.context().close()
+})
+
+// Reflow: at 200% and 400% zoom the page must not scroll sideways. Every component story is measured, 8 at a time.
+// Zoom changes the CSS viewport width, so each story loads at 640 px and is then resized to 320 px: the same
+// layout pass as zooming from 200% to 400%. One page per story, so each story loads once, not twice.
+const overflowOf = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+async function measureReflow(id) {
+  const page = await open(id, { viewport: { width: 640, height: 700 } })
+  const at640 = await overflowOf(page)
+  if (id.includes('dialog') || id.includes('tabs')) await shot(page, `${id}-640.png`)
+  await page.setViewportSize({ width: 320, height: 700 })
+  const at320 = await overflowOf(page)
+  if (id.includes('dialog') || id.includes('tabs')) await shot(page, `${id}-320.png`)
+  await page.context().close()
+  return { 640: at640, 320: at320 }
+}
+await scenario('Reflow at 640px (200% zoom) and 320px (400% zoom), every component story', async () => {
+  const ids = await componentStories()
+  for (let i = 0; i < ids.length; i += 8) {
+    const batch = ids.slice(i, i + 8)
+    const results = await Promise.allSettled(batch.map(measureReflow))
+    results.forEach((result, j) => {
+      const id = batch[j]
+      if (result.status === 'rejected') return check(`${id} renders for reflow`, false, String(result.reason?.message ?? result.reason).split('\n')[0])
+      for (const width of [640, 320]) check(`${id} has no horizontal scroll at ${width}px`, result.value[width] <= 0, `overflow ${result.value[width]}px`)
+    })
+  }
 })
 
 // A docs page renders many stories at once, so each story must keep its own theme: the theme cannot live

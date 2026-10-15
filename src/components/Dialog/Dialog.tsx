@@ -4,31 +4,43 @@ import './Dialog.css'
 
 export type DialogProps = {
   open: boolean
-  /** Called when the person asks to close (Escape). The app sets `open` to false. */
+  /** Called when the person asks to close (Escape or the close button). The app sets `open` to false. */
   onClose: () => void
   title: string
   description?: string
-  /** Buttons for the footer. Put the safest action first: it receives focus on open. */
+  /** Buttons for the footer. Put the safest action first: the first control that can take focus gets it on open. */
   actions?: ReactNode
+  /** Accessible name of the close button. Defaults to "Close"; translate it when the app is not in English. */
+  closeLabel?: string
   children?: ReactNode
 }
 
+// summary: an Accordion heading is focusable, and it can be the first control in the dialog.
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+
+// Disabled controls (also inside a disabled fieldset, which `:not([disabled])` cannot see) and hidden inputs
+// cannot take focus, so they are left out of the cycle and are never the first or last control.
+const focusable = (dialog: HTMLElement) =>
+  [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.matches(':disabled, input[type="hidden"]'))
 
 // A native <dialog> opened with showModal(): the browser dims and inerts the page, focuses the first
 // control, and returns focus to the opener on close. Escape and the Tab cycle are handled here so they
 // behave the same everywhere. A click on the dimmed page does nothing: a stray click must not decide
 // a destructive question.
-export function Dialog({ open, onClose, title, description, actions, children }: DialogProps) {
+export function Dialog({ open, onClose, title, description, actions, closeLabel = 'Close', children }: DialogProps) {
   const id = useId()
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    else if (!open && dialog.open) dialog.close()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      // showModal scrolls the dialog to its first control, so a long body would open at the actions: start at the top.
+      dialog.scrollTop = 0
+      focusable(dialog)[0]?.focus({ preventScroll: true })
+    } else if (!open && dialog.open) dialog.close()
   }, [open])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
@@ -38,7 +50,7 @@ export function Dialog({ open, onClose, title, description, actions, children }:
       return
     }
     if (event.key !== 'Tab') return
-    const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)]
+    const controls = focusable(event.currentTarget)
     const first = controls[0]
     const last = controls[controls.length - 1]
     if (!first) {
@@ -64,18 +76,21 @@ export function Dialog({ open, onClose, title, description, actions, children }:
         onClose()
       }}
     >
-      <h2 id={`${id}-title`} className="dialog__title">
-        {title}
-      </h2>
-      {description && (
-        <p id={`${id}-description`} className="dialog__description">
-          {description}
-        </p>
-      )}
-      {children}
-      {actions && <div className="dialog__actions">{actions}</div>}
+      {/* A block wrapper: inside a flex dialog the margins of these children would stop collapsing. */}
+      <div className="dialog__content">
+        <h2 id={`${id}-title`} className="dialog__title">
+          {title}
+        </h2>
+        {description && (
+          <p id={`${id}-description`} className="dialog__description">
+            {description}
+          </p>
+        )}
+        {children}
+        {actions && <div className="dialog__actions">{actions}</div>}
+      </div>
       {/* Last in the DOM so focus on open still lands on the first action; CSS puts it in the top corner. */}
-      <button type="button" className="dialog__close" aria-label="Close" onClick={onClose}>
+      <button type="button" className="dialog__close" aria-label={closeLabel} onClick={onClose}>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>

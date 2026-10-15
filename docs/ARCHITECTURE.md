@@ -8,9 +8,12 @@ src/
   components/<Name>/    <Name>.tsx  <Name>.css  <Name>.stories.tsx
   tokens/               tokens.css (source of truth), contrast.ts, parse.ts, tokens.test.ts, Tokens.stories.tsx
 .storybook/             main.ts, preview.tsx (theme switch, fonts, a11y mode), preview.css
-scripts/check-browser.mjs   real-browser checks against storybook-static/
+scripts/check-browser.mjs      real-browser checks against storybook-static/
+scripts/check-package.mjs      packs the tarball, installs it in an empty project, compiles the README examples
+scripts/check-coverage.mjs     names each component folder in the exports, stories, README, manual checks, check-browser (focus list and a scenario) and the PRD. Names only, not behaviour
+scripts/strip-css-imports.mjs  removes CSS imports from the emitted .d.ts files (build step 4)
 docs/                   these documents
-.github/workflows/      ci.yml, release.yml
+.github/workflows/      ci.yml, pages.yml, release.yml
 .changeset/             release notes and versioning
 ```
 
@@ -36,7 +39,7 @@ One rule holds it together: **a colour exists in exactly one place**, `tokens.cs
 
 ## Build pipeline (`npm run build`)
 
-1. `tsc -b` typechecks the app, stories and tests (no emit).
+1. `tsc -b` typechecks `src` (app, stories, tests) and `.storybook/` (no emit).
 2. `vite build` in library mode: one ESM bundle from `src/index.ts`. React and `react/jsx-runtime` are external, so the library never ships its own React. `copyPublicDir` is off.
 3. `tsc -p tsconfig.build.json` emits only type declarations (`emitDeclarationOnly`, `rootDir: src`).
 4. `node scripts/strip-css-imports.mjs` removes the `import './X.css'` lines that `tsc` leaves in the `.d.ts` files. The CSS ships as `index.css`, and a consumer's compiler cannot resolve those lines.
@@ -49,26 +52,27 @@ Package surface (`package.json` `exports`): `.` (types and ESM), `./index.css`, 
 | Component | Decision | Why |
 | --- | --- | --- |
 | Button | Rest props go to a native `<button>`. `type="button"` default. `loading` is not `disabled`. | A button in a form must not submit by accident. `disabled` drops keyboard focus. |
-| TextField | `error` is a prop; no validation inside. The error slot is always rendered. | Small API, the app owns the rules and the timing. No layout shift. |
+| TextField | `error` is a prop; no validation inside. The error slot is always rendered and reserves one line. The consumer's `aria-describedby` is added to the hint and error ids, and an error wins over the consumer's `aria-invalid`. | Small API, the app owns the rules and the timing. No layout shift for a one-line error. Adding ids (not replacing them) keeps the hint and error linked. |
 | Tabs | One component, `<Tabs label items />`. Roving tabindex. Selection follows focus. `value` gives the app the selection; without it Tabs keeps its own. If the selected id matches no item (items still loading), the first item takes the tab stop. | Simple interface; ARIA cannot be wired wrongly. Fits panels that are already loaded. |
-| Dialog | Native `<dialog>` + `showModal()`. Escape and the Tab cycle handled in the component. Backdrop click does nothing. The × button sits last in the DOM. | The browser provides inert background and focus return. Synthetic test events do not drive native keys, and a stray click must not answer a destructive question. Last in the DOM keeps focus on open on the first action. |
-| Checkbox, RadioGroup | Native `input` elements. RadioGroup shares one `name`, so the browser makes it one tab stop. | The browser already does the checked state, Space and arrow keys. |
-| Accordion | Native `details` and `summary`. | The browser gives the heading its keyboard and screen reader behaviour. No state to keep. |
-| MenuButton | WAI-ARIA menu button pattern in JavaScript: the menu is a `div role="menu"` of buttons, rendered only while open. | No native element is a menu with arrow keys. Popover would not move focus into the menu. Dismissal is one `pointerdown` listener, so Safari's click focus does not matter. |
+| Dialog | Native `<dialog>` + `showModal()`. Escape and the Tab cycle handled in the component; a `summary` counts as a control in the cycle. Backdrop click does nothing. The dialog scrolls itself, the × is `position: sticky`, and the padding sits on an inner `div.dialog__content`. The × button sits last in the DOM, and CSS (`order: -1`) shows it first, in the top corner. Trade-off: the visual order and the Tab order differ; Tab and screen readers reach × last. | The browser provides inert background and focus return. Synthetic test events do not drive native keys, and a stray click must not answer a destructive question. Last in the DOM keeps the initial focus on the first focusable control (normally the first action). A scrolling wrapper would take the initial focus in Chrome (tried, rejected). Sticky offsets are measured inside the padding, so the padding is on the inner div. |
+| Checkbox | Native `input` inside its label. `hint` and `error` sit outside the label, so they describe the box. Checkbox renders a fragment (label, then hint and error as siblings), so the label keeps its place when they appear. | The browser already does the checked state, Space and the click on the label. A changing root remounts the input and drops focus to `body` (found and fixed 2026-10-15). |
+| RadioGroup | Native radios in a `fieldset`, one `name` (generated unless given), so the browser makes the group one tab stop. | The browser already does the checked state and the arrow keys. The legend names the group, so it reads as `group`, not `radiogroup`. |
+| Accordion | Native `details` and `summary`. The component keeps no open state. | The browser gives the heading its keyboard and screen reader behaviour. No state to keep. |
+| MenuButton | WAI-ARIA menu button pattern in JavaScript: the menu is a `div role="menu"` of buttons, rendered only while open. Escape is stopped at the menu (`stopPropagation`), so this library's Dialog stays open; this holds for this Dialog and this MenuButton only. With empty `items` the trigger is `aria-disabled`, not `disabled`, so it stays in the Tab order and does not open; emptying closes an open menu, and refilling does not reopen it. | No native element is a menu with arrow keys. Popover would not move focus into the menu. Focus moves in only when the menu opens, so items that change later do not steal it. Dismissal is one `pointerdown` listener, so Safari's click focus does not matter. |
 
-Known limits: Tabs has no manual activation, vertical orientation or disabled tab. Dialog has no other sizes or exit animation. Accordion cannot allow one open section at a time. MenuButton has no submenus or typeahead. A TextField error that wraps to several lines still adds height.
+Known limits: Tabs has no manual activation, vertical orientation or disabled tab. Dialog has no other sizes or exit animation. Accordion cannot allow one open section at a time. MenuButton has no submenus or typeahead. TextField's error slot keeps one line: a two-line error moves the content below by 36.9 px at 320 px. Checkbox and RadioGroup reserve no room for an error. RTL is not tested (Tabs' arrow keys, the scroll that keeps the selected tab in view, and the fade assume left-to-right). Browser tests run in Chromium only. At 320 px the MenuButton menu may still overflow the right edge when the trigger sits there (no decision yet; not re-measured after the width fix). Escape with focus on the MenuButton trigger does not close an open menu.
 
 ## Storybook
 
-`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>` (in a single story) or on a wrapper around each story (on a docs page, which renders many stories at once), and sets `a11y.test` to `'error'`, so an axe violation fails the test. Dark variants exist as separate stories so axe checks both themes. Storybook's anonymous telemetry is off (`core.disableTelemetry` in `.storybook/main.ts`), so neither a developer machine nor CI sends usage data to storybook.js.org.
+`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>` (in a single story) or on a wrapper around each story (on a docs page, which renders many stories at once), and sets `a11y.test` to `'error'`, so an axe violation fails the test. Some stories have a `...Dark` twin (a separate story with `globals: { theme: 'dark' }`), so axe checks both themes for them; the others run in light only. Storybook's anonymous telemetry is off (`core.disableTelemetry` in `.storybook/main.ts`), so neither a developer machine nor CI sends usage data to storybook.js.org.
 
 ## CI and release
 
-- **CI** (`ci.yml`, on push to `main` and on pull requests): install, Playwright Chromium, lint, build, publint, `check:package` (installs the packed tarball into an empty project), tests, Storybook build, then `check:browser` against that build. Read-only permissions.
+- **CI** (`ci.yml`, on push to `main` and on pull requests): install, Playwright Chromium, lint, build, publint, `check:package` (installs the packed tarball into an empty project), tests, Storybook build, `check:coverage`, then `check:browser` against that build. Read-only permissions.
 - **Pages** (`pages.yml`, on push to `main` or manual): builds Storybook and publishes it to GitHub Pages as a public demo. Two jobs, so only the deploy job holds `pages: write`. Needs Settings > Pages > Source: "GitHub Actions" once. No `base` setting is needed because Storybook writes relative URLs.
-- **Release** (`release.yml`, manual for now): Changesets opens a "Version Packages" pull request; merging it publishes with npm trusted publishing and provenance (`id-token: write`). No npm token is stored. The first release must be done by hand because npm needs the package to exist before a trusted publisher can be set.
+- **Release** (`release.yml`, `workflow_dispatch` only): runs `changesets/action` with `npx changeset version` and `npm run release`. Its comment says it opens a "Version Packages" pull request and that merging it publishes with npm trusted publishing and provenance (`id-token: write`). No npm token is stored. The package is still `private: true`, and with `private` Changesets does not change the version (checked in a scratch copy on 2026-10-15). Do not expect a version bump or a "Version Packages" pull request until `private` is removed.
 - Actions are pinned to major tags, not commit SHAs.
 
 ## Decisions not taken (on purpose)
 
-No Tailwind or CSS-in-JS, no headless dependency for the four components, no CommonJS build, no automatic dark mode, no Chromatic, no polymorphic `as` prop, no monorepo.
+No Tailwind or CSS-in-JS, no headless dependency for the components, no CommonJS build, no automatic dark mode, no Chromatic, no polymorphic `as` prop, no monorepo.
