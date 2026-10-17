@@ -2,7 +2,7 @@
 
 Accessible React components, tested for keyboard use and ARIA, written in TypeScript.
 
-**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). Try every component in light and dark, with the keyboard.
+**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). Try every component in light and dark, with the keyboard. The Dashboard page template is in Storybook only, not in the package.
 
 > **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion` and `MenuButton` exist. `@your-scope` in `package.json` is a placeholder for a future npm scope.
 

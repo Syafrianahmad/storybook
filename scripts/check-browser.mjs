@@ -106,13 +106,13 @@ async function scenario(title, run) {
   }
 }
 
-// Every component story, read from the index Storybook builds, so a new story is covered without editing this file.
+// Every component and template story, read from the index Storybook builds, so a new story is covered without editing this file.
 // A dark story is skipped when its light twin (`x` or `x-light`) is listed: same layout in the other theme.
-async function componentStories() {
+async function reflowStories() {
   const { entries } = await (await fetch(`${origin}/index.json`)).json()
   const known = new Set(Object.keys(entries))
   return Object.values(entries)
-    .filter((entry) => entry.type === 'story' && entry.title.startsWith('Components/'))
+    .filter((entry) => entry.type === 'story' && /^(Components|Templates)\//.test(entry.title))
     .map((entry) => entry.id)
     .filter((id) => {
       const twin = id.match(/^(.+)-dark$/)
@@ -618,7 +618,7 @@ await scenario('MenuButton with no items (real keys)', async () => {
   await page.context().close()
 })
 
-// Reflow: at 200% and 400% zoom the page must not scroll sideways. Every component story is measured, 8 at a time.
+// Reflow: at 200% and 400% zoom the page must not scroll sideways. Every component and template story is measured, 8 at a time.
 // Zoom changes the CSS viewport width, so each story loads at 640 px and is then resized to 320 px: the same
 // layout pass as zooming from 200% to 400%. One page per story, so each story loads once, not twice.
 const overflowOf = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -632,8 +632,8 @@ async function measureReflow(id) {
   await page.context().close()
   return { 640: at640, 320: at320 }
 }
-await scenario('Reflow at 640px (200% zoom) and 320px (400% zoom), every component story', async () => {
-  const ids = await componentStories()
+await scenario('Reflow at 640px (200% zoom) and 320px (400% zoom), every component and template story', async () => {
+  const ids = await reflowStories()
   for (let i = 0; i < ids.length; i += 8) {
     const batch = ids.slice(i, i + 8)
     const results = await Promise.allSettled(batch.map(measureReflow))
@@ -643,6 +643,37 @@ await scenario('Reflow at 640px (200% zoom) and 320px (400% zoom), every compone
       for (const width of [640, 320]) check(`${id} has no horizontal scroll at ${width}px`, result.value[width] <= 0, `overflow ${result.value[width]}px`)
     })
   }
+})
+
+// The Dashboard template at 320 px with real keys: its Account menu, a row's menu and the delete dialog work from the keyboard,
+// and the page never scrolls sideways. The story's play function ends with Atlas deleted, the Projects tab open and no menu open.
+await scenario('Dashboard template at 320 px (real keys)', async () => {
+  const page = await open('templates-dashboard--default', { viewport: { width: 320, height: 700 } })
+  // Account: Enter opens its menu, Escape closes it and focus goes back to the trigger.
+  await page.getByRole('button', { name: 'Account' }).focus()
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[role="menu"]', { timeout: 5000 })
+  const accountOverflow = await overflowOf(page)
+  check('Account menu opens at 320 px without sideways scroll', accountOverflow <= 0, `overflow ${accountOverflow}px`)
+  await page.keyboard.press('Escape')
+  await settle(page, () => !document.querySelector('[role="menu"]'))
+  check('Escape closes the Account menu and focus returns to Account', (await activeText(page)) === 'Account', await activeText(page))
+  // Actions for Cobalt (Paused, so its first item is Resume): Enter opens the menu, End goes to Delete, Enter opens the dialog.
+  await page.getByRole('button', { name: 'Actions for Cobalt' }).focus()
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[role="menu"]', { timeout: 5000 })
+  const cobaltOverflow = await overflowOf(page)
+  check('the Cobalt menu opens at 320 px without sideways scroll', cobaltOverflow <= 0, `overflow ${cobaltOverflow}px`)
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('dialog[open]', { timeout: 5000 })
+  check('the delete dialog opens with focus on Keep project', (await activeText(page)) === 'Keep project', await activeText(page))
+  // A real Escape closes the dialog and returns focus to the row's trigger.
+  await page.keyboard.press('Escape')
+  await settle(page, () => !document.querySelector('dialog[open]'))
+  check('Escape closes the dialog', !(await page.$('dialog[open]')))
+  check('focus returns to Actions for Cobalt', (await activeText(page)) === 'Actions for Cobalt', await activeText(page))
+  await page.context().close()
 })
 
 // A docs page renders many stories at once, so each story must keep its own theme: the theme cannot live

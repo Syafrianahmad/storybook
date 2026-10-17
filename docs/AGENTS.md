@@ -14,11 +14,11 @@ An accessible React component library (Button, TextField, Tabs, Dialog, Checkbox
 | `npm run check:package` | Packs the tarball, installs it into an empty project, and checks types and runtime from there. It also compiles the README `tsx` examples against that install. Needs `dist/` and network access. |
 | `npm run build-storybook` | Static Storybook in `storybook-static/`. |
 | `npm run check:browser` | Real-browser checks with trusted key presses. Needs `storybook-static/`. Takes about a minute. |
-| `npm run check:coverage` | Fails when a component folder is not named in the exports, stories (with a dark twin), README, `manual-checks.md`, `check-browser`'s focus list, a `check-browser` scenario or the PRD. It checks names, not behaviour. Needs `storybook-static/`; reads files only. |
+| `npm run check:coverage` | Fails when a component folder is not named in the exports, stories (with a dark twin), README, `manual-checks.md`, `check-browser`'s focus list, a `check-browser` scenario or the PRD. It also fails when `src/index.ts` or a non-story file in `src/components/**` imports from a `templates` path. It checks names, not behaviour. Needs `storybook-static/`; reads files only. |
 | `npm run verify` | Every CI gate, in CI's order, starting by deleting `storybook-static/`. Stops at the first failure. About 2 minutes when green. Linux and macOS only. Does not run `npm ci` or `playwright install`; both must already be done. Leaves `storybook-static/` behind. |
 | `npm run changeset` | Describe a user-visible change for the changelog. |
 
-There is no `dev` or `preview` script and no demo app: Storybook is the dev loop.
+There is no `dev` or `preview` script. Storybook is the dev loop, and page templates live there too.
 
 ## Rules
 
@@ -37,6 +37,12 @@ There is no `dev` or `preview` script and no demo app: Storybook is the dev loop
 7. **User-visible change:** add a changeset.
 8. **Docs move with code.** If an API, token, command or behaviour changes, update the matching file in `docs/` and the README in the same change.
 9. **Every audit starts with the graphify skill.** Run it from a scratch directory, never the repo root, on a copy of `src`, `scripts` and `.storybook`. Keep its `GRAPH_REPORT.md` and `graph.json` with the audit notes, dated, and record the node, edge and community counts, so audits can be compared over time. Graphify's call graph is incomplete (it missed `scenario()`), so never use it as dead-code evidence; check with `grep`.
+10. **New template:** a page example, for Storybook only.
+   - Folder `src/templates/<Name>/` with `.tsx`, `.css`, `.stories.tsx`. Story title `Templates/<Name>`, and no `autodocs` tag, so there is no docs page.
+   - Use only our components, semantic markup and tokens. No new dependency.
+   - Never import it from `src/index.ts` or from a non-story file in `src/components/**`. `check:coverage` fails when either one imports or re-exports from a path with a `templates` segment. Comments are ignored. It does not read `dist/`, so when you add a template, run `npm run build` and `grep` `dist/` for its name by hand.
+   - Stories `Default` and `DefaultDark` (the dark twin).
+   - Reflow at 320 and 640 px runs by itself in `check:browser`.
 
 ## Git and secrets
 
