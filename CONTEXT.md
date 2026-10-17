@@ -19,3 +19,7 @@ _Avoid_: combination, colour match
 **Contrast floor**:
 The minimum ratio a Pairing must reach: 4.5 for text, 3 for control borders and the focus ring.
 _Avoid_: contrast target, contrast level
+
+**Template**:
+A page example built from our components, shown in Storybook only (for example `Templates/Dashboard`), not part of the package.
+_Avoid_: demo app, page kit

@@ -6,6 +6,7 @@
 src/
   index.ts              public API: components and their prop types
   components/<Name>/    <Name>.tsx  <Name>.css  <Name>.stories.tsx
+  templates/<Name>/     <Name>.tsx  <Name>.css  <Name>.stories.tsx  Storybook only: never exported, not in dist
   tokens/               tokens.css (source of truth), contrast.ts, parse.ts, tokens.test.ts, Tokens.stories.tsx
 .storybook/             main.ts, preview.tsx (theme switch, fonts, a11y mode), preview.css
 scripts/check-browser.mjs      real-browser checks against storybook-static/
@@ -17,7 +18,7 @@ docs/                   these documents
 .changeset/             release notes and versioning
 ```
 
-There is no demo app. The leftovers of the Vite template (`App.tsx`, `main.tsx`, `index.html`, `src/assets`, `public/`) were removed on 2026-10-12, so Storybook is the only place components run.
+There is no app entry point. The leftovers of the Vite template (`App.tsx`, `main.tsx`, `index.html`, `src/assets`, `public/`) were removed on 2026-10-12. Storybook is where components and page templates run. Templates are examples and are not part of the package.
 
 ## How the pieces connect
 
@@ -60,11 +61,11 @@ Package surface (`package.json` `exports`): `.` (types and ESM), `./index.css`, 
 | Accordion | Native `details` and `summary`. The component keeps no open state. | The browser gives the heading its keyboard and screen reader behaviour. No state to keep. |
 | MenuButton | WAI-ARIA menu button pattern in JavaScript: the menu is a `div role="menu"` of buttons, rendered only while open. Escape is stopped at the menu (`stopPropagation`), so this library's Dialog stays open; this holds for this Dialog and this MenuButton only. With empty `items` the trigger is `aria-disabled`, not `disabled`, so it stays in the Tab order and does not open; emptying closes an open menu, and refilling does not reopen it. | No native element is a menu with arrow keys. Popover would not move focus into the menu. Focus moves in when the menu opens. When the focused item is removed, focus moves to the last item, or to the trigger if the menu closes; other changes to `items` leave focus alone. Dismissal is one `pointerdown` listener, so Safari's click focus does not matter. |
 
-Known limits: Tabs has no manual activation, vertical orientation or disabled tab. Dialog has no other sizes or exit animation. Accordion cannot allow one open section at a time. MenuButton has no submenus or typeahead. TextField's error slot keeps one line: a two-line error moves the content below by 36.9 px at 320 px. Checkbox and RadioGroup reserve no room for an error. RTL is not tested (Tabs' arrow keys, the scroll that keeps the selected tab in view, and the fade assume left-to-right). Browser tests run in Chromium only. At 320 px the MenuButton menu may still overflow the right edge when the trigger sits there (no decision yet; not re-measured after the width fix). Escape with focus on the MenuButton trigger does not close an open menu.
+Known limits: Tabs has no manual activation, vertical orientation or disabled tab. Dialog has no other sizes or exit animation. Accordion cannot allow one open section at a time. MenuButton has no submenus or typeahead. TextField's error slot keeps one line: a two-line error moves the content below by 36.9 px at 320 px. Checkbox and RadioGroup reserve no room for an error. RTL is not tested (Tabs' arrow keys, the scroll that keeps the selected tab in view, and the fade assume left-to-right). Browser tests run in Chromium only. At 320 px the MenuButton menu may still overflow the right edge when the trigger sits there (no decision yet; not re-measured after the width fix). Escape with focus on the MenuButton trigger does not close an open menu. The Dashboard template found more gaps: MenuButton takes no `aria-label` (the template names its trigger through its children); the library exports no visually-hidden utility; Dialog has no prop for the element that receives focus on close, so the app moves focus itself; the MenuButton menu opens only to the right; the Tabs panel padding is fixed (`--cl-space-6`) and not a prop.
 
 ## Storybook
 
-`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>` (in a single story) or on a wrapper around each story (on a docs page, which renders many stories at once), and sets `a11y.test` to `'error'`, so an axe violation fails the test. Some stories have a `...Dark` twin (a separate story with `globals: { theme: 'dark' }`), so axe checks both themes for them; the others run in light only. Storybook's anonymous telemetry is off (`core.disableTelemetry` in `.storybook/main.ts`), so neither a developer machine nor CI sends usage data to storybook.js.org.
+`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>` (in a single story) or on a wrapper around each story (on a docs page, which renders many stories at once), and sets `a11y.test` to `'error'`, so an axe violation fails the test. Some stories have a `...Dark` twin (a separate story with `globals: { theme: 'dark' }`), so axe checks both themes for them; the others run in light only. Components sit in the `Components/` group. Page templates sit in `Templates/` (for example `Templates/Dashboard`, from `src/templates/`): they are Storybook demos only, never exported and not in `dist`. Storybook's anonymous telemetry is off (`core.disableTelemetry` in `.storybook/main.ts`), so neither a developer machine nor CI sends usage data to storybook.js.org.
 
 ## CI and release
 
