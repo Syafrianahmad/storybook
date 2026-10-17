@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useEffect, useState } from 'react'
 import { expect } from 'storybook/test'
 import { contrastRatio } from './contrast'
 import { DARK, LIGHT, parseBlock } from './parse'
 import { pairs, TEXT } from './pairs'
+import { PALETTES, type PaletteName, shownRatio } from './palettes'
 import { TokenPage, TokenSection } from './TokenDocs'
 import tokensCss from './tokens.css?raw'
 
@@ -71,7 +73,6 @@ function ContrastSection({ values }: { values: Record<string, string> }) {
           const raw = contrastRatio(values[`cl-${fg}`], values[`cl-${bg}`])
           const pass = raw >= min
           // Shown rounded down, so 4.499 never reads as 4.50.
-          const shown = (Math.floor(raw * 100) / 100).toFixed(2)
           return (
             <li key={`${fg} ${bg}`} className="tokdoc__card">
               {/* Text pairs show a word; non-text pairs (3:1) show a box, since axe would test the word at 4.5:1. */}
@@ -94,7 +95,7 @@ function ContrastSection({ values }: { values: Record<string, string> }) {
                 <code>--cl-{fg}</code> on <code>--cl-{bg}</code>
               </p>
               <p className="tokdoc__use">
-                {shown}:1, needs {min}:1
+                {shownRatio(raw)}:1, needs {min}:1
               </p>
               <p className={pass ? 'tokdoc__badge tokdoc__badge--pass' : 'tokdoc__badge tokdoc__badge--fail'}>
                 {pass ? 'Lulus' : 'Gagal'}
@@ -107,10 +108,29 @@ function ContrastSection({ values }: { values: Record<string, string> }) {
   )
 }
 
+// Chrome returns tokens.css hex in lower case but keeps the case of inline values; the page shows upper case, as the sources write it.
+const readComputed = (names: readonly string[]): Record<string, string> => {
+  const style = getComputedStyle(document.documentElement)
+  return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(`--${name}`).trim().toUpperCase()]))
+}
+
+// Computed values of the named custom properties on <html>. The storybook decorator changes the theme and palette
+// there (attribute or inline style), so a MutationObserver on <html> reads them again. The names must be a constant.
+function useComputedTokens(names: readonly string[]): Record<string, string> {
+  const [values, setValues] = useState(() => readComputed(names))
+  useEffect(() => {
+    const observer = new MutationObserver(() => setValues(readComputed(names)))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] })
+    return () => observer.disconnect()
+  }, [names])
+  return values
+}
+
 function ColorDocs({ theme = 'light' }: { theme?: 'light' | 'dark' }) {
-  const values = theme === 'dark' ? dark : light
+  // The values the page shows are the ones the browser computes now, so they follow the palette and theme in the toolbar.
+  const values = useComputedTokens(colorNames)
   return (
-    <TokenPage title="Colors" intro={`Values are the ${theme} theme. Switch the theme in the toolbar to see the other.`}>
+    <TokenPage title="Colors" intro={`Values are the ${theme} theme of the palette chosen in the toolbar. Switch the theme in the toolbar to see the other.`}>
       {colorGroups.map(([title, tokens]) => (
         <TokenSection key={title} title={title}>
           <ul className="tokdoc__grid">
@@ -145,20 +165,43 @@ type Story = StoryObj<typeof meta>
 
 // The toolbar theme decides the values shown, so the page always matches the theme it is in.
 // The play function fails when any pair in pairs.ts is below its floor, so the badges cannot lie.
+const colorsPlay: NonNullable<Story['play']> = async ({ canvas, canvasElement }) => {
+  await expect(canvas.getAllByText('Lulus')).toHaveLength(pairs.length)
+  await expect(canvas.queryAllByText('Gagal')).toHaveLength(0)
+  // The groups above are typed by hand: a colour token missing from them has no swatch, so the count catches it.
+  await expect(canvasElement.querySelectorAll('.tokdoc__swatch').length).toBe(colorNames.length)
+}
+
 export const Colors: Story = {
   render: (_args, { globals }) => <ColorDocs theme={globals.theme === 'dark' ? 'dark' : 'light'} />,
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getAllByText('Lulus')).toHaveLength(pairs.length)
-    await expect(canvas.queryAllByText('Gagal')).toHaveLength(0)
-    // The groups above are typed by hand: a colour token missing from them has no swatch, so the count catches it.
-    await expect(canvasElement.querySelectorAll('.tokdoc__swatch').length).toBe(colorNames.length)
-  },
+  play: colorsPlay,
 }
 
 export const ColorsDark: Story = { ...Colors, globals: { theme: 'dark' } }
 
+// The value printed under --cl-color-accent in the rendered card, and the value the browser computes on <html>.
+const shownAccent = (canvasElement: HTMLElement) => {
+  const card = [...canvasElement.querySelectorAll('li')].find((li) => li.querySelector('.tokdoc__swatch') && li.querySelector('code')?.textContent === '--cl-color-accent')
+  return card?.querySelectorAll('code')[1]?.textContent ?? ''
+}
+const computedAccent = () => getComputedStyle(document.documentElement).getPropertyValue('--cl-color-accent').trim()
+
+// A palette changes the values the page shows: the swatch, the computed accent and the badges all follow the palette.
+const paletteColorsPlay = (palette: Exclude<PaletteName, 'default'>, theme: 'light' | 'dark'): NonNullable<Story['play']> => async (context) => {
+  await colorsPlay(context)
+  const expected = PALETTES[palette][theme]['cl-color-accent']
+  await expect(shownAccent(context.canvasElement)).toBe(expected)
+  await expect(computedAccent()).toBe(expected)
+}
+
+export const ColorsAmber: Story = { ...Colors, globals: { palette: 'amber', theme: 'light' }, play: paletteColorsPlay('amber', 'light') }
+
+export const ColorsPetrolDark: Story = { ...Colors, globals: { palette: 'petrol', theme: 'dark' }, play: paletteColorsPlay('petrol', 'dark') }
+
 // The theme seam: data-theme on an ancestor decides every colour a component sees.
+// Palette is locked to default: a palette on <html> is inline and beats the data-theme block.
 export const ThemeSwitch: Story = {
+  globals: { palette: 'default' },
   play: async () => {
     const root = document.documentElement
     const before = root.dataset.theme

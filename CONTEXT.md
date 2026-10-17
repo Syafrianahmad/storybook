@@ -10,7 +10,11 @@ _Avoid_: design variable, CSS variable, theme variable
 
 **Theme**:
 The full set of colour Token values for one appearance, either light or dark, selected by `data-theme` on any ancestor of a component.
-_Avoid_: mode, skin, palette
+_Avoid_: mode, skin
+
+**Palette**:
+A named set of colour Token values that the Storybook toolbar applies over the Theme. It changes colours only, and it is docs only: not in the package. `default` is `tokens.css`; the other palettes are in `src/tokens/palettes.ts`.
+_Avoid_: theme, colour scheme
 
 **Pairing**:
 A foreground colour Token drawn on a background colour Token, with a minimum contrast ratio it must meet in every Theme. The list lives in `src/tokens/pairs.ts`; `tokens.test.ts` checks it.

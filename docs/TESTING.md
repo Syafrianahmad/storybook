@@ -4,9 +4,9 @@ Automated tools catch only part of accessibility, so the strategy has four layer
 
 | Layer | What it proves | Where | How to run |
 | --- | --- | --- | --- |
-| 1. Token tests | Every colour pairing meets the Contrast floor in light and dark. | `src/tokens/tokens.test.ts` (Vitest project `tokens`, Node), reading the pairs in `src/tokens/pairs.ts` | `npm test` |
+| 1. Token tests | Every colour pairing meets the Contrast floor in light and dark, for `tokens.css` and every Storybook palette. | `src/tokens/tokens.test.ts` and `src/tokens/palettes.test.ts` (Vitest project `tokens`, Node), reading the pairs in `src/tokens/pairs.ts` | `npm test` |
 | 2. Story tests | Each story renders, its `play` function passes, and axe finds no violation. Stories with a `...Dark` twin are checked in dark too. | `src/**/*.stories.tsx` (Vitest project `storybook`, Chromium via Playwright) | `npm test` |
-| 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real key presses, the focus ring of the first control of each component, reflow at 320 and 640 px for every `Components/*`, `Templates/*` and `Foundations/*` story, reduced motion, forced colours, and each story keeping its own theme on a docs page. The list is under Layer 3. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
+| 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real key presses, the focus ring of the first control of each component, reflow at 320 and 640 px for every `Components/*`, `Templates/*` and `Foundations/*` story (`Foundations/Palettes` included), reduced motion, forced colours, and each story keeping its own theme on a docs page. The list is under Layer 3. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
 | 4. Manual | Screen reader behaviour and zoom, by a person. | [manual-checks.md](manual-checks.md) | Before a release |
 
 Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run check:package` (packs the tarball and installs it into an empty project: files shipped, strict type-check with `skipLibCheck: false`, every `tsx` example in the README compiled against that install, server render, CSS exports), `npm run build-storybook`. `npm run check:coverage` (after `build-storybook`) fails when a component folder is not named in the exports, stories, README, manual checks, the focus list in `check-browser`, a `check-browser` scenario (the label is "named in a scenario") or the PRD. It also fails when `src/index.ts` or a non-story file in `src/components/**` imports from a `templates` path, so a template cannot leak into the package. It checks that the names exist, not that the behaviour is right. CI runs layers 1 to 3, the package checks and `check:coverage`. `npm run verify` runs the layer 1 to 3 gates and the package checks in one command. Only layer 4 is by hand.
@@ -19,6 +19,7 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 - The `ThemeSwitch` story (`Foundations/Tokens`, browser) checks that setting `data-theme` changes computed token values.
 - `color-scheme` is checked in both theme blocks (`describe('color-scheme')`).
 - The shape tokens (radius, `font-display`) must be declared in `:root`. The test checks that they exist, not what they look like.
+- `palettes.test.ts` (same project) checks `PALETTE_TOKENS` against the `cl-color-*` tokens in `tokens.css`. The default palette stores no values; `tokens.test.ts` covers it. For each of the other palettes in `palettes.ts` (Petrol, Amber, Berry) it checks that the colour names match `PALETTE_TOKENS` exactly, that every value is a 6-digit hex, and that every pair in `pairs.ts` meets its floor in both themes. A new palette must pass it.
 
 ## Layer 2: stories
 
@@ -27,7 +28,8 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 - **Query like a user.** `canvas.getByRole('button', { name: 'Simpan' })`, not class names.
 - **Share contracts.** Button's `keyboardContract` is one `play` function reused by several stories.
 - **Dark twins.** Some states have a `...Dark` story (`globals: { theme: 'dark' }`) so axe checks contrast in both themes. Not every story has one.
-- **Foundations pages.** `Foundations/Tokens` shows the colours. Its Colors story fails when any pair in `pairs.ts` shows `Gagal` (below its floor) in the theme it renders. `Foundations/Typography`, `Foundations/Spacing`, `Foundations/Shape and elevation` and `Foundations/Motion` show their tokens, and each has a `...Dark` twin.
+- **Foundations pages.** `Foundations/Tokens` shows the colours. Its Colors story fails when any pair in `pairs.ts` shows `Gagal` (below its floor) in the theme it renders. Its `ColorsAmber` and `ColorsPetrolDark` stories check that the page shows the palette's accent. `Foundations/Palettes` shows the four palettes as cards; its `Default` and `DefaultDark` stories check that each card shows its own palette's accent, and its `UnderAmber` story checks the same with the toolbar set to Amber, so a card cannot inherit the toolbar's palette. `Foundations/Typography`, `Foundations/Spacing`, `Foundations/Shape and elevation` and `Foundations/Motion` show their tokens, and each has a `...Dark` twin.
+- **Timeout.** `vite.config.ts` sets `testTimeout` to 30 s for the `storybook` project, because the Dashboard story once hit the default limit on a busy machine.
 - **A11y mode is `error`.** `.storybook/preview.tsx` makes an axe violation fail the test. It has been shown to bite: a button without an accessible name fails with `button-name`.
 - **Measure layout when layout is the claim.** `ErrorKeepsLayout` compares heights with and without an error.
 - **Dashboard journey.** `Templates/Dashboard` `Default` runs one journey (search, status filter, pause, delete, Settings, Account). It checks roles and names only: heading levels, the chart labels (`role="img"`), and the donut's ring segments against the active and paused counts.
@@ -79,6 +81,8 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 - README `tsx` examples are compiled by `check:package` against the installed package, not run. A snippet can compile and still do the wrong thing.
 - `.storybook/` is typechecked by `npm run build`, not by the tests.
 - RTL is not tested, and the browser checks run in Chromium only.
+- Contrast is tested only for the pairs in `pairs.ts`. Hover has no story of its own, forced colours use system colours, the Dialog `::backdrop` is a literal, and the Dashboard chart colours are not measured under forced colours. `manager.ts` is not measured and does not change with a palette.
+- The Palette toolbar has not been checked by hand in the UI. The docs-page path (palette on each story's wrapper) was checked with a one-off script, not by an automated test.
 - Manual screen reader results are still empty.
 
 ## Release checklist
