@@ -15,6 +15,7 @@ An accessible React component library (Button, TextField, Tabs, Dialog, Checkbox
 | `npm run build-storybook` | Static Storybook in `storybook-static/`. |
 | `npm run check:browser` | Real-browser checks with trusted key presses. Needs `storybook-static/`. Takes about a minute. |
 | `npm run check:coverage` | Fails when a component folder is not named in the exports, stories (with a dark twin), README, `manual-checks.md`, `check-browser`'s focus list, a `check-browser` scenario or the PRD. It checks names, not behaviour. Needs `storybook-static/`; reads files only. |
+| `npm run verify` | Every CI gate, in CI's order, starting by deleting `storybook-static/`. Stops at the first failure. About 2 minutes when green. Linux and macOS only. Does not run `npm ci` or `playwright install`; both must already be done. Leaves `storybook-static/` behind. |
 | `npm run changeset` | Describe a user-visible change for the changelog. |
 
 There is no `dev` or `preview` script and no demo app: Storybook is the dev loop.
@@ -49,7 +50,7 @@ There is no `dev` or `preview` script and no demo app: Storybook is the dev loop
 - Vitest blanks CSS imports in Node, even `?raw`. Tests read `tokens.css` with `node:fs`.
 - `user-event` sends synthetic events. A synthetic Escape or Tab does not drive a native `<dialog>`, so `Dialog` handles those keys itself. Real behaviour is covered by `check:browser`.
 - Do not assert `toBeVisible()` on something that animates in: it starts at opacity 0. Use the `open` attribute.
-- `eslint .` also scans `storybook-static/` (the config ignores only `dist`) and reports false errors. Delete that folder before linting.
+- `eslint .` also scans `storybook-static/` (the config ignores only `dist`) and reports false errors. `npm run verify` deletes that folder first. Before a bare `npm run lint`, delete it yourself.
 - `eslint.config.js` may be protected by a hook. If you need to change it, ask the owner.
 - On Arch-based systems use `npx playwright install chromium` (no `--with-deps`, which needs root). CI uses `--with-deps`.
 - Do not `pkill -f` a pattern that appears in your own command line; it kills your shell.
@@ -63,4 +64,4 @@ There is no `dev` or `preview` script and no demo app: Storybook is the dev loop
 
 ## Definition of done
 
-Lint, build, `lint:package`, `check:package`, `npm test`, `build-storybook`, `check:coverage` and `check:browser` pass (CI runs all eight). New behaviour has a test that failed first. Docs are updated. No secrets in the diff.
+Lint, build, `lint:package`, `check:package`, `npm test`, `build-storybook`, `check:coverage` and `check:browser` pass (CI runs all eight). `npm run verify` runs all eight, in CI's order. New behaviour has a test that failed first. Docs are updated. No secrets in the diff.

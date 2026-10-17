@@ -29,10 +29,11 @@ export function MenuButton({ children, items, onSelect, variant = 'secondary' }:
   const wrapperRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const openOnLast = useRef(false) // ArrowUp opens on the last item, as the pattern asks
+  const wasShowing = useRef(false) // `showing` at the previous commit
   const trigger = () => wrapperRef.current?.querySelector<HTMLButtonElement>('.menu-button__trigger')
 
-  // Focus moves in only when the user opens the menu. Items that change while it is open leave focus alone, and
-  // emptying closes it (above), so items that come back do not reopen it.
+  // Focus moves in only when the user opens the menu. Items that change while it is open leave focus alone, unless
+  // the focused item is removed (the effect below). Emptying closes it (above), so items that come back do not reopen it.
   // A document listener, not a blur check: Safari does not focus a button on click, so blur would close the menu before the click lands.
   useEffect(() => {
     if (!showing) return
@@ -45,6 +46,16 @@ export function MenuButton({ children, items, onSelect, variant = 'secondary' }:
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [showing])
+
+  // The focused item was removed, so focus fell to <body>: move it to the last item, or to the trigger if the menu
+  // closed. wasShowing keeps this off mount and off a menu that was already closed, where <body> is the normal focus.
+  useEffect(() => {
+    const lost = wasShowing.current && document.activeElement === document.body
+    wasShowing.current = showing
+    if (!lost) return
+    if (showing) itemRefs.current.findLast(Boolean)?.focus()
+    else trigger()?.focus()
+  }, [showing, items])
 
   const close = (returnFocus: boolean) => {
     setOpen(false)

@@ -113,6 +113,7 @@ export const ClickOutsideCloses: Story = {
     await canvas.findByRole('menu')
     await userEvent.click(canvas.getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(canvas.getByRole('button', { name: 'Next' })).toHaveFocus()
   },
 }
 
@@ -217,6 +218,41 @@ export const EmptiedKeepsFocus: Story = {
     await new Promise((resolve) => setTimeout(resolve, 100))
     await expect(trigger).toHaveFocus()
     await expect(trigger).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+// Items that empty while an item has focus close the menu, and focus goes back to the trigger, not the page.
+export const EmptiedWhileOpenReturnsFocus: Story = {
+  render: (args) => <ChangingItems {...args} />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole('button', { name: 'Actions' })
+    await userEvent.click(trigger)
+    await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'Duplicate' })).toHaveFocus())
+    window.dispatchEvent(new CustomEvent('set-items', { detail: [] }))
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(trigger).toHaveFocus()
+  },
+}
+
+// Items that shrink while the last item has focus move focus to the new last item, still inside the menu:
+// arrows keep working, and Escape returns focus to the trigger.
+export const ItemsShrinkKeepsFocusInMenu: Story = {
+  render: (args) => <ChangingItems {...args} />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole('button', { name: 'Actions' })
+    await userEvent.click(trigger)
+    await userEvent.keyboard('{End}')
+    await expect(canvas.getByRole('menuitem', { name: 'Archive' })).toHaveFocus()
+    window.dispatchEvent(new CustomEvent('set-items', { detail: items.slice(0, 2) }))
+    await waitFor(() => expect(canvas.getAllByRole('menuitem')).toHaveLength(2))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(canvas.getByRole('menuitem', { name: 'Rename' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    await expect(canvas.getByRole('menuitem', { name: 'Duplicate' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(trigger).toHaveFocus()
   },
 }
 

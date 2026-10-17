@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { Accordion } from '../Accordion/Accordion'
 import { Button } from '../Button/Button'
 import { RadioGroup } from '../RadioGroup/RadioGroup'
+import { Tabs } from '../Tabs/Tabs'
 import { Dialog } from './Dialog'
 import type { DialogProps } from './Dialog'
 
@@ -162,6 +163,57 @@ export const TrapStartsOnSummary: Story = {
 }
 
 export const TrapStartsOnSummaryDark: Story = { ...TrapStartsOnSummary, globals: { theme: 'dark' } }
+
+// The checked radio is the group's tab stop, so it is the first control. Focus on open lands on No, not on Yes
+// (the browser skips Yes). Shift+Tab from No wraps to Close, and Tab from Close wraps back to No.
+export const TrapStartsOnCheckedRadio: Story = {
+  render: (args) => (
+    <Page {...args}>
+      <RadioGroup label="Export before deleting?" items={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} defaultValue="no" />
+    </Page>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
+    const dialog = await canvas.findByRole('dialog')
+    const no = within(dialog).getByRole('radio', { name: 'No' })
+    const close = within(dialog).getByRole('button', { name: 'Close' })
+    await expect(no).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    await expect(dialog.contains(document.activeElement)).toBe(true) // focus must not leave the dialog
+    await expect(close).toHaveFocus()
+    await userEvent.tab()
+    await expect(no).toHaveFocus()
+  },
+}
+
+// The selected tab is the tab list's tab stop, so it is the first control. The other tab is skipped: focus on open
+// lands on Members, not on Overview. Shift+Tab from Members wraps to Close, and Tab from Close wraps back to Members.
+export const TrapStartsOnSelectedTab: Story = {
+  render: (args) => (
+    <Page {...args}>
+      <Tabs
+        label="Sections"
+        items={[
+          { id: 'overview', label: 'Overview', content: 'Workspace overview.' },
+          { id: 'members', label: 'Members', content: 'Workspace members.' },
+        ]}
+        defaultValue="members"
+      />
+    </Page>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
+    const dialog = await canvas.findByRole('dialog')
+    const members = within(dialog).getByRole('tab', { name: 'Members' })
+    const close = within(dialog).getByRole('button', { name: 'Close' })
+    await expect(members).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    await expect(dialog.contains(document.activeElement)).toBe(true) // focus must not leave the dialog
+    await expect(close).toHaveFocus()
+    await userEvent.tab()
+    await expect(members).toHaveFocus()
+  },
+}
 
 // Long content: the close button and the actions must stay reachable after scrolling.
 const longContent = (

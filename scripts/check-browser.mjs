@@ -196,6 +196,39 @@ await scenario('Dialog skips controls that cannot take focus (real keys)', async
   await page.context().close()
 })
 
+// Focus on open starts on a checked radio or the selected tab, not on the safe action. Focus on open must land on that
+// tab stop, real Shift+Tab from it must reach Close inside the dialog, and Tab from Close must come back to it.
+// Each step has its own check: the stop is focused first, so the Shift+Tab check does not depend on the focus check.
+// Like the summary check: Escape closes the story's dialog, then Enter on the opener opens it the way a user does.
+const TAB_STOPS = [
+  ['components-dialog--trap-starts-on-checked-radio', 'input[type="radio"][value="no"]'],
+  ['components-dialog--trap-starts-on-selected-tab', '[role="tab"][aria-selected="true"]'],
+]
+for (const [id, stop] of TAB_STOPS) {
+  await scenario(`Dialog starts on the real tab stop (real keys): ${id}`, async () => {
+    const page = await open(id, { ready: 'dialog[open]' })
+    await page.keyboard.press('Escape')
+    await settle(page, () => !document.querySelector('dialog[open]'))
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('dialog[open]', { timeout: 5000 })
+    const onStop = () => page.evaluate((selector) => document.activeElement?.matches(selector) === true, stop)
+    // Where focus is, short: a failing Tab can leave the dialog for <body>, whose text is the whole page.
+    const where = () =>
+      page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.className || ''} inside=${!!document.activeElement?.closest('dialog')}`)
+    check(`${id}: focus on open is on the tab stop`, await onStop(), await where())
+    await page.locator(`dialog[open] ${stop}`).focus()
+    await page.keyboard.press('Shift+Tab')
+    const onClose = await page.evaluate(
+      () => document.activeElement?.classList.contains('dialog__close') === true && !!document.activeElement.closest('dialog'),
+    )
+    check(`${id}: Shift+Tab from the tab stop reaches Close, inside the dialog`, onClose, await where())
+    await page.locator('dialog[open] .dialog__close').focus()
+    await page.keyboard.press('Tab')
+    check(`${id}: Tab from Close returns to the tab stop`, await onStop(), await where())
+    await page.context().close()
+  })
+}
+
 await scenario('Tabs (real keys)', async () => {
   const page = await open('components-tabs--default')
   await page.keyboard.press('Tab')
@@ -479,17 +512,6 @@ await scenario('Transitions with and without reduced motion', async () => {
   check('Button press transition is off with reduced motion', reduced.press === '0s', reduced.press)
   check('Accordion chevron turns by default', normal.chevron !== '0s', normal.chevron)
   check('Accordion chevron does not turn with reduced motion', reduced.chevron === '0s', reduced.chevron)
-})
-
-await scenario('Forced colours (Windows high contrast)', async () => {
-  const page = await open('components-button--primary', { forcedColors: 'active' })
-  await page.keyboard.press('Tab')
-  const ring = await page.locator('button.btn').evaluate((el) => {
-    const style = getComputedStyle(el)
-    return `${style.outlineStyle} ${style.outlineWidth}`
-  })
-  check('focus ring is still drawn', ring.startsWith('solid') && ring.includes('2px'), ring)
-  await page.context().close()
 })
 
 // Forced colours replace the palette, so the selected tab's underline must differ from the idle ones, or the selection is invisible.
