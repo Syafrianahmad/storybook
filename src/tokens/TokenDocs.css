@@ -198,3 +198,105 @@
     transition: none;
   }
 }
+
+/* Palettes page. Each card sets its palette's colours inline, so everything inside it shows that palette. */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--cl-space-4);
+  margin: var(--cl-space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.palette-card {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-3);
+  min-inline-size: 0;
+  padding: var(--cl-space-4);
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  color: var(--cl-color-text);
+  overflow-wrap: anywhere;
+}
+
+/* The card's contents sit in one section, so the card keeps its box and the section keeps the grid. */
+.palette-card__body {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-3);
+}
+
+.palette-card h2 {
+  margin: 0;
+  font-size: var(--cl-text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.palette-card h3 {
+  margin: 0;
+  font-size: var(--cl-text-md);
+  font-weight: 600;
+}
+
+.palette-card p {
+  margin: 0;
+}
+
+/* Token names stay whole; the longest one fits a 320 px card. */
+.palette-card code {
+  white-space: nowrap;
+}
+
+.palette-card__muted,
+.palette-card__summary {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+}
+
+.palette-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2);
+}
+
+.palette-card__danger {
+  justify-self: start;
+  padding: var(--cl-space-1) var(--cl-space-2);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-danger-soft);
+  color: var(--cl-color-danger);
+  font-size: var(--cl-text-sm);
+}
+
+.palette-card__pill {
+  padding: var(--cl-space-1) var(--cl-space-2);
+  border-radius: var(--cl-radius-pill);
+  font-size: var(--cl-text-xs);
+  font-weight: 600;
+}
+
+.palette-card__pill--active {
+  background: var(--cl-color-highlight);
+  color: var(--cl-color-on-highlight);
+}
+
+.palette-card__pill--paused {
+  background: var(--cl-color-sun);
+  color: var(--cl-color-on-sun);
+}
+
+.palette-card__chart {
+  display: flex;
+  gap: var(--cl-space-1);
+}
+
+.palette-card__chart span {
+  flex: 1;
+  block-size: 1rem;
+  border-radius: var(--cl-radius-control);
+}

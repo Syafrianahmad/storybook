@@ -1,6 +1,6 @@
 # Design system
 
-The single source of truth is [`src/tokens/tokens.css`](../src/tokens/tokens.css). This page explains it; if they disagree, the file wins. A new colour pairing starts in [`src/tokens/pairs.ts`](../src/tokens/pairs.ts), not in the CSS.
+The source of truth for the package is [`src/tokens/tokens.css`](../src/tokens/tokens.css). This page explains it; if they disagree, the file wins. The Storybook-only palettes (see Palettes below) keep their own copy of the colour values in [`src/tokens/palettes.ts`](../src/tokens/palettes.ts); the default palette is `tokens.css`. A new colour pairing starts in [`src/tokens/pairs.ts`](../src/tokens/pairs.ts), not in the CSS.
 
 ## Principles
 
@@ -52,6 +52,16 @@ Light is the default. Dark overrides only the colours, the two shadows and `colo
 | `color-chart-4` | `#8250E6` | `#B08CFF` | Chart series 4 (violet). Never text |
 
 Data colours (`highlight`, `sun`, `chart-*`) are fills, lines or decoration. Text on `highlight` or `sun` uses its `on-*` token. Do not put accent or body text on a data colour.
+
+## Palettes (Storybook only)
+
+The Storybook toolbar has a **Palette** picker next to Theme: Default, Petrol, Amber and Berry. A palette changes the 23 `--cl-color-*` tokens in both themes and nothing else. Radius, shadow, type and motion stay the same. Default is `tokens.css`. The other three are in [`src/tokens/palettes.ts`](../src/tokens/palettes.ts). That file is not exported from `src/index.ts` and is not in `dist/`.
+
+In a story, the palette sets the values inline on `<html>`. On a docs page it sets them on a wrapper around each story, so each story keeps its own theme. `PALETTE_TOKENS` in `palettes.ts` is a static copy of the colour token names. `palettes.test.ts` fails if it differs from `tokens.css`. Palette values do not follow `tokens.css` when it changes; the test checks their shape and contrast, not their equality.
+
+The `Foundations/Palettes` page shows the four palettes as cards, each with its own values, and a contrast summary per palette.
+
+To add a palette: add an entry to `PALETTES` in `palettes.ts` with all the colour tokens in light and dark, then run `npm test`. `palettes.test.ts` checks that each palette has exactly the `PALETTE_TOKENS` names, that every value is a 6-digit hex, and that every pair in `pairs.ts` meets its floor in both themes.
 
 ## Contrast floor
 
@@ -137,5 +147,6 @@ Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), 
 1. If it is a colour used as text or a control edge, add its pairing to [`src/tokens/pairs.ts`](../src/tokens/pairs.ts) with the floor for its use. `tokens.test.ts` and the Colors page both read that list.
 2. Edit `tokens.css` in both themes. Keep braces and `--name: value;` lines out of comments inside a theme block: `parseBlock` stops at the first `}` after the selector and matches any `--name: value;`, comments included.
 3. If a light colour changes, update its copy in `.storybook/manager.ts`. The manager does not load `tokens.css`. The same file copies `appBorderRadius` (12, the value of `--cl-radius-control`), so change it when the control radius changes.
-4. Update the table above.
-5. Run `npm test`.
+4. If it is a colour, add it to `PALETTE_TOKENS` and to each palette in `palettes.ts`. `npm test` fails until both are done.
+5. Update the table above.
+6. Run `npm test`.

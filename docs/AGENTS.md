@@ -24,7 +24,7 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
 
 1. **Smallest change that works.** No abstraction without a second use. No new dependency for what a few lines or a native feature can do.
 2. **Behaviour changes are test-first.** Agree the seam (what is tested, through which public surface), write a failing test, make it pass. Test through roles and names, not class names.
-3. **Tokens are the only source of colour.** Colours live in `src/tokens/tokens.css`; the Storybook manager keeps a hand-copied set of light values (see Gotchas). Component CSS uses `var(--cl-*)`. A new colour pairing gets a row in `src/tokens/pairs.ts`, which `tokens.test.ts` checks in both themes. The `forced-colors` blocks are the exception: they use system colours (DESIGN-SYSTEM rule 2).
+3. **`tokens.css` is the source of colour for the package.** Colours live in `src/tokens/tokens.css`. The Storybook-only palettes (Petrol, Amber, Berry) keep a second copy of their values in `src/tokens/palettes.ts`; the default palette is `tokens.css` itself. The Storybook manager keeps a hand-copied set of light values (see Gotchas). Component CSS uses `var(--cl-*)`. A new colour pairing gets a row in `src/tokens/pairs.ts`, which `tokens.test.ts` checks in both themes. A new palette must pass `palettes.test.ts` (DESIGN-SYSTEM, Palettes). The `forced-colors` blocks are the exception: they use system colours (DESIGN-SYSTEM rule 2).
 4. **Native elements first.** `button`, `input`, `dialog`. ARIA only where no native element does the job.
 5. **Never use `disabled` to mean busy.** It throws keyboard focus to `<body>`. See Button `loading`.
 6. **New component:** a checklist:

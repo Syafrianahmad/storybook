@@ -7,10 +7,11 @@ src/
   index.ts              public API: components and their prop types
   components/<Name>/    <Name>.tsx  <Name>.css  <Name>.stories.tsx
   templates/<Name>/     <Name>.tsx  <Name>.css  <Name>.stories.tsx  Storybook only: never exported, not in dist
-  tokens/               tokens.css (source of truth), pairs.ts (contrast pairings), contrast.ts, parse.ts,
+  tokens/               tokens.css (source of truth for the package), pairs.ts (contrast pairings), contrast.ts, parse.ts,
                         tokens.test.ts, TokenDocs.tsx and TokenDocs.css (Foundations page frame),
-                        Foundations stories (Tokens, Typography, Spacing, ShapeAndElevation, Motion)
-.storybook/             main.ts, manager.ts (Storybook UI theme), preview.tsx (theme switch, fonts, a11y mode), preview.css
+                        palettes.ts and palettes.test.ts (Storybook-only colour palettes),
+                        Foundations stories (Tokens, Palettes, Typography, Spacing, ShapeAndElevation, Motion)
+.storybook/             main.ts, manager.ts (Storybook UI theme), preview.tsx (Theme and Palette toolbars, fonts, a11y mode), preview.css
 scripts/check-browser.mjs      real-browser checks against storybook-static/
 scripts/check-package.mjs      packs the tarball, installs it in an empty project, compiles the README examples
 scripts/check-coverage.mjs     names each component folder in the exports, stories, README, manual checks, check-browser (focus list and a scenario) and the PRD. Names only, not behaviour
@@ -31,6 +32,7 @@ flowchart LR
   P --> FT[Foundations/Tokens<br/>Colors page]
   T --> TT
   T -.->|light values copied by hand| M[.storybook/manager.ts]
+  T -.->|palettes keep own values| PL[palettes.ts<br/>Storybook only]
   C --> X[Component .tsx]
   X --> I[src/index.ts]
   I --> L[dist/index.js + index.css + .d.ts]
@@ -41,7 +43,7 @@ flowchart LR
   SB --> CB[check:browser]
 ```
 
-One rule holds it together: **a colour exists in exactly one place**, `tokens.css`. Components read it through `var(--cl-*)`, the contrast test reads the same text, and the Storybook `ThemeSwitch` story checks that the theme switch really changes the computed values. The one copy is `.storybook/manager.ts`: the manager does not load `tokens.css`, so its light colours are typed in by hand. Change them together with `tokens.css`. `pairs.ts` names tokens, not values, so it does not drift when a value changes. The one exception is the `forced-colors` blocks, which use system colours because forced colours replace the palette (see [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md), rule 2).
+One rule holds it together: **the package's colours exist in one place**, `tokens.css`. Components read it through `var(--cl-*)`, the contrast test reads the same text, and the Storybook `ThemeSwitch` story checks that the theme switch really changes the computed values. Two copies sit outside it, both used only by Storybook. `.storybook/manager.ts` holds the light colours by hand, because the manager does not load `tokens.css`: change them together with `tokens.css`. `src/tokens/palettes.ts` holds the Petrol, Amber and Berry palettes, which the Palette toolbar applies. The default palette is `tokens.css` itself. Palette values do not follow `tokens.css` on their own; `palettes.test.ts` checks their names, hex values and contrast. `pairs.ts` names tokens, not values, so it does not drift when a value changes. The one exception is the `forced-colors` blocks, which use system colours because forced colours replace the palette (see [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md), rule 2).
 
 ## Build pipeline (`npm run build`)
 
@@ -70,7 +72,7 @@ Known limits: Tabs has no manual activation, vertical orientation or disabled ta
 
 ## Storybook
 
-`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>` (in a single story) or on a wrapper around each story (on a docs page, which renders many stories at once), and sets `a11y.test` to `'error'`, so an axe violation fails the test. `manager.ts` sets the Storybook UI theme (sidebar, toolbar) with the light colours copied from `tokens.css`, and imports Instrument Sans 400 and 600 itself. Some stories have a `...Dark` twin (a separate story with `globals: { theme: 'dark' }`), so axe checks both themes for them; the others run in light only. Components sit in the `Components/` group. The token pages sit in `Foundations/` (`src/tokens/`): Tokens (colours, with contrast results from `pairs.ts`, and the theme switch), Typography, Spacing, Shape and elevation, and Motion. Page templates sit in `Templates/` (for example `Templates/Dashboard`, from `src/templates/`): they are Storybook demos only, never exported and not in `dist`. Storybook's anonymous telemetry is off (`core.disableTelemetry` in `.storybook/main.ts`), so neither a developer machine nor CI sends usage data to storybook.js.org.
+`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>` (in a single story) or on a wrapper around each story (on a docs page, which renders many stories at once), and sets `a11y.test` to `'error'`, so an axe violation fails the test. A Palette toolbar (Default, Petrol, Amber, Berry) sets the `--cl-color-*` values of the chosen palette in the same places. It changes colours only, and nothing from it reaches the package. `manager.ts` sets the Storybook UI theme (sidebar, toolbar) with the light colours copied from `tokens.css`, and imports Instrument Sans 400 and 600 itself. Some stories have a `...Dark` twin (a separate story with `globals: { theme: 'dark' }`), so axe checks both themes for them; the others run in light only. Components sit in the `Components/` group. The token pages sit in `Foundations/` (`src/tokens/`): Tokens (colours, with contrast results from `pairs.ts`, the theme switch, and values that follow the chosen palette), Palettes (the four palettes as cards, each with its own values and contrast summary), Typography, Spacing, Shape and elevation, and Motion. Page templates sit in `Templates/` (for example `Templates/Dashboard`, from `src/templates/`): they are Storybook demos only, never exported and not in `dist`. Storybook's anonymous telemetry is off (`core.disableTelemetry` in `.storybook/main.ts`), so neither a developer machine nor CI sends usage data to storybook.js.org.
 
 ## CI and release
 

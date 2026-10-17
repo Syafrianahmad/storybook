@@ -19,6 +19,7 @@ The story tests use synthetic events, so `npm run check:browser` repeats the key
 - **Reflow:** no horizontal scroll at 640 px (200% zoom) and 320 px (400% zoom) for every component, template and Foundations story (listed from `storybook-static/index.json`).
 - **Reduced motion:** the spinner stops; the dialog only fades; the Button press and the Accordion chevron do not transition.
 - **Forced colours:** the focus ring is still drawn (solid, at least 2 px) on the first control of each of the eight components, and the selected Tabs underline differs from the others. An empty MenuButton trigger uses GrayText, so it looks disabled. Tabs uses the system colours `Highlight` and `Canvas` there, so their contrast is not measured. The Dashboard charts use system colours too (`Highlight`, `CanvasText`, `Canvas`, `GrayText`), so their contrast is not measured either. The Dialog, an Accordion item, the MenuButton menu and the Dashboard cards and band each keep a visible 1px border there (checked by `check:browser`).
+- **Palette toolbar (not automated):** pick each palette (Default, Petrol, Amber, Berry) in the toolbar and look at `Templates/Dashboard` in light and dark. Text, the focus ring and the chart colours should stay readable.
 
 Two rough edges seen in screenshots at 320 px were fixed the same day: Dialog actions now take the full width on narrow screens, and the Tabs list fades the edge where more tabs wait (tested by the `OverflowHint` story).
 

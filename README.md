@@ -2,7 +2,7 @@
 
 Accessible React components, tested for keyboard use and ARIA, written in TypeScript.
 
-**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colour palette with a pass or fail result for each contrast pair, type, spacing, shape and elevation, and motion. The Dashboard page template is in Storybook only, not in the package.
+**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colours with a pass or fail result for each contrast pair, the Palettes page, type, spacing, shape and elevation, and motion. The Palette picker in the Storybook toolbar (Default, Petrol, Amber, Berry) changes the colours only, next to the Theme picker. It is part of the demo, not the package. The Dashboard page template is in Storybook only, not in the package.
 
 > **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion` and `MenuButton` exist. `@your-scope` in `package.json` is a placeholder for a future npm scope.
 

@@ -24,6 +24,8 @@ export const pairs: Pair[] = [
   ['color-success', 'color-surface', TEXT],
   ['color-border-control', 'color-surface', NON_TEXT],
   ['color-border-control', 'color-bg', NON_TEXT],
+  // Text on highlight or sun uses on-highlight or on-sun. In the dark palettes accent, muted and border-control fall short there:
+  // Petrol dark on highlight, accent 3.84 and muted 3.33 (text needs 4.5); border-control 1.67 to 2.72 across the dark palettes (needs 3:1).
   ['color-on-highlight', 'color-highlight', TEXT], // Active pill, mint band
   ['color-on-sun', 'color-sun', TEXT], // Paused pill
   ['color-accent', 'color-highlight', NON_TEXT], // focus ring where it falls on the mint band (highlight card)
