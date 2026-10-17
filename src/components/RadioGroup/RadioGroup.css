@@ -14,6 +14,7 @@
   font: 600 var(--cl-text-md) / 1.5 var(--cl-font-sans);
 }
 
+/* Group-level text sits flush with the legend. The choices are indented, so their text does not line up with it. */
 .radio-group__hint {
   margin: 0 0 var(--cl-space-2);
   color: var(--cl-color-text-muted);
@@ -24,7 +25,7 @@
   display: flex;
   gap: var(--cl-space-2);
   align-items: flex-start;
-  margin-top: var(--cl-space-1);
+  margin: var(--cl-space-1) 0 0;
   color: var(--cl-color-danger);
   font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
 }
@@ -40,12 +41,20 @@
   align-items: center;
   gap: var(--cl-space-3);
   min-height: 2.75rem;
+  padding-inline: var(--cl-space-2);
+  border-radius: var(--cl-radius-control);
   cursor: pointer;
+}
+
+/* The hover fills the whole row. A disabled row gets none: it is not a target. */
+.radio-group__option:hover:not(:has(:disabled)) {
+  background: var(--cl-color-accent-soft);
 }
 
 /* The circle stays the browser's own control, tinted with the accent colour. */
 .radio-group__input {
   flex: none;
+  margin: 0;
   width: 1.25rem;
   height: 1.25rem;
   accent-color: var(--cl-color-accent);

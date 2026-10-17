@@ -5,15 +5,24 @@
   align-items: center;
   gap: var(--cl-space-3);
   min-height: 2.75rem;
+  padding-inline: var(--cl-space-2);
+  border-radius: var(--cl-radius-control);
   color: var(--cl-color-text);
   font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
   cursor: pointer;
   overflow-wrap: anywhere; /* a long unbroken label wraps at 320 px instead of running past the edge */
 }
 
+/* The hover fills the whole row. A disabled row gets none: it is not a target. */
+.checkbox:hover:not(:has(:disabled)) {
+  background: var(--cl-color-accent-soft);
+}
+
 /* The box stays the browser's own control, tinted with the accent colour. */
+/* The browser's default margin would push the label text off the hint's left edge. */
 .checkbox__input {
   flex: none;
+  margin: 0;
   width: 1.25rem;
   height: 1.25rem;
   accent-color: var(--cl-color-accent);
@@ -27,7 +36,7 @@
 
 /* Hint and error sit under the row, indented to line up with the label text. */
 .checkbox__hint {
-  margin: 0 0 var(--cl-space-2) calc(1.25rem + var(--cl-space-3));
+  margin: 0 0 var(--cl-space-2) calc(var(--cl-space-2) + 1.25rem + var(--cl-space-3));
   overflow-wrap: anywhere;
   color: var(--cl-color-text-muted);
   font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
@@ -37,7 +46,7 @@
   display: flex;
   gap: var(--cl-space-2);
   align-items: flex-start;
-  margin: var(--cl-space-1) 0 0 calc(1.25rem + var(--cl-space-3));
+  margin: var(--cl-space-1) 0 0 calc(var(--cl-space-2) + 1.25rem + var(--cl-space-3));
   overflow-wrap: anywhere;
   color: var(--cl-color-danger);
   font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);

@@ -1,45 +1,197 @@
-/* Every value comes from src/tokens/tokens.css (--cl-*). The page colours come from .storybook/preview.css. */
+/* Every colour and shape comes from src/tokens/tokens.css (--cl-*). The page background comes from .storybook/preview.css.
+   The one exception is the forced-colors block at the end: it uses system colours (Highlight, CanvasText, Canvas, GrayText),
+   because forced colours replace the palette. Fixed numbers here are layout and chart geometry only. */
 .dash {
   display: grid;
-  /* minmax(0, 1fr): a wide child (the table, a Tabs row) cannot widen the page. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--cl-space-8);
-  max-width: 80rem;
+  max-width: 90rem;
   margin-inline: auto;
   padding: var(--cl-space-4);
 }
 
-/* Stacked, so the Account trigger sits at the start of the row, never at the far edge. */
-.dash__header {
+/* Sidebar as a card. Under 64rem it is the top row: brand and Account first, then the section links on their own line. */
+.dash__side {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--cl-space-4);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-4) var(--cl-space-6);
+  min-width: 0;
+  padding: var(--cl-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-panel);
 }
 
-.dash__header h1 {
+.dash__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-3);
   margin: 0;
-  font: 600 var(--cl-text-2xl) / 1.2 var(--cl-font-sans);
+  font: 600 var(--cl-text-md) / 1.3 var(--cl-font-sans);
+}
+
+.dash__side nav {
+  flex: 1 1 100%;
+}
+
+/* From 64rem the sidebar is a left column. Its items stack, so Account and the links stay at the start edge. */
+@media (width >= 64rem) {
+  .dash {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: start;
+    padding: var(--cl-space-6);
+  }
+
+  .dash__side {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .dash__side nav {
+    flex: none;
+    align-self: stretch;
+  }
+}
+
+.dash__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: var(--cl-space-4);
+  border-radius: var(--cl-radius-pill);
+  color: var(--cl-color-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.dash__nav a:hover {
+  background: var(--cl-color-accent-soft);
+}
+
+.dash__nav a:focus-visible,
+.dash__link:focus-visible,
+.dash__data summary:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+.dash__avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--cl-radius-pill);
+  font: 600 var(--cl-text-sm) / 1 var(--cl-font-sans);
+}
+
+.dash__avatar--accent {
+  background: var(--cl-color-accent);
+  color: var(--cl-color-on-accent);
+}
+
+.dash__avatar--1 {
+  background: var(--cl-color-accent-soft);
+  color: var(--cl-color-accent);
+}
+
+.dash__avatar--2 {
+  background: var(--cl-color-highlight);
+  color: var(--cl-color-on-highlight);
+}
+
+.dash__avatar--3 {
+  background: var(--cl-color-sun);
+  color: var(--cl-color-on-sun);
+}
+
+.dash__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cl-space-8);
+  min-width: 0;
+}
+
+.dash__intro {
+  display: grid;
+  gap: var(--cl-space-1);
+}
+
+/* Serif display face, bold. The clamp keeps the title on one or two lines at 320 px. */
+.dash__intro h1 {
+  margin: 0;
+  font: 700 clamp(2rem, 8vw, var(--cl-text-2xl)) / 1.1 var(--cl-font-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.dash__note,
+.dash__muted {
+  margin: 0;
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
 }
 
 .dash__section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--cl-space-4);
+  min-width: 0;
 }
 
-.dash__section h2 {
+.dash__main h2,
+.dash__main .dash__panel-title {
   margin: 0;
-  font: 600 var(--cl-text-xl) / 1.3 var(--cl-font-sans);
+  font: 600 var(--cl-text-xl) / 1.2 var(--cl-font-sans);
+  letter-spacing: -0.02em;
 }
 
 /* The heading takes focus after a delete or a pause, so it needs a visible ring. */
-.dash__section h2:focus-visible {
+.dash__main h2:focus-visible,
+.dash__main .dash__panel-title:focus-visible {
   justify-self: start;
   outline: var(--cl-focus-width) solid var(--cl-color-accent);
   outline-offset: var(--cl-focus-offset);
 }
 
-/* One column on a 320 px screen; more columns as the screen widens. */
+.dash__main h3 {
+  margin: 0;
+  font: 600 var(--cl-text-lg) / 1.3 var(--cl-font-sans);
+}
+
+/* Every grid here uses minmax(0, 1fr): an implicit auto track would grow to the content's min-content width (Tabs, the table). */
+.dash__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--cl-space-4);
+  min-width: 0;
+  padding: var(--cl-space-6);
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-panel);
+}
+
+/* Cards and the band go to a smaller padding on a 320 px screen. */
+@media (width < 30rem) {
+  .dash__card,
+  .dash__band {
+    padding: var(--cl-space-4);
+  }
+}
+
 .dash__metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -48,10 +200,7 @@
 }
 
 .dash__metric {
-  padding: var(--cl-space-4);
-  border-radius: var(--cl-radius-panel);
-  background: var(--cl-color-surface);
-  box-shadow: var(--cl-shadow-panel);
+  gap: var(--cl-space-2);
 }
 
 .dash__metric dt {
@@ -61,13 +210,475 @@
 }
 
 .dash__metric dd {
-  margin: var(--cl-space-1) 0 0;
-  font: 600 var(--cl-text-2xl) / 1.2 var(--cl-font-sans);
+  margin: 0;
 }
 
-.dash__filters {
+.dash__value {
+  font: 600 var(--cl-text-2xl) / 1.1 var(--cl-font-sans);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash__delta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding-inline: var(--cl-space-3);
+  border-radius: var(--cl-radius-pill);
+  font: 600 var(--cl-text-sm) / 1.5 var(--cl-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash__delta--neutral {
+  background: var(--cl-color-accent-soft);
+  color: var(--cl-color-accent);
+}
+
+.dash__delta--good {
+  background: var(--cl-color-highlight);
+  color: var(--cl-color-on-highlight);
+}
+
+.dash__spark {
+  display: block;
+  width: 100%;
+  height: 2rem;
+  overflow: visible;
+}
+
+.dash__spark polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.dash__spark polygon {
+  fill: currentColor;
+  fill-opacity: 0.14;
+}
+
+.dash__spark--2 { color: var(--cl-color-chart-2); }
+.dash__spark--3 { color: var(--cl-color-chart-3); }
+
+/* The end dot sits on the line's last point: the same height (--y), at the right edge. */
+.dash__spark-wrap {
+  position: relative;
+  display: block;
+}
+
+.dash__progress {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+}
+
+.dash__progress-track {
+  fill: var(--cl-color-divider);
+}
+
+.dash__progress-fill {
+  fill: var(--cl-color-chart-1);
+}
+
+.dash__charts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cl-space-6);
+  min-width: 0;
+}
+
+/* Three columns from 64rem: the two charts span two, the donut and Top projects take one, the band takes the row. */
+@media (width >= 64rem) {
+  .dash__charts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dash__wide {
+    grid-column: span 2;
+  }
+
+  .dash__band {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Bar chart and line chart share the same plot frame: the labels sit in a 2.25rem column on the left. */
+.dash__plot,
+.dash__line {
+  position: relative;
+  height: 10rem;
+  margin-inline-start: 2.25rem;
+}
+
+.dash__line {
+  height: auto;
+  aspect-ratio: 5 / 2;
+}
+
+.dash__line svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dash__gridline {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--y);
+  border-top: 1px solid var(--cl-color-divider);
+}
+
+.dash__tick {
+  position: absolute;
+  inset-inline-start: -2.25rem;
+  top: var(--y);
+  width: 1.75rem;
+  transform: translateY(-50%);
+  text-align: end;
+  color: var(--cl-color-text-muted);
+  font: 400 var(--cl-text-xs) / 1 var(--cl-font-mono);
+}
+
+.dash__days {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash__day {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 100%;
+}
+
+/* Height is the value's share of the tallest bar, so the bars scale with the plot. Width gives way in a narrow column. */
+.dash__bar {
+  box-sizing: border-box;
+  width: min(0.625rem, 35%);
+  height: calc(var(--v) / var(--max) * 100%);
+  border-radius: var(--cl-radius-pill) var(--cl-radius-pill) 0 0;
+}
+
+.dash__bar--1 { background: var(--cl-color-chart-1); }
+.dash__bar--2 { background: var(--cl-color-chart-2); }
+
+.dash__days-labels {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: var(--cl-space-2) 0 0 2.25rem;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  color: var(--cl-color-text-muted);
+  font: 400 var(--cl-text-xs) / 1.2 var(--cl-font-mono);
+}
+
+.dash__curve {
+  fill: none;
+  stroke: var(--cl-color-chart-3);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.dash__area {
+  fill: var(--cl-color-chart-3);
+  fill-opacity: 0.12;
+}
+
+/* Marker and bubble are HTML, so their size does not change with the SVG's stretched viewBox. */
+.dash__marker {
+  position: absolute;
+  inset-inline-start: 100%;
+  top: var(--y);
+  box-sizing: border-box;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 3px solid var(--cl-color-chart-3);
+  border-radius: 50%;
+  background: var(--cl-color-surface);
+  transform: translate(-50%, -50%);
+}
+
+/* Lifted and moved in from the edge, so it clears the last stretch of the curve (which rises to the left). */
+.dash__bubble {
+  position: absolute;
+  inset-inline-end: var(--cl-space-2);
+  top: var(--y);
+  transform: translateY(calc(-100% - 1.75rem));
+  padding-inline: var(--cl-space-2);
+  border-radius: var(--cl-radius-pill);
+  background: var(--cl-color-text);
+  color: var(--cl-color-surface);
+  font: 600 var(--cl-text-xs) / 1.5 var(--cl-font-sans);
+  white-space: nowrap;
+}
+
+.dash__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-2) var(--cl-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 400 var(--cl-text-sm) / 1.4 var(--cl-font-sans);
+}
+
+.dash__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+}
+
+/* Each series has a shape as well as a colour: circle, square, diamond. Trend dots reuse the same shapes. */
+.dash__swatch {
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.dash__swatch--1 {
+  border-radius: 50%;
+  background: var(--cl-color-chart-1);
+}
+
+.dash__swatch--2 { background: var(--cl-color-chart-2); }
+
+.dash__swatch--3 {
+  background: var(--cl-color-chart-3);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+/* After .dash__swatch, so this size wins over the swatch size. */
+.dash__spark-dot {
+  position: absolute;
+  inset-inline-start: 100%;
+  top: var(--y);
+  width: 0.5rem;
+  height: 0.5rem;
+  transform: translate(-50%, -50%);
+}
+
+/* The donut sits in a square; the value in its middle is HTML so it scales with the card, not the SVG. */
+.dash__donut {
+  position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: 11rem;
+  aspect-ratio: 1;
+}
+
+.dash__donut svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dash__ring-track {
+  fill: none;
+  stroke: var(--cl-color-divider);
+  stroke-width: 6;
+}
+
+.dash__seg-active {
+  fill: none;
+  stroke: var(--cl-color-chart-1);
+  stroke-width: 6;
+}
+
+.dash__seg-paused {
+  fill: none;
+  stroke: var(--cl-color-chart-3);
+  stroke-width: 6;
+}
+
+.dash__donut-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  font: 600 var(--cl-text-xl) / 1.1 var(--cl-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash__top {
+  display: grid;
+  gap: var(--cl-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash__top li {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-3);
+  min-width: 0;
+}
+
+.dash__top-text {
+  display: grid;
+  min-width: 0;
+}
+
+.dash__top-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Collapsed chart data. The summary is the control, so it stays in the accent colour on the card. */
+.dash__data summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--cl-space-4);
+  min-height: 2.75rem;
+  color: var(--cl-color-accent);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.dash__data summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A chevron drawn with borders, as in the Accordion. It turns when the table is open. */
+.dash__data summary::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform var(--cl-motion-enter) var(--cl-ease-out);
+}
+
+.dash__data[open] > summary::after {
+  transform: rotate(225deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash__data summary::after {
+    transition: none;
+  }
+}
+
+.dash__data table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--cl-text-sm);
+}
+
+.dash__data caption {
+  padding-block: var(--cl-space-2);
+  font-weight: 600;
+  text-align: start;
+}
+
+.dash__data th,
+.dash__data td {
+  padding: var(--cl-space-2) var(--cl-space-1);
+  border-bottom: 1px solid var(--cl-color-divider);
+  text-align: start;
+}
+
+.dash__data td {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The mint band: a highlight card with its own text colour. */
+.dash__band {
+  display: grid;
+  justify-items: start;
+  gap: var(--cl-space-3);
+  padding: var(--cl-space-6);
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-color-highlight);
+  color: var(--cl-color-on-highlight);
+}
+
+.dash__band h3,
+.dash__band p {
+  margin: 0;
+}
+
+.dash__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: var(--cl-space-6);
+  border-radius: var(--cl-radius-pill);
+  background: var(--cl-color-surface);
+  color: var(--cl-color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dash__link:hover {
+  background: var(--cl-color-accent-soft);
+}
+
+/* Status tags carry the word (Active or Paused) and a dot: filled for Active, a ring for Paused. */
+.dash__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+  min-height: 1.5rem;
+  padding-inline: var(--cl-space-3);
+  border-radius: var(--cl-radius-pill);
+  font: 600 var(--cl-text-sm) / 1.5 var(--cl-font-sans);
+}
+
+.dash__tag--active {
+  background: var(--cl-color-highlight);
+  color: var(--cl-color-on-highlight);
+}
+
+.dash__tag--paused {
+  background: var(--cl-color-sun);
+  color: var(--cl-color-on-sun);
+}
+
+/* Filled by a thick border as well as the background: forced colours drop backgrounds, and the border keeps the dot. */
+.dash__dot {
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 0.25rem solid currentColor;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.dash__tag--paused .dash__dot {
+  border-width: 2px;
+  background: transparent;
+}
+
+.dash__filters,
+.dash__section form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cl-space-4);
+}
+
+.dash__section form {
+  justify-items: start;
 }
 
 /* Reserves one line. A longer message that wraps at 320 px pushes the table down by the extra line. */
@@ -75,12 +686,6 @@
   min-height: 1.5rem;
   margin: 0;
   font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
-}
-
-.dash__section form {
-  display: grid;
-  justify-items: start;
-  gap: var(--cl-space-4);
 }
 
 .dash__table {
@@ -107,10 +712,35 @@
   white-space: nowrap;
 }
 
-/* Only the project name may break inside a word, so the narrow table keeps its three columns. */
+/* The name breaks at spaces. It may break inside a word only when the word is longer than the column can hold. */
 .dash__table .dash__name {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-weight: 500;
+}
+
+/* On a 320 px card the three columns need less padding and a smaller face to fit the card's width.
+   The card already pads the Workspace panel, so the Tabs panel gives up its own inline padding here. */
+@media (width < 30rem) {
+  .dash__card .tabs__panel {
+    padding-inline: 0;
+  }
+
+  .dash__table {
+    font-size: var(--cl-text-sm);
+  }
+
+  .dash__table th,
+  .dash__table td {
+    padding: var(--cl-space-2) var(--cl-space-1);
+  }
+
+  .dash__table .btn {
+    padding-inline: var(--cl-space-3);
+  }
+
+  .dash__tag {
+    padding-inline: var(--cl-space-2);
+  }
 }
 
 /* Visually hidden, still read by screen readers. */
@@ -124,4 +754,76 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* Forced colours drop backgrounds and most SVG colour, so the chart fills and strokes come back as system colours
+   (Highlight, CanvasText, Canvas, GrayText). Each series also differs by shape: a hollow bar, a dashed line, a square or diamond.
+   Chart colours are not text, so the tables and legends still carry every value. */
+@media (forced-colors: active) {
+  .dash__bar,
+  .dash__swatch,
+  .dash__gridline,
+  .dash__progress,
+  .dash__spark,
+  .dash__donut svg,
+  .dash__line svg,
+  .dash__marker {
+    forced-color-adjust: none;
+  }
+
+  .dash__bar--1,
+  .dash__swatch--1,
+  .dash__progress-fill {
+    background: Highlight;
+    fill: Highlight;
+  }
+
+  /* Series 2 is a hollow bar and a hollow square, so it reads differently from series 1 without colour. */
+  .dash__bar--2,
+  .dash__swatch--2 {
+    background: Canvas;
+    border: 2px solid CanvasText;
+  }
+
+  .dash__swatch--3 {
+    background: CanvasText;
+  }
+
+  .dash__seg-active {
+    stroke: Highlight;
+  }
+
+  .dash__seg-paused,
+  .dash__spark polyline {
+    stroke: CanvasText;
+  }
+
+  /* Series 3 is a dashed line. */
+  .dash__curve {
+    stroke: CanvasText;
+    stroke-dasharray: 8 4;
+  }
+
+  .dash__ring-track {
+    stroke: GrayText;
+  }
+
+  .dash__progress-track {
+    fill: GrayText;
+  }
+
+  .dash__gridline {
+    border-top-color: GrayText;
+  }
+
+  .dash__area,
+  .dash__spark polygon {
+    fill: CanvasText;
+    fill-opacity: 0.14;
+  }
+
+  .dash__marker {
+    border-color: CanvasText;
+    background: Canvas;
+  }
 }

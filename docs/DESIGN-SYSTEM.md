@@ -1,13 +1,14 @@
 # Design system
 
-The single source of truth is [`src/tokens/tokens.css`](../src/tokens/tokens.css). This page explains it; if they disagree, the file wins. Colour changes start in `tokens.test.ts`, not in the CSS.
+The single source of truth is [`src/tokens/tokens.css`](../src/tokens/tokens.css). This page explains it; if they disagree, the file wins. A new colour pairing starts in [`src/tokens/pairs.ts`](../src/tokens/pairs.ts), not in the CSS.
 
 ## Principles
 
-- **Calm and high contrast.** One cobalt accent on cool neutrals. No gradients, glows or decorative backgrounds.
+- **Calm and high contrast.** One indigo accent on a warm peach page. Chart, highlight and sun colours are fills or decoration. They are never text; text on them uses an `on-*` token.
 - **Accessibility is measured.** Contrast ratios are computed and tested for both themes.
 - **Shape and text carry meaning, not colour alone.** Errors have an icon and words. The selected tab has an underline.
 - **Native behaviour is kept.** We style native elements instead of replacing them.
+- **Flat colour, layered shadows.** There are no colour gradients or glows. The one gradient is the Tabs edge fade, and it is a mask, not a colour. Shadows show height only.
 
 ## Using the tokens
 
@@ -26,30 +27,40 @@ Light is the default. Dark overrides only the colours, the two shadows and `colo
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `color-bg` | `#F1F3F5` | `#0F1318` | Page background |
-| `color-surface` | `#FFFFFF` | `#171C23` | Cards, inputs, dialogs |
-| `color-text` | `#14181F` | `#E8EAED` | Body text |
-| `color-text-muted` | `#4B5563` | `#A4ABB5` | Hints, secondary text |
-| `color-divider` | `#D5D9DF` | `#2A313B` | Decorative lines only (exempt from contrast) |
-| `color-border-control` | `#7B8492` | `#8A929E` | Borders of inputs and controls |
-| `color-accent` | `#1649C9` | `#7FA6FF` | Primary action, focus ring, links |
-| `color-accent-hover` | `#113A9E` | `#A5C0FF` | Hover on accent |
-| `color-accent-soft` | `#E6EDFB` | `#1B2A4A` | Hover background for secondary controls and tabs |
-| `color-on-accent` | `#FFFFFF` | `#0B1226` | Text on accent |
-| `color-danger` | `#B42318` | `#FF8F85` | Destructive action, error text |
-| `color-danger-hover` | `#8E1B12` | `#FFB1A9` | Hover on danger |
-| `color-danger-soft` | `#FDECEA` | `#3A1B1A` | Error background |
-| `color-on-danger` | `#FFFFFF` | `#2A0A08` | Text on danger |
-| `color-success` | `#1B6B3A` | `#6FD08C` | Success text |
+| `color-bg` | `#FBE2D6` | `#12132A` | Page background |
+| `color-surface` | `#FFFFFF` | `#22244C` | Cards, inputs, dialogs |
+| `color-text` | `#1F1B33` | `#ECEBFF` | Body text |
+| `color-text-muted` | `#5C5670` | `#B4B6D6` | Hints, secondary text |
+| `color-divider` | `#EBD5CB` | `#343868` | Decorative lines only (exempt from contrast) |
+| `color-border-control` | `#7D7188` | `#7A7DB0` | Borders of inputs and controls |
+| `color-accent` | `#4338CA` | `#A8A5FF` | Primary action, focus ring, links |
+| `color-accent-hover` | `#3328A8` | `#C9C7FF` | Hover on accent |
+| `color-accent-soft` | `#ECEAFB` | `#2C2E64` | Hover background for secondary controls and tabs |
+| `color-on-accent` | `#FFFFFF` | `#12113A` | Text on accent |
+| `color-danger` | `#B3261E` | `#FF9C90` | Destructive action, error text |
+| `color-danger-hover` | `#8C1D17` | `#FFC2BA` | Hover on danger |
+| `color-danger-soft` | `#FCE2DE` | `#4A2230` | Error background |
+| `color-on-danger` | `#FFFFFF` | `#2C0B0A` | Text on danger |
+| `color-success` | `#14683F` | `#74DB97` | Success text |
+| `color-highlight` | `#A9E4D3` | `#17524A` | Fill for highlights (mint). Never text |
+| `color-on-highlight` | `#0B3B36` | `#D7F7EE` | Text on highlight |
+| `color-sun` | `#FFD9A0` | `#5C3D0B` | Fill for a second status tint (warm). Never text |
+| `color-on-sun` | `#3A2000` | `#FFE3BC` | Text on sun |
+| `color-chart-1` | `#3B82F6` | `#6FA0FF` | Chart series 1 (blue). Never text |
+| `color-chart-2` | `#12924A` | `#4FD08A` | Chart series 2 (green). Never text |
+| `color-chart-3` | `#D4660A` | `#FFA45C` | Chart series 3 (orange). Never text |
+| `color-chart-4` | `#8250E6` | `#B08CFF` | Chart series 4 (violet). Never text |
 
-### Contrast floor
+Data colours (`highlight`, `sun`, `chart-*`) are fills, lines or decoration. Text on `highlight` or `sun` uses its `on-*` token. Do not put accent or body text on a data colour.
+
+## Contrast floor
 
 | Kind | Minimum | WCAG |
 | --- | --- | --- |
 | Text | 4.5:1 | 1.4.3 |
-| Control borders, focus ring | 3:1 | 1.4.11 |
+| Control borders, focus ring, chart colours | 3:1 | 1.4.11 |
 
-The list of pairings that must meet the floor (for example `color-on-accent` on `color-accent`) is in `tokens.test.ts`. A new pairing is added there first, then checked in both themes.
+The pairings that must meet the floor are a list in [`src/tokens/pairs.ts`](../src/tokens/pairs.ts). `tokens.test.ts` checks each pair in both themes, and the Colors page on `Foundations/Tokens` shows the same pairs with their ratios. The newest pairs are `on-highlight` on `highlight` and `on-sun` on `sun` (text, 4.5:1), `accent` on `highlight` (non-text, 3:1: the focus ring where it falls on the mint band), and `chart-1` to `chart-4` on `surface` (non-text, 3:1). `divider` is decorative and not in the list.
 
 ## Typography
 
@@ -57,15 +68,28 @@ The list of pairings that must meet the floor (for example `color-on-accent` on 
 | --- | --- |
 | `font-sans` | `'Instrument Sans', system-ui, sans-serif` |
 | `font-mono` | `'DM Mono', ui-monospace, monospace` |
-| `text-xs` `sm` `md` `lg` `xl` `2xl` `3xl` | 0.75, 0.875, 1, 1.1875, 1.4375, 2.0625, 3.5 rem |
+| `font-display` | `ui-serif, Georgia, 'Times New Roman', serif` |
+| `text-xs` `sm` `md` `lg` `xl` `2xl` `3xl` | 0.75, 0.875, 1, 1.25, 1.75, 2.5, 4 rem |
 
-The library does not bundle fonts. Storybook loads them from `@fontsource` (self-hosted, no third-party request). Without the fonts, the stack falls back to the system font.
+The library does not bundle fonts. Storybook loads them from `@fontsource` (self-hosted, no third-party request): Instrument Sans 400, 500 and 600, and DM Mono 400 and 500. Without the fonts, the stack falls back to the system font.
+
+**`font-display` is for `h1` only.** It is a system serif stack, so it looks different on each OS. The Dashboard `h1` uses weight 700, which is the fourth weight in the system; interface text uses 400, 500 and 600. The Foundations pages' `h1` uses sans 600. Numbers stay in sans, because old-style serif figures rise and fall and read poorly in metrics. The token is optional: set `--cl-font-display` to `var(--cl-font-sans)` to drop the serif. Then drop the `h1` weight to 600.
+
+Status: the token is declared and shown on the Typography page. The Foundations pages' own headings still use sans 600. Whether to keep the system serif, or use an installed font, is an open question in [PRD.md](PRD.md).
 
 ## Spacing, shape, elevation
 
 - Space (4px base): `space-1` 0.25, `-2` 0.5, `-3` 0.75, `-4` 1, `-6` 1.5, `-8` 2, `-12` 3, `-16` 4 rem.
-- Radius: `radius-control` 0.375rem, `radius-panel` 0.625rem.
-- Shadow: `shadow-panel` (subtle in light, an inner highlight in dark), `shadow-overlay` for dialogs.
+- Radius, declared once in `:root` (the dark block inherits them):
+  - `radius-control` 0.75rem (12px): small controls and their hover fills.
+  - `radius-panel` 1rem (16px): popups and panels.
+  - `radius-card` 1.5rem (24px): large surfaces such as cards and dialogs.
+  - `radius-pill` 999px: buttons, pills and avatars.
+  - Nested corners: the inner radius is the outer radius minus the padding between them.
+- Shadow, layered in both themes:
+  - `shadow-panel`: in light, three soft drop shadows. In dark, a 1px inner top highlight and one drop shadow.
+  - `shadow-overlay`: for overlays such as dialogs and menus. Same layering, with larger spread.
+  - Shadows mark height only. Do not use them to carry meaning.
 
 ## Focus
 
@@ -89,7 +113,7 @@ Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), 
 
 ## Component patterns
 
-- **States.** Stories show the states that matter for each component (for example default, error, disabled, loading, checked). Some states have a `...Dark` twin story, so axe checks their colours in dark too. Hover has no story of its own: its colours are token pairings in `tokens.test.ts`. The focus ring is checked by `check:browser`.
+- **States.** Stories show the states that matter for each component (for example default, error, disabled, loading, checked). Some states have a `...Dark` twin story, so axe checks their colours in dark too. Hover has no story of its own: its colours are token pairings in `src/tokens/pairs.ts`. The focus ring is checked by `check:browser`.
 - **Loading is not disabled.** The button keeps focus, ignores activation, hides the label (still the accessible name) and shows a spinner, so its width never changes.
 - **Error slot.** TextField reserves one line for its error (`min-height: 1.5rem`), so a one-line error moves nothing. A two-line error moves the content below by 36.9 px at 320 px. Checkbox and RadioGroup reserve no room, so showing an error moves what follows.
 - **No wrapper.** Checkbox renders a fragment, so the label keeps its place when a hint or error appears. A changed root remounts the input and drops focus to `body`.
@@ -104,13 +128,14 @@ Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), 
 ## Rules for component CSS
 
 1. Use `var(--cl-*)`. No hex colours or raw sizes that a token already covers.
-2. Literals that tokens cannot cover: the Dialog `::backdrop` colour (custom properties are unreliable there), the `#000` in Tabs' `mask-image` (a mask, not a colour), and the system colours `Canvas` and `Highlight` in Tabs' `forced-colors` block and `GrayText` in MenuButton's (forced colours replace the palette, and `aria-disabled` is not mapped to `GrayText` the way `:disabled` is).
+2. Literals that tokens cannot cover: the Dialog `::backdrop` colour (custom properties are unreliable there), the `#000` in Tabs' `mask-image` (a mask, not a colour), and the system colours `Canvas` and `Highlight` in Tabs' `forced-colors` block and `GrayText` in MenuButton's (forced colours replace the palette, and `aria-disabled` is not mapped to `GrayText` the way `:disabled` is). The Dashboard template's `forced-colors` block does the same for its chart fills, strokes, gridlines, tracks and legend swatches, using `Highlight`, `CanvasText`, `Canvas` and `GrayText`. Its status dots take `currentColor` and do not need a system colour.
 3. Class names: short prefix, then `__element` and `--modifier` (`btn--primary`, `tf__error`).
 4. Never remove the focus outline without drawing a replacement that meets 3:1.
 
 ## Adding or changing a token
 
-1. If it is a colour used as text or a control edge, add its pairing to `tokens.test.ts` and see it fail or pass.
-2. Edit `tokens.css` in both themes.
-3. Update the table above.
-4. Run `npm test`.
+1. If it is a colour used as text or a control edge, add its pairing to [`src/tokens/pairs.ts`](../src/tokens/pairs.ts) with the floor for its use. `tokens.test.ts` and the Colors page both read that list.
+2. Edit `tokens.css` in both themes. Keep braces and `--name: value;` lines out of comments inside a theme block: `parseBlock` stops at the first `}` after the selector and matches any `--name: value;`, comments included.
+3. If a light colour changes, update its copy in `.storybook/manager.ts`. The manager does not load `tokens.css`. The same file copies `appBorderRadius` (12, the value of `--cl-radius-control`), so change it when the control radius changes.
+4. Update the table above.
+5. Run `npm test`.

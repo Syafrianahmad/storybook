@@ -16,9 +16,9 @@ The story tests use synthetic events, so `npm run check:browser` repeats the key
 - **TextField:** hint and error are both in `aria-describedby`; `aria-invalid` is true.
 - **Button:** loading keeps the same width as idle (`check:browser` compares the two widths; no pixel value is recorded here).
 - **Focus ring:** the first control of each of the eight components shows a solid outline of at least 2 px.
-- **Reflow:** no horizontal scroll at 640 px (200% zoom) and 320 px (400% zoom) for every component and template story (listed from `storybook-static/index.json`).
+- **Reflow:** no horizontal scroll at 640 px (200% zoom) and 320 px (400% zoom) for every component, template and Foundations story (listed from `storybook-static/index.json`).
 - **Reduced motion:** the spinner stops; the dialog only fades; the Button press and the Accordion chevron do not transition.
-- **Forced colours:** the focus ring is still drawn (solid, at least 2 px) on the first control of each of the eight components, and the selected Tabs underline differs from the others. An empty MenuButton trigger uses GrayText, so it looks disabled. Tabs uses the system colours `Highlight` and `Canvas` there, so their contrast is not measured.
+- **Forced colours:** the focus ring is still drawn (solid, at least 2 px) on the first control of each of the eight components, and the selected Tabs underline differs from the others. An empty MenuButton trigger uses GrayText, so it looks disabled. Tabs uses the system colours `Highlight` and `Canvas` there, so their contrast is not measured. The Dashboard charts use system colours too (`Highlight`, `CanvasText`, `Canvas`, `GrayText`), so their contrast is not measured either. The Dialog, an Accordion item, the MenuButton menu and the Dashboard cards and band each keep a visible 1px border there (checked by `check:browser`).
 
 Two rough edges seen in screenshots at 320 px were fixed the same day: Dialog actions now take the full width on narrow screens, and the Tabs list fades the edge where more tabs wait (tested by the `OverflowHint` story).
 
@@ -46,6 +46,8 @@ Setup on Arch-based systems: `sudo pacman -S orca`, then run `orca` (toggle with
 The "You should hear" column is what the code and the accessibility tree (role, name, state) lead us to expect. It is not screen reader speech, and the words a reader says vary by screen reader and version. Treat every entry as expected until Orca has said it. Words such as "collapsed", "1 of 3" and the hint-then-error order come from the code and are not yet heard. In Accordion, the `<details>` expanded state appears in the Chromium accessibility tree but not in the Playwright snapshot, so Orca and Firefox decide whether it is spoken. With `required` the name ends in "(required)" (`components-checkbox--required`, `components-radiogroup--required`).
 
 Dashboard, not yet proven: the status message changes in the same task that closes the dialog. In the Chromium accessibility tree, the status node is absent while the modal dialog is open. So whether a screen reader announces "Delta deleted." after the dialog closes is unproven. Check it with a real screen reader, not with the tree.
+
+Dashboard charts: each chart is an image with a label, such as "Donut chart. N of M projects active, K paused." Its numbers sit in a "Show data as a table" disclosure under it, closed by default. Each legend marks its series with a shape (circle, square or diamond) as well as a colour. Expected from the code, not yet heard.
 
 Also check each component at 200% browser zoom (Ctrl and +) and with the system set to reduced motion.
 

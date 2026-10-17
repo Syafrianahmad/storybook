@@ -16,7 +16,7 @@
   min-width: 10rem;
   max-width: calc(100vw - 2rem);
   padding: var(--cl-space-1);
-  border: 1px solid var(--cl-color-border-control);
+  border: 1px solid transparent; /* visible only in forced colours; the shadow draws the edge */
   border-radius: var(--cl-radius-panel);
   background: var(--cl-color-surface);
   box-shadow: var(--cl-shadow-overlay);

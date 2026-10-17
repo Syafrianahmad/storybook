@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { Accordion } from '../../components/Accordion/Accordion'
 import { Button } from '../../components/Button/Button'
 import { Checkbox } from '../../components/Checkbox/Checkbox'
@@ -12,14 +12,14 @@ import './Dashboard.css'
 
 // Fake data for the demo. Not exported: this template is a Storybook sample, not an API.
 type Status = 'Active' | 'Paused'
-type Project = { id: string; name: string; status: Status }
+type Project = { id: string; name: string; status: Status; deploys: number }
 
 const seedProjects: Project[] = [
-  { id: 'atlas', name: 'Atlas', status: 'Active' },
-  { id: 'beacon', name: 'Beacon', status: 'Active' },
-  { id: 'cobalt', name: 'Cobalt', status: 'Paused' },
-  { id: 'delta', name: 'Delta', status: 'Active' },
-  { id: 'onboarding', name: 'Customer onboarding revamp', status: 'Paused' },
+  { id: 'atlas', name: 'Atlas', status: 'Active', deploys: 42 },
+  { id: 'beacon', name: 'Beacon', status: 'Active', deploys: 31 },
+  { id: 'cobalt', name: 'Cobalt', status: 'Paused', deploys: 12 },
+  { id: 'delta', name: 'Delta', status: 'Active', deploys: 27 },
+  { id: 'onboarding', name: 'Customer onboarding revamp', status: 'Paused', deploys: 8 },
 ]
 
 const statusFilters = [
@@ -51,6 +51,255 @@ const helpItems = [
   },
 ]
 
+// Chart numbers are sample data. Only the project counts (donut, cards, Top projects) follow the state.
+const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const issuesOpened = [14, 18, 12, 22, 16, 6, 8]
+const issuesResolved = [10, 15, 14, 18, 19, 9, 7]
+const responseMs = [310, 285, 340, 270, 255, 262, 238]
+const openIssuesTrend = [22, 20, 23, 21, 19, 22, 18]
+const uptimeTrend = [99.7, 99.8, 99.9, 99.8, 99.9, 99.9, 99.9]
+
+// Custom properties carry geometry only (a count or a percentage). Colours stay in the CSS.
+type CssVars = CSSProperties & { [name: `--${string}`]: string | number }
+const vars = (values: Record<`--${string}`, string | number>): CssVars => values
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+const initials = (name: string) => name.slice(0, 2).toUpperCase()
+
+// Maps a response time to the 40-unit height of the line chart: 360 ms at the top, 200 ms at the bottom.
+const yOf = (ms: number) => 4 + ((360 - ms) / 160) * 32
+const percentOf = (y: number) => `${(y / 40) * 100}%`
+
+// A tiny trend shape for a metric card. aria-hidden: the card's delta text carries the meaning.
+// The end dot takes the series shape (square for 2, diamond for 3), so the two trends differ without colour.
+function Sparkline({ values, tone }: { values: number[]; tone: 2 | 3 }) {
+  const low = Math.min(...values)
+  const span = Math.max(...values) - low || 1
+  const ys = values.map((value) => 4 + (1 - (value - low) / span) * 24)
+  const line = ys.map((y, i) => `${(i / (values.length - 1)) * 100},${y}`).join(' ')
+  return (
+    <span className="dash__spark-wrap" aria-hidden="true">
+      <svg className={`dash__spark dash__spark--${tone}`} viewBox="0 0 100 32" preserveAspectRatio="none" focusable="false">
+        <polygon points={`0,32 ${line} 100,32`} />
+        <polyline points={line} />
+      </svg>
+      <span className={`dash__swatch dash__swatch--${tone} dash__spark-dot`} style={vars({ '--y': `${(ys[ys.length - 1] / 32) * 100}%` })} />
+    </span>
+  )
+}
+
+// Vertical bars per day. Labels are HTML so they keep 0.75rem at 320 px; the table repeats the numbers.
+function IssuesChart() {
+  const max = Math.max(...issuesOpened, ...issuesResolved)
+  const opened = sum(issuesOpened)
+  const resolved = sum(issuesResolved)
+  // The busiest day is the opened peak, so its index is searched in the opened series. max can come from resolved.
+  const peakOpened = Math.max(...issuesOpened)
+  const busiest = issuesOpened.indexOf(peakOpened)
+  const rows = [
+    { value: max, top: '0%' },
+    { value: max / 2, top: '50%' },
+    { value: 0, top: '100%' },
+  ]
+  return (
+    <>
+      <div
+        className="dash__bars"
+        role="img"
+        aria-label={`Bar chart. ${opened} issues opened and ${resolved} resolved over 7 days. Busiest day: ${dayNames[busiest]}, ${peakOpened} opened.`}
+      >
+        <div className="dash__plot">
+          {rows.map((row) => (
+            <span key={row.top} className="dash__gridline" style={vars({ '--y': row.top })} />
+          ))}
+          <ul className="dash__days">
+            {dayNames.map((day, i) => (
+              <li key={day} className="dash__day">
+                <span className="dash__bar dash__bar--1" style={vars({ '--v': issuesOpened[i], '--max': max })} />
+                <span className="dash__bar dash__bar--2" style={vars({ '--v': issuesResolved[i], '--max': max })} />
+              </li>
+            ))}
+          </ul>
+          {rows.map((row) => (
+            <span key={`${row.top}-tick`} className="dash__tick" style={vars({ '--y': row.top })}>
+              {row.value}
+            </span>
+          ))}
+        </div>
+        <ul className="dash__days-labels">
+          {dayNames.map((day) => (
+            <li key={day}>{day.slice(0, 3)}</li>
+          ))}
+        </ul>
+      </div>
+      <ul className="dash__legend" role="list">
+        <li><span className="dash__swatch dash__swatch--1" aria-hidden="true" />Opened {opened}</li>
+        <li><span className="dash__swatch dash__swatch--2" aria-hidden="true" />Resolved {resolved}</li>
+      </ul>
+      <details className="dash__data">
+        <summary>Show data as a table</summary>
+        <table>
+          <caption>Issues per day</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">Opened</th>
+              <th scope="col">Resolved</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dayNames.map((day, i) => (
+              <tr key={day}>
+                <th scope="row">{day}</th>
+                <td>{issuesOpened[i]}</td>
+                <td>{issuesResolved[i]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  )
+}
+
+// A smooth line (cubic segments that stop at each point) with HTML markers and a value bubble at the last point.
+function ResponseChart() {
+  const points = responseMs.map((ms, i): [number, number] => [(i / (responseMs.length - 1)) * 100, yOf(ms)])
+  const [start, ...rest] = points
+  let curve = `M${start[0]} ${start[1]}`
+  let previous = start
+  for (const point of rest) {
+    const midX = (previous[0] + point[0]) / 2
+    curve += ` C${midX} ${previous[1]} ${midX} ${point[1]} ${point[0]} ${point[1]}`
+    previous = point
+  }
+  const last = responseMs[responseMs.length - 1]
+  const slowest = Math.max(...responseMs)
+  const lastY = percentOf(yOf(last))
+  return (
+    <>
+      <div
+        className="dash__line"
+        role="img"
+        aria-label={`Line chart. Median response time fell from ${responseMs[0]} ms on ${dayNames[0]} to ${last} ms on ${dayNames[6]}. Slowest: ${slowest} ms on ${dayNames[responseMs.indexOf(slowest)]}.`}
+      >
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path className="dash__area" d={`${curve} L100 40 L0 40 Z`} />
+          <path className="dash__curve" d={curve} />
+        </svg>
+        {[360, 280, 200].map((ms) => (
+          <span key={ms} className="dash__tick" style={vars({ '--y': percentOf(yOf(ms)) })}>
+            {ms}
+          </span>
+        ))}
+        <span className="dash__marker" style={vars({ '--y': lastY })} />
+        <span className="dash__bubble" style={vars({ '--y': lastY })}>
+          {last} ms
+        </span>
+      </div>
+      {/* The table below repeats every day, so these labels are hidden from screen readers. */}
+      <ul className="dash__days-labels" aria-hidden="true">
+        {dayNames.map((day) => (
+          <li key={day}>{day.slice(0, 3)}</li>
+        ))}
+      </ul>
+      <details className="dash__data">
+        <summary>Show data as a table</summary>
+        <table>
+          <caption>Median response time (ms)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">ms</th>
+            </tr>
+          </thead>
+          <tbody>
+            {dayNames.map((day, i) => (
+              <tr key={day}>
+                <th scope="row">{day}</th>
+                <td>{responseMs[i]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  )
+}
+
+// The ring is 100 units around, so pathLength 100 reads as percent. Each segment is shortened by GAP at its end.
+const RING = { cx: 21, cy: 21, r: 15.9155 }
+const GAP = 1.5
+
+function StatusDonut({ active, paused }: { active: number; paused: number }) {
+  const total = active + paused
+  const activeShare = total === 0 ? 0 : (active / total) * 100
+  const pausedShare = total === 0 ? 0 : (paused / total) * 100
+  // A dash and its gap add up to 100, so the pattern repeats once per ring. The 25 offset starts the first segment at 12 o'clock.
+  const activeDash = Math.max(activeShare - GAP, 0)
+  const pausedDash = Math.max(pausedShare - GAP, 0)
+  const label =
+    total === 0 ? 'Donut chart. No projects.' : `Donut chart. ${active} of ${total} projects active, ${paused} paused.`
+  return (
+    <>
+      <div className="dash__donut" role="img" aria-label={label}>
+        <svg viewBox="0 0 42 42" aria-hidden="true" focusable="false">
+          <circle className="dash__ring-track" {...RING} />
+          {activeDash > 0 && (
+            <circle
+              className="dash__seg-active"
+              {...RING}
+              pathLength={100}
+              strokeDasharray={`${activeDash} ${100 - activeDash}`}
+              strokeDashoffset={25}
+            />
+          )}
+          {pausedDash > 0 && (
+            <circle
+              className="dash__seg-paused"
+              {...RING}
+              pathLength={100}
+              strokeDasharray={`${pausedDash} ${100 - pausedDash}`}
+              strokeDashoffset={25 - activeShare}
+            />
+          )}
+        </svg>
+        <span className="dash__donut-value">
+          {active}/{total}
+          <span className="dash__muted">active</span>
+        </span>
+      </div>
+      {total === 0 && <p className="dash__muted">No projects.</p>}
+      <ul className="dash__legend" role="list">
+        <li><span className="dash__swatch dash__swatch--1" aria-hidden="true" />Active {active}</li>
+        <li><span className="dash__swatch dash__swatch--3" aria-hidden="true" />Paused {paused}</li>
+      </ul>
+      <details className="dash__data">
+        <summary>Show data as a table</summary>
+        <table>
+          <caption>Project status</caption>
+          <thead>
+            <tr>
+              <th scope="col">Status</th>
+              <th scope="col">Projects</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Active</th>
+              <td>{active}</td>
+            </tr>
+            <tr>
+              <th scope="row">Paused</th>
+              <td>{paused}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+    </>
+  )
+}
+
 export function Dashboard() {
   const id = useId()
   const [projects, setProjects] = useState(seedProjects)
@@ -80,11 +329,12 @@ export function Dashboard() {
       project.name.toLowerCase().includes(needle) &&
       (statusFilter === 'All' || project.status === statusFilter),
   )
-  const metrics = [
-    { label: 'Active projects', value: String(projects.filter((project) => project.status === 'Active').length) },
-    { label: 'Open issues', value: '18' },
-    { label: 'Uptime (30 days)', value: '99.9%' },
-  ]
+  const active = projects.filter((project) => project.status === 'Active').length
+  const paused = projects.length - active
+  const topProjects = projects
+    .filter((project) => project.status === 'Active')
+    .sort((a, b) => b.deploys - a.deploys)
+    .slice(0, 3)
 
   const setStatus = (projectId: string, status: Status) =>
     setProjects((current) =>
@@ -115,9 +365,9 @@ export function Dashboard() {
   // Each panel has its own status: a hidden panel's status is not in the accessibility tree.
   const projectsPanel = (
     <section className="dash__section">
-      <h2 ref={headingRef} tabIndex={-1} aria-describedby={messageId}>
+      <h3 ref={headingRef} className="dash__panel-title" tabIndex={-1} aria-describedby={messageId}>
         Projects
-      </h2>
+      </h3>
       <div className="dash__filters">
         <TextField
           type="search"
@@ -164,7 +414,13 @@ export function Dashboard() {
               <th scope="row" className="dash__name">
                 {project.name}
               </th>
-              <td>{project.status}</td>
+              <td>
+                {/* The text carries the status; the dot shape (filled or ring) repeats it without colour. */}
+                <span className={`dash__tag dash__tag--${project.status.toLowerCase()}`}>
+                  <span className="dash__dot" aria-hidden="true" />
+                  {project.status}
+                </span>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -174,6 +430,7 @@ export function Dashboard() {
 
   const settingsPanel = (
     <section className="dash__section">
+      <h3 className="dash__vh">Settings</h3>
       <form onSubmit={saveSettings} onChange={() => setSaves(0)}>
         <Checkbox label="Email me a weekly summary" />
         <Checkbox label="Notify me when a project is paused" />
@@ -186,35 +443,144 @@ export function Dashboard() {
   )
 
   return (
-    <main className="dash">
-      <header className="dash__header">
-        <h1>Dashboard</h1>
+    <div className="dash">
+      <header className="dash__side">
+        <p className="dash__brand">
+          <span className="dash__avatar dash__avatar--accent" aria-hidden="true">WS</span>
+          Demo workspace
+        </p>
         <MenuButton items={accountMenu} onSelect={() => undefined}>
           Account
         </MenuButton>
+        <nav aria-label="Dashboard sections">
+          <ul className="dash__nav" role="list">
+            <li><a href="#dash-summary">Summary</a></li>
+            <li><a href="#dash-activity">Activity</a></li>
+            <li><a href="#dash-workspace">Workspace</a></li>
+            <li><a href="#dash-help">Help</a></li>
+          </ul>
+        </nav>
       </header>
-      <section className="dash__section" aria-labelledby={`${id}-summary`}>
-        <h2 id={`${id}-summary`}>Summary</h2>
-        <dl className="dash__metrics">
-          {metrics.map((metric) => (
-            <div key={metric.label} className="dash__metric">
-              <dt>{metric.label}</dt>
-              <dd>{metric.value}</dd>
+      <main className="dash__main">
+        <div className="dash__intro">
+          <h1>Dashboard</h1>
+          <p className="dash__note">Chart numbers are sample data. Project counts follow the table below.</p>
+        </div>
+        <section id="dash-summary" className="dash__section" aria-labelledby={`${id}-summary`}>
+          <h2 id={`${id}-summary`}>Summary</h2>
+          <dl className="dash__metrics">
+            <div className="dash__card dash__metric">
+              <dt>Active projects</dt>
+              <dd className="dash__value">{active}</dd>
+              <dd>
+                <span className="dash__delta dash__delta--neutral">of {projects.length} total</span>
+              </dd>
+              <dd aria-hidden="true">
+                <svg className="dash__progress" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                  <rect className="dash__progress-track" width="100" height="8" />
+                  <rect
+                    className="dash__progress-fill"
+                    width={projects.length === 0 ? 0 : (active / projects.length) * 100}
+                    height="8"
+                  />
+                </svg>
+              </dd>
             </div>
-          ))}
-        </dl>
-      </section>
-      <Tabs
-        label="Workspace views"
-        items={[
-          { id: 'projects', label: 'Projects', content: projectsPanel },
-          { id: 'settings', label: 'Settings', content: settingsPanel },
-        ]}
-      />
-      <section className="dash__section" aria-labelledby={`${id}-help`}>
-        <h2 id={`${id}-help`}>Help</h2>
-        <Accordion items={helpItems} />
-      </section>
+            <div className="dash__card dash__metric">
+              <dt>Open issues</dt>
+              <dd className="dash__value">18</dd>
+              <dd>
+                <span className="dash__delta dash__delta--good">
+                  <span className="dash__vh">Down </span>
+                  <span aria-hidden="true">▼ </span>
+                  4 vs last week
+                </span>
+              </dd>
+              <dd aria-hidden="true">
+                <Sparkline values={openIssuesTrend} tone={3} />
+              </dd>
+            </div>
+            <div className="dash__card dash__metric">
+              <dt>Uptime (30 days)</dt>
+              <dd className="dash__value">99.9%</dd>
+              <dd>
+                <span className="dash__delta dash__delta--good">
+                  <span className="dash__vh">Up </span>
+                  <span aria-hidden="true">▲ </span>
+                  0.1 pt vs last month
+                </span>
+              </dd>
+              <dd aria-hidden="true">
+                <Sparkline values={uptimeTrend} tone={2} />
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section id="dash-activity" className="dash__section" aria-labelledby={`${id}-activity`}>
+          <h2 id={`${id}-activity`}>Activity</h2>
+          <div className="dash__charts">
+            <div className="dash__card dash__wide">
+              <h3>Issues opened and resolved per day</h3>
+              <IssuesChart />
+            </div>
+            <div className="dash__card">
+              <h3>Project status</h3>
+              <StatusDonut active={active} paused={paused} />
+            </div>
+            <div className="dash__card dash__wide">
+              <h3>Median response time (ms), last 7 days</h3>
+              <ResponseChart />
+            </div>
+            <div className="dash__card">
+              <h3 id={`${id}-top`}>Top projects</h3>
+              {topProjects.length === 0 ? (
+                <p className="dash__muted">No active projects.</p>
+              ) : (
+                <ol className="dash__top" role="list" aria-labelledby={`${id}-top`}>
+                  {topProjects.map((project, index) => (
+                    <li key={project.id}>
+                      <span className={`dash__avatar dash__avatar--${index + 1}`} aria-hidden="true">
+                        {initials(project.name)}
+                      </span>
+                      <span className="dash__top-text">
+                        <span className="dash__top-name">{project.name}</span>
+                        <span className="dash__muted">{project.deploys} deploys</span>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+            <section className="dash__band" aria-labelledby={`${id}-band`}>
+              <h3 id={`${id}-band`}>Paused projects</h3>
+              <p>
+                {paused === 0
+                  ? 'All projects are running.'
+                  : `${paused} of ${projects.length} projects are paused. Resume them to bring the active count up.`}
+              </p>
+              {paused > 0 && (
+                <a className="dash__link" href="#dash-workspace">
+                  Review paused projects
+                </a>
+              )}
+            </section>
+          </div>
+        </section>
+        <section id="dash-workspace" className="dash__card" aria-labelledby={`${id}-workspace`}>
+          <h2 id={`${id}-workspace`} className="dash__vh">Workspace</h2>
+          <Tabs
+            label="Workspace views"
+            items={[
+              { id: 'projects', label: 'Projects', content: projectsPanel },
+              { id: 'settings', label: 'Settings', content: settingsPanel },
+            ]}
+          />
+        </section>
+        <section id="dash-help" className="dash__card" aria-labelledby={`${id}-help`}>
+          <h2 id={`${id}-help`}>Help</h2>
+          <Accordion items={helpItems} />
+        </section>
+      </main>
       <Dialog
         open={pending !== null}
         onClose={() => setPending(null)}
@@ -231,6 +597,6 @@ export function Dashboard() {
           </>
         }
       />
-    </main>
+    </div>
   )
 }

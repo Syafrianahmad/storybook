@@ -1,10 +1,17 @@
 /* Every value comes from src/tokens/tokens.css (--cl-*). */
+/* Each item is a small card. The gap between cards replaces the old divider lines. */
 .accordion {
-  border-top: 1px solid var(--cl-color-divider);
+  display: grid;
+  gap: var(--cl-space-3);
 }
 
+/* Transparent border: forced colours make it a visible edge. overflow hidden clips the heading fill to the corners. */
 .accordion__item {
-  border-bottom: 1px solid var(--cl-color-divider);
+  background: var(--cl-color-surface);
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-panel);
+  box-shadow: var(--cl-shadow-panel);
+  overflow: hidden;
 }
 
 .accordion__summary {
@@ -14,11 +21,12 @@
   gap: var(--cl-space-4);
   min-height: 3rem;
   padding-block: var(--cl-space-3);
-  padding-inline: var(--cl-space-3); /* keeps the text and the focus ring off the row edge, and the hover fill around the text */
+  padding-inline: var(--cl-space-4); /* keeps the text and the focus ring off the card edge */
   overflow-wrap: anywhere; /* a long unbroken title wraps at 320 px instead of running past the chevron */
   color: var(--cl-color-text);
   font: 600 var(--cl-text-md) / 1.5 var(--cl-font-sans); /* same weight open or closed: no layout shift */
   list-style: none; /* the chevron below is the only marker */
+  border-radius: var(--cl-radius-panel); /* the ring follows the card corners */
   cursor: pointer;
 }
 
@@ -34,6 +42,11 @@
 .accordion__summary:focus-visible {
   outline: var(--cl-focus-width) solid var(--cl-color-accent);
   outline-offset: -2px;
+}
+
+/* Open, the heading is only the top of the card, so only its top corners are round. */
+.accordion__item[open] > .accordion__summary {
+  border-radius: var(--cl-radius-panel) var(--cl-radius-panel) 0 0;
 }
 
 /* A chevron drawn with borders, so it takes the text colour and needs no icon font. */
@@ -55,7 +68,7 @@
 
 /* Same inline padding as the heading, so the panel text lines up under the heading text. */
 .accordion__content {
-  padding-inline: var(--cl-space-3);
+  padding-inline: var(--cl-space-4);
   padding-bottom: var(--cl-space-4);
   overflow-wrap: anywhere;
   color: var(--cl-color-text);

@@ -1,6 +1,6 @@
 # Product requirements
 
-Status as of 2026-10-15. Terms such as Token, Theme, Pairing and Contrast floor are defined in [CONTEXT.md](../CONTEXT.md).
+Status as of 2026-10-17. Terms such as Token, Theme, Pairing and Contrast floor are defined in [CONTEXT.md](../CONTEXT.md).
 
 ## Problem
 
@@ -39,7 +39,7 @@ It is also a portfolio piece. Every claim (keyboard works, contrast holds, the p
 | ID | Requirement | Enforced by |
 | --- | --- | --- |
 | X1 | Every interactive element can be reached and used with the keyboard alone. | Story `play` tests, `check:browser` (real key presses) |
-| X2 | Text contrast is at least 4.5:1. Control borders and the focus ring are at least 3:1. Both themes. | `src/tokens/tokens.test.ts` |
+| X2 | Text contrast is at least 4.5:1. Control borders, the focus ring and chart colours are at least 3:1. Both themes. | `src/tokens/tokens.test.ts`, pairs from `src/tokens/pairs.ts` |
 | X3 | The focus ring is always visible and survives forced-colours mode. | `check:browser`: the ring on the first control of each component, normal and under forced colours. axe does not check focus rings, and no other control is checked for one |
 | X4 | Meaning never rests on colour alone (icon, shape or text as well). | Review, stories |
 | X5 | Motion respects `prefers-reduced-motion`. | `check:browser` |
@@ -78,7 +78,8 @@ A change is done when CI is green: `npm run lint`, `npm run build`, `npm run lin
 | npm release | Deferred: needs an npm account (per the comment in `release.yml`), a real scope instead of `@your-scope`, and removing `private`. `repository`, `homepage` and `bugs` are set. `release.yml` is manual until then |
 | Storybook demo on GitHub Pages | Live (2026-10-12) at https://syafrianahmad.github.io/storybook/, deployed by `pages.yml` on pushes to `main` |
 | Checkbox, RadioGroup, Accordion, MenuButton; Tabs `value`; Dialog close button | Done (2026-10-12). Checkbox, RadioGroup, Accordion and MenuButton each have light and dark stories. README examples compiled by `check:package` |
-| Dashboard template (Storybook only) | Done (2026-10-17). `Templates/Dashboard` with a dark twin; reflow and a real-key scenario at 320 px in `check:browser`. Screen reader announcements are not yet heard (see `manual-checks.md`) |
+| Dashboard template (Storybook only) | In progress: being restyled under Arah D. The 2026-10-17 version was Done, with a dark twin, reflow and a real-key scenario at 320 px in `check:browser`. Screen reader announcements are not yet heard (see `manual-checks.md`) |
+| Foundations/Tokens pages and visual direction (Arah D) | Tokens and Foundations pages: Done. Eight component CSS files and the Dashboard template: In progress. Forced-colours checks in `check:browser` cover the focus ring and card edges, but no run on the new palette is recorded here. Colour blindness is not checked |
 
 ## Open questions
 
@@ -95,6 +96,13 @@ A change is done when CI is green: `npm run lint`, `npm run build`, `npm run lin
 - Should Dialog take a prop for where focus goes on close? Today the app moves focus itself after it deletes the row that opened the dialog.
 - Should MenuButton's menu open to the left too? It opens only to the right, which is why the Dashboard template puts its Actions column first.
 - Should Tabs' panel padding be a prop? It is fixed (`--cl-space-6`), and an app can change it only by overriding the internal `.tabs__panel` class.
+- Display serif for `h1`: keep the system serif stack (it looks different on each OS), or use an installed font? Owner decision. See `font-display` in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
+- The fourth weight: is `h1` at 700 (serif only) accepted, or should `h1` stay at 600?
+- Badge wording on the Colors page: keep `Lulus` and `Gagal`, or use English `Pass` and `Fail`?
+- The new palette (highlight, sun, chart colours): `check:browser` checks the focus ring and card edges under forced colours, not the Dashboard charts' system colours, and no run is recorded. Colour blindness is not checked.
+- Tokens used only by the Dashboard template (`highlight`, `sun`, `chart-1` to `chart-4`) ship in `dist/tokens.css`, though the template is not in the package. Move them to `src/templates`, or keep them in the package? `chart-4` has no use yet. Owner decision.
+- Nothing fails when two files differ only by letter case. Should `check:coverage` scan the disk for such pairs? Proposal, not decided.
+- Is `max-width: 90rem` the right cap for the Dashboard, or should the template be narrower?
 
 ## Risks
 
