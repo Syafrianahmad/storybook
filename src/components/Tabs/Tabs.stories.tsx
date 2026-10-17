@@ -238,6 +238,23 @@ export const LongPanel: Story = {
   },
 }
 
+// The same long word in a Tabs panel that sits in a flex row beside a sidebar, with no min-width on Tabs. The Tabs must
+// shrink to the row, or the page grows wider than the screen. Also checked by the reflow check at 320 px.
+export const LongPanelInFlexRow: Story = {
+  args: { items: [{ id: 'long', label: 'Panjang', content: 'Analytics'.repeat(7) }] },
+  render: (args) => (
+    <div style={{ width: 300, display: 'flex' }}>
+      <div style={{ width: 80 }}>Menu</div>
+      <Tabs {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const row = canvas.getByText('Menu').parentElement!
+    const panel = canvas.getByRole('tabpanel')
+    await expect(panel.getBoundingClientRect().right <= row.getBoundingClientRect().right).toBe(true)
+  },
+}
+
 // Same states in both themes, so the axe gate checks contrast in light and dark.
 export const SecondSelected: Story = { args: { defaultValue: 'keyboard' } }
 

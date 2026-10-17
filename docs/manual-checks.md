@@ -9,16 +9,16 @@ Start Storybook with `npm run storybook` and open the stories in the iframe view
 
 The story tests use synthetic events, so `npm run check:browser` repeats the key checks with real (trusted) key presses in Chromium against the built Storybook. Run `npm run build-storybook` first. It also runs in CI. Add `-- --shots ./shots` to save screenshots, or `-- --url http://localhost:6006` to use a running Storybook. What it checks:
 
-- **Dialog:** focus lands on "Keep workspace"; Tab and Shift+Tab wrap inside, through the × button; focus never leaves after 6 more Tabs; Escape closes; focus returns to the opener. A Dialog that starts on an Accordion heading keeps Shift+Tab inside. A long Dialog at 320 × 480 scrolls under a real wheel, and the page behind does not scroll.
-- **MenuButton:** focus lands on the first item after the menu opens; Escape closes it and focus returns to the button; ArrowDown on the button opens it; Tab closes it and moves to the next control. Inside a Dialog, Escape closes only the menu.
-- **Tabs:** Tab enters on the selected tab; Right Arrow, End, wrap-around and Left Arrow move and select; the next Tab goes to the panel.
+- **Dialog:** focus lands on the first control that can take focus ("Keep workspace" in a default Dialog); Tab and Shift+Tab wrap inside, through the × button; focus never leaves after 6 more Tabs; Escape closes; focus returns to the opener. Disabled controls and hidden inputs are skipped. A Dialog that starts on an Accordion heading, a checked radio or the selected tab keeps Shift+Tab inside. A long Dialog at 320 × 480 scrolls under a real wheel, and the page behind does not scroll; reopened, it starts at the top. A title with an unbroken word wraps at 320 px.
+- **MenuButton:** focus lands on the first item after the menu opens; Escape closes it and focus returns to the button; ArrowDown on the button opens it; Tab closes it and moves to the next control. Inside a Dialog, Escape closes only the menu. With no items, the trigger takes Tab, and Enter, Space and the arrows do not open it.
+- **Tabs:** Tab enters on the selected tab; Right Arrow, End, wrap-around and Left Arrow move and select; the next Tab goes to the panel. A panel with an unbroken word wraps at 320 px.
 - **Checkbox, RadioGroup, Accordion:** Space checks the box; RadioGroup is one tab stop, and arrows choose; Enter and Space open and close an Accordion section.
 - **TextField:** hint and error are both in `aria-describedby`; `aria-invalid` is true.
 - **Button:** loading keeps the same width as idle (`check:browser` compares the two widths; no pixel value is recorded here).
 - **Focus ring:** the first control of each of the eight components shows a solid outline of at least 2 px.
 - **Reflow:** no horizontal scroll at 640 px (200% zoom) and 320 px (400% zoom) for every component story (listed from `storybook-static/index.json`).
 - **Reduced motion:** the spinner stops; the dialog only fades; the Button press and the Accordion chevron do not transition.
-- **Forced colours:** the focus ring is still drawn (solid, 2 px), and the selected Tabs underline differs from the others. Tabs uses the system colours `Highlight` and `Canvas` there, so their contrast is not measured.
+- **Forced colours:** the focus ring is still drawn (solid, at least 2 px) on the first control of each of the eight components, and the selected Tabs underline differs from the others. An empty MenuButton trigger uses GrayText, so it looks disabled. Tabs uses the system colours `Highlight` and `Canvas` there, so their contrast is not measured.
 
 Two rough edges seen in screenshots at 320 px were fixed the same day: Dialog actions now take the full width on narrow screens, and the Tabs list fades the edge where more tabs wait (tested by the `OverflowHint` story).
 

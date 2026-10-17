@@ -291,6 +291,7 @@ export function RowActions() {
 - Tests run in Chromium only. Dialog's sticky close button and initial focus are not checked in Firefox or WebKit.
 - At 320 px, MenuButton's menu may still overflow the right edge when the button sits at that edge. The amount was not re-measured after the width fix.
 - Escape with focus on the MenuButton trigger does not close an open menu.
+- Dialog's Tab cycle follows DOM order for a positive `tabindex`, not the browser's order. A `hidden` element or the content of a closed `details` placed first in a Dialog is not skipped.
 
 ## Project docs
 
@@ -311,6 +312,8 @@ npm test            # token tests and every story, in a real browser
 npm run build       # library into dist/
 npm run check:package   # packs the tarball, installs it in an empty project, compiles the README examples (after build)
 npm run build-storybook && npm run check:browser   # real key presses in a real browser
+npm run build-storybook && npm run check:coverage  # every component named in the exports, stories, docs and checks
+npm run verify      # all the CI gates, stops at the first failure
 ```
 
 ## Release

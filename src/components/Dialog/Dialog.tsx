@@ -19,10 +19,21 @@ export type DialogProps = {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
 
-// Disabled controls (also inside a disabled fieldset, which `:not([disabled])` cannot see) and hidden inputs
-// cannot take focus, so they are left out of the cycle and are never the first or last control.
-const focusable = (dialog: HTMLElement) =>
-  [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.matches(':disabled, input[type="hidden"]'))
+// Left out of the cycle, so never the first or last control: disabled controls (also inside a disabled fieldset,
+// which `:not([disabled])` cannot see), hidden inputs, tabindex below 0 (unselected Tabs tabs), and an unchecked radio
+// whose group has a checked radio (the browser's Tab skips it).
+// ponytail: `[tabindex]` above 0 follows DOM order, not the browser's order. Same-name radios in two forms count as one group.
+// ponytail: a `<div hidden>` placed first in the dialog is not skipped. Upgrade: `el.checkVisibility()`.
+const focusable = (dialog: HTMLElement) => {
+  const all = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  const checkedRadios = new Set(
+    all.flatMap((el) => (el instanceof HTMLInputElement && el.type === 'radio' && el.checked && el.name ? [el.name] : [])),
+  )
+  return all.filter((el) => {
+    if (el.matches(':disabled, input[type="hidden"]') || el.tabIndex < 0) return false
+    return !(el instanceof HTMLInputElement && el.type === 'radio' && !el.checked && checkedRadios.has(el.name))
+  })
+}
 
 // A native <dialog> opened with showModal(): the browser dims and inerts the page, focuses the first
 // control, and returns focus to the opener on close. Escape and the Tab cycle are handled here so they

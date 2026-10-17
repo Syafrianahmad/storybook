@@ -51,7 +51,10 @@
 
 .tabs__panel {
   padding: var(--cl-space-6);
-  overflow-wrap: anywhere; /* an unbroken word wraps instead of widening the panel and the page */
+  /* An unbroken word wraps instead of widening the panel. `anywhere` also shrinks the min-content width, so a Tabs in a
+     flex row (LongPanelInFlexRow) does not widen the page. The cost: a word can break mid-word in a consumer's table cell,
+     because this value is inherited. The consumer can write `td { overflow-wrap: normal }`. */
+  overflow-wrap: anywhere;
   color: var(--cl-color-text);
   font: 400 var(--cl-text-md) / 1.55 var(--cl-font-sans);
 }
