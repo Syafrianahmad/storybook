@@ -22,7 +22,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;
-  padding-inline: var(--cl-space-3);
+  padding-inline: var(--cl-space-4);
   border: 1px solid var(--cl-color-border-control);
   border-radius: var(--cl-radius-control);
   background: var(--cl-color-surface);

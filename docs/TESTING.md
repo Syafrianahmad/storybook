@@ -4,20 +4,21 @@ Automated tools catch only part of accessibility, so the strategy has four layer
 
 | Layer | What it proves | Where | How to run |
 | --- | --- | --- | --- |
-| 1. Token tests | Every colour pairing meets the Contrast floor in light and dark. | `src/tokens/tokens.test.ts` (Vitest project `tokens`, Node) | `npm test` |
+| 1. Token tests | Every colour pairing meets the Contrast floor in light and dark. | `src/tokens/tokens.test.ts` (Vitest project `tokens`, Node), reading the pairs in `src/tokens/pairs.ts` | `npm test` |
 | 2. Story tests | Each story renders, its `play` function passes, and axe finds no violation. Stories with a `...Dark` twin are checked in dark too. | `src/**/*.stories.tsx` (Vitest project `storybook`, Chromium via Playwright) | `npm test` |
-| 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real key presses, the focus ring of the first control of each component, reflow at 320 and 640 px for every `Components/*` and `Templates/*` story, reduced motion, forced colours, and each story keeping its own theme on a docs page. The list is under Layer 3. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
+| 3. Real-browser checks | What synthetic events cannot show: native `<dialog>` focus, real key presses, the focus ring of the first control of each component, reflow at 320 and 640 px for every `Components/*`, `Templates/*` and `Foundations/*` story, reduced motion, forced colours, and each story keeping its own theme on a docs page. The list is under Layer 3. | `scripts/check-browser.mjs` (serves `storybook-static/` itself) | `npm run build-storybook && npm run check:browser` |
 | 4. Manual | Screen reader behaviour and zoom, by a person. | [manual-checks.md](manual-checks.md) | Before a release |
 
 Package checks sit beside these: `npm run build`, `npm run lint:package` (publint), `npm run check:package` (packs the tarball and installs it into an empty project: files shipped, strict type-check with `skipLibCheck: false`, every `tsx` example in the README compiled against that install, server render, CSS exports), `npm run build-storybook`. `npm run check:coverage` (after `build-storybook`) fails when a component folder is not named in the exports, stories, README, manual checks, the focus list in `check-browser`, a `check-browser` scenario (the label is "named in a scenario") or the PRD. It also fails when `src/index.ts` or a non-story file in `src/components/**` imports from a `templates` path, so a template cannot leak into the package. It checks that the names exist, not that the behaviour is right. CI runs layers 1 to 3, the package checks and `check:coverage`. `npm run verify` runs the layer 1 to 3 gates and the package checks in one command. Only layer 4 is by hand.
 
 ## Layer 1: tokens
 
-- Pairings are a list of `[foreground, background, minimum]`, separate from the colour values. The policy stays when values change.
+- Pairings are a list of `[foreground, background, minimum]` in `src/tokens/pairs.ts`, separate from the colour values. The policy stays when values change. `tokens.test.ts` and the Colors story on `Foundations/Tokens` both read that list.
 - The contrast function is calibrated against published WCAG examples (21:1, 4.48:1, 5.74:1), not against its own formula, so the test is not circular.
 - The test reads `tokens.css` with `node:fs`, because Vitest blanks CSS imports in Node.
-- The `ThemeSwitch` story (browser) checks that setting `data-theme` changes computed token values.
+- The `ThemeSwitch` story (`Foundations/Tokens`, browser) checks that setting `data-theme` changes computed token values.
 - `color-scheme` is checked in both theme blocks (`describe('color-scheme')`).
+- The shape tokens (radius, `font-display`) must be declared in `:root`. The test checks that they exist, not what they look like.
 
 ## Layer 2: stories
 
@@ -26,8 +27,10 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 - **Query like a user.** `canvas.getByRole('button', { name: 'Simpan' })`, not class names.
 - **Share contracts.** Button's `keyboardContract` is one `play` function reused by several stories.
 - **Dark twins.** Some states have a `...Dark` story (`globals: { theme: 'dark' }`) so axe checks contrast in both themes. Not every story has one.
+- **Foundations pages.** `Foundations/Tokens` shows the colours. Its Colors story fails when any pair in `pairs.ts` shows `Gagal` (below its floor) in the theme it renders. `Foundations/Typography`, `Foundations/Spacing`, `Foundations/Shape and elevation` and `Foundations/Motion` show their tokens, and each has a `...Dark` twin.
 - **A11y mode is `error`.** `.storybook/preview.tsx` makes an axe violation fail the test. It has been shown to bite: a button without an accessible name fails with `button-name`.
 - **Measure layout when layout is the claim.** `ErrorKeepsLayout` compares heights with and without an error.
+- **Dashboard journey.** `Templates/Dashboard` `Default` runs one journey (search, status filter, pause, delete, Settings, Account). It checks roles and names only: heading levels, the chart labels (`role="img"`), and the donut's ring segments against the active and paused counts.
 
 ## Layer 3: real-browser checks
 
@@ -35,7 +38,8 @@ Package checks sit beside these: `npm run build`, `npm run lint:package` (publin
 
 - **Keys:** Dialog (focus starts on the first control that can take focus, which is the safe action in a default Dialog; Tab and Shift+Tab wrap through the × button; Escape closes; focus returns to the opener; disabled controls and hidden inputs are skipped; a long Dialog reopened starts at its top); a Dialog that starts on an Accordion heading, on a checked radio or on the selected tab (Shift+Tab reaches × and Tab returns to that stop); Tabs (Tab, arrows, End, wrap; Home is not in the real-key check); MenuButton (opens, Escape, ArrowDown, Tab closes it; inside a Dialog, Escape closes only the menu; with no items the trigger takes Tab, and Enter, Space and the arrows do not open it); Button (Enter and Space each click); Checkbox (Space checks it); RadioGroup (one tab stop, arrows choose); Accordion (Enter opens, Space closes).
 - **Focus ring:** the first control of eight components, normal and under forced colours. Under forced colours the selected Tabs underline differs from the idle ones, and an empty MenuButton trigger uses GrayText, so it looks disabled.
-- **Reflow:** every `Components/*` and `Templates/*` story, read from `storybook-static/index.json`. A dark story is skipped when its light twin exists. Each story loads at 640 px, then is resized to 320 px.
+- **Card edges under forced colours:** five cards (the Dialog, an Accordion item, the MenuButton menu, and the Dashboard's card and band) each have a solid 1px border that is not transparent and differs from the card's background. Forced colours drop the box shadow, so the border is the only edge the card has.
+- **Reflow:** every `Components/*`, `Templates/*` (`Overview` and `Default` included) and `Foundations/*` story, read from `storybook-static/index.json`. A dark story is skipped when its light twin exists. Each story loads at 640 px, then is resized to 320 px.
 - **Dashboard template:** at 320 px, with real keys. The Account menu and the "Actions for Cobalt" menu each open with no horizontal scroll (overflow is measured while a menu is open, not while the dialog is open). A real Escape closes the Account menu and returns focus to "Account". Enter on "Actions for Cobalt", End, Enter opens the delete dialog with focus on "Keep project"; a real Escape closes it and returns focus to "Actions for Cobalt".
 - **Layout:** Dialog actions take the full width at 320 px; a Dialog with an unbroken title wraps it inside the dialog at 320 px; the Tabs fade appears only when tabs overflow; a Tabs panel with an unbroken word wraps it inside the panel at 320 px; a long Dialog at 320 × 480 scrolls under a real wheel, and the page behind does not scroll; the TextField error is in `aria-describedby`; Button keeps its width while loading.
 - **Motion:** reduced motion stops the spinner, makes the dialog only fade, and turns off the Button press and Accordion chevron transitions.

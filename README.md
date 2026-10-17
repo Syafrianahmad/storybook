@@ -2,7 +2,7 @@
 
 Accessible React components, tested for keyboard use and ARIA, written in TypeScript.
 
-**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). Try every component in light and dark, with the keyboard. The Dashboard page template is in Storybook only, not in the package.
+**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colour palette with a pass or fail result for each contrast pair, type, spacing, shape and elevation, and motion. The Dashboard page template is in Storybook only, not in the package.
 
 > **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion` and `MenuButton` exist. `@your-scope` in `package.json` is a placeholder for a future npm scope.
 
@@ -302,7 +302,7 @@ Product requirements, architecture, design system, code style, testing and rules
 - Native elements first; ARIA only where no native element does the job.
 - Every story is checked with the Storybook accessibility addon (axe), and a violation fails the test. Some stories have a `...Dark` twin, which axe checks in dark. Axe catches only part of WCAG, so keyboard and screen reader checks are also done by hand.
 - The by-hand checks and their results are in [docs/manual-checks.md](docs/manual-checks.md).
-- Text contrast is 4.5:1 and control borders and the focus ring are 3:1. A test checks the listed colour pairings in both themes (`src/tokens/tokens.test.ts`).
+- Text contrast is 4.5:1 and control borders, the focus ring and chart colours are 3:1. The colour pairings are listed in `src/tokens/pairs.ts`, and `src/tokens/tokens.test.ts` checks them in both themes.
 
 ## Develop
 

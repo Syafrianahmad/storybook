@@ -12,16 +12,35 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+// Overview: the starting data, with no play, no interaction and no focus. Default runs the journey below on load, so it shows the state after it.
+export const Overview: Story = {}
+
+export const OverviewDark: Story = { ...Overview, globals: { theme: 'dark' } }
+
 // One journey through the template, in the order a person takes it. Roles, names, text and focus only.
 // These checks do not prove what a screen reader announces: manual-checks.md covers that.
 // The last step leaves the Projects tab open, with no menu and no dialog.
 const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
   // The Projects heading describes the message status (aria-describedby). The count status is the other role="status" in that panel.
-  const projectsHeading = () => canvas.getByRole('heading', { level: 2, name: 'Projects' })
+  const projectsHeading = () => canvas.getByRole('heading', { level: 3, name: 'Projects' })
   const messageStatus = () =>
     canvasElement.ownerDocument.getElementById(projectsHeading().getAttribute('aria-describedby') ?? '')
   // The value (dd) that follows the label (dt).
   const activeProjects = () => canvas.getByText('Active projects').nextElementSibling
+  // Each ring segment is a dash and a gap. The dash plus the 1.5-unit gap is the segment's share, and the two dash values add up to 100.
+  const ringOf = (cls: string) => canvasElement.querySelector(`.${cls}`)
+  const expectRing = async (active: number, paused: number) => {
+    for (const [cls, share] of [['dash__seg-active', active], ['dash__seg-paused', paused]] as const) {
+      if (share === 0) {
+        await expect(ringOf(cls)).toBeNull()
+        continue
+      }
+      const [dash, gap] = (ringOf(cls)?.getAttribute('stroke-dasharray') ?? '').split(' ').map(Number)
+      await expect(dash + gap).toBeCloseTo(100)
+      await expect(dash + 1.5).toBeCloseTo(share)
+    }
+  }
+  const topProjects = () => within(canvas.getByRole('list', { name: 'Top projects' }))
 
   // 1. The heading is there, and the project table has a header row plus five project rows. Three projects start Active.
   await expect(canvas.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
@@ -29,6 +48,22 @@ const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
   await expect(within(projects).getAllByRole('row')).toHaveLength(6)
   await expect(activeProjects()).toHaveTextContent('3')
   await expect(messageStatus()).toHaveAttribute('role', 'status')
+  // The donut is built from the same state as the cards: three Active and two Paused at the start.
+  const donut = () => canvas.getByRole('img', { name: /^Donut chart\./ })
+  await expect(donut()).toHaveAccessibleName('Donut chart. 3 of 5 projects active, 2 paused.')
+  await expectRing(60, 40)
+  // Workspace is a labelled section, and its Projects and Settings panels hold h3 headings under it.
+  await expect(canvas.getByRole('heading', { level: 2, name: 'Workspace' })).toBeInTheDocument()
+  await expect(canvas.getByRole('region', { name: 'Workspace' })).toBeInTheDocument()
+  // Each metric card has two definitions (value and delta); its progress or sparkline is aria-hidden.
+  await expect(canvas.getAllByRole('definition')).toHaveLength(6)
+  // Top projects lists the three Active projects with the most deploys. The band counts the paused ones.
+  const top = topProjects().getAllByRole('listitem')
+  await expect(top).toHaveLength(3)
+  await expect(top[0]).toHaveTextContent('Atlas')
+  await expect(top[1]).toHaveTextContent('Beacon')
+  await expect(top[2]).toHaveTextContent('Delta')
+  await expect(canvas.getByText('2 of 5 projects are paused. Resume them to bring the active count up.')).toBeInTheDocument()
 
   // 2. Search keeps the rows whose name matches and says how many are shown. An empty result says so, and the status filter narrows the list.
   const search = canvas.getByRole('searchbox', { name: 'Search projects' })
@@ -54,6 +89,7 @@ const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
   await expect(messageStatus()).toHaveTextContent('Beacon paused.')
   await waitFor(() => expect(projectsHeading()).toHaveFocus())
   await expect(activeProjects()).toHaveTextContent('2')
+  await expect(donut()).toHaveAccessibleName('Donut chart. 2 of 5 projects active, 3 paused.')
   // Back to All: Beacon is listed again, and its status is Paused.
   await userEvent.click(canvas.getByRole('radio', { name: 'All' }))
   await expect(within(canvas.getByRole('row', { name: /Beacon/ })).getByRole('cell', { name: 'Paused' })).toBeInTheDocument()
@@ -93,11 +129,35 @@ const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
   await expect(messageStatus()).toHaveTextContent('Atlas deleted.')
   await waitFor(() => expect(projectsHeading()).toHaveFocus())
   await expect(activeProjects()).toHaveTextContent('1')
+  // The donut and its details table follow the delete: one Active and three Paused remain.
+  await expect(donut()).toHaveAccessibleName('Donut chart. 1 of 4 projects active, 3 paused.')
+  await expect(canvas.getByRole('rowheader', { name: 'Paused', hidden: true }).nextElementSibling).toHaveTextContent('3')
+  await expectRing(25, 75)
+  // Only Delta is Active now, so Top projects has one item and the band counts three paused projects.
+  await expect(topProjects().getAllByRole('listitem')).toHaveLength(1)
+  await expect(topProjects().getByText('Delta')).toBeInTheDocument()
+  await expect(canvas.getByText('3 of 4 projects are paused. Resume them to bring the active count up.')).toBeInTheDocument()
+  // Ring edge cases: with no Active project the Active segment is not drawn, and with all Active it is the Paused one.
+  await userEvent.click(canvas.getByRole('button', { name: 'Actions for Delta' }))
+  await userEvent.click(canvas.getByRole('menuitem', { name: 'Pause' }))
+  await expectRing(0, 100)
+  await expect(canvas.getByText('No active projects.')).toBeInTheDocument()
+  for (const name of ['Beacon', 'Cobalt', 'Customer onboarding revamp', 'Delta']) {
+    await userEvent.click(canvas.getByRole('button', { name: `Actions for ${name}` }))
+    await userEvent.click(canvas.getByRole('menuitem', { name: 'Resume' }))
+  }
+  await expectRing(100, 0)
+  for (const name of ['Beacon', 'Cobalt', 'Customer onboarding revamp']) {
+    await userEvent.click(canvas.getByRole('button', { name: `Actions for ${name}` }))
+    await userEvent.click(canvas.getByRole('menuitem', { name: 'Pause' }))
+  }
+  await expectRing(25, 75)
 
   // 5. Arrow keys move to the Settings tab, which shows its checkbox. Save shows the message. ArrowLeft returns to Projects.
   await userEvent.click(canvas.getByRole('tab', { name: 'Projects' }))
   await userEvent.keyboard('{ArrowRight}')
   await expect(canvas.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true')
+  await expect(canvas.getByRole('heading', { level: 3, name: 'Settings' })).toBeInTheDocument()
   await expect(canvas.getByRole('checkbox', { name: 'Email me a weekly summary' })).toBeVisible()
   await userEvent.click(canvas.getByRole('button', { name: 'Save settings' }))
   await expect(canvas.getByRole('status')).toHaveTextContent('Settings saved.')

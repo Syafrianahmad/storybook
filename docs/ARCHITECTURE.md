@@ -7,8 +7,10 @@ src/
   index.ts              public API: components and their prop types
   components/<Name>/    <Name>.tsx  <Name>.css  <Name>.stories.tsx
   templates/<Name>/     <Name>.tsx  <Name>.css  <Name>.stories.tsx  Storybook only: never exported, not in dist
-  tokens/               tokens.css (source of truth), contrast.ts, parse.ts, tokens.test.ts, Tokens.stories.tsx
-.storybook/             main.ts, preview.tsx (theme switch, fonts, a11y mode), preview.css
+  tokens/               tokens.css (source of truth), pairs.ts (contrast pairings), contrast.ts, parse.ts,
+                        tokens.test.ts, TokenDocs.tsx and TokenDocs.css (Foundations page frame),
+                        Foundations stories (Tokens, Typography, Spacing, ShapeAndElevation, Motion)
+.storybook/             main.ts, manager.ts (Storybook UI theme), preview.tsx (theme switch, fonts, a11y mode), preview.css
 scripts/check-browser.mjs      real-browser checks against storybook-static/
 scripts/check-package.mjs      packs the tarball, installs it in an empty project, compiles the README examples
 scripts/check-coverage.mjs     names each component folder in the exports, stories, README, manual checks, check-browser (focus list and a scenario) and the PRD. Names only, not behaviour
@@ -25,7 +27,10 @@ There is no app entry point. The leftovers of the Vite template (`App.tsx`, `mai
 ```mermaid
 flowchart LR
   T[tokens.css<br/>--cl-* values] --> C[Component CSS<br/>var--cl-*]
-  T --> TT[tokens.test.ts<br/>contrast pairs, both themes]
+  P[pairs.ts<br/>contrast pairings] --> TT[tokens.test.ts<br/>both themes]
+  P --> FT[Foundations/Tokens<br/>Colors page]
+  T --> TT
+  T -.->|light values copied by hand| M[.storybook/manager.ts]
   C --> X[Component .tsx]
   X --> I[src/index.ts]
   I --> L[dist/index.js + index.css + .d.ts]
@@ -36,7 +41,7 @@ flowchart LR
   SB --> CB[check:browser]
 ```
 
-One rule holds it together: **a colour exists in exactly one place**, `tokens.css`. Components read it through `var(--cl-*)`, the contrast test reads the same text, and the Storybook `ThemeSwitch` story checks that the theme switch really changes the computed values. No TypeScript copy of a hex value can drift.
+One rule holds it together: **a colour exists in exactly one place**, `tokens.css`. Components read it through `var(--cl-*)`, the contrast test reads the same text, and the Storybook `ThemeSwitch` story checks that the theme switch really changes the computed values. The one copy is `.storybook/manager.ts`: the manager does not load `tokens.css`, so its light colours are typed in by hand. Change them together with `tokens.css`. `pairs.ts` names tokens, not values, so it does not drift when a value changes. The one exception is the `forced-colors` blocks, which use system colours because forced colours replace the palette (see [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md), rule 2).
 
 ## Build pipeline (`npm run build`)
 
@@ -44,7 +49,7 @@ One rule holds it together: **a colour exists in exactly one place**, `tokens.cs
 2. `vite build` in library mode: one ESM bundle from `src/index.ts`. React and `react/jsx-runtime` are external, so the library never ships its own React. `copyPublicDir` is off.
 3. `tsc -p tsconfig.build.json` emits only type declarations (`emitDeclarationOnly`, `rootDir: src`).
 4. `node scripts/strip-css-imports.mjs` removes the `import './X.css'` lines that `tsc` leaves in the `.d.ts` files. The CSS ships as `index.css`, and a consumer's compiler cannot resolve those lines.
-5. `cp src/tokens/tokens.css dist/tokens.css` ships the tokens as a separate file.
+5. `cp src/tokens/tokens.css dist/tokens.css` ships the tokens as a separate file. The copy is the whole file, so it also carries the tokens only the Dashboard template uses (`highlight`, `sun`, `chart-1` to `chart-4`), although the template is not in `dist`. Open question in [PRD.md](PRD.md).
 
 Package surface (`package.json` `exports`): `.` (types and ESM), `./index.css`, `./tokens.css`. `files` is `dist`; `sideEffects` lists CSS so bundlers keep it. React 19 is a peer dependency. `private: true` stays until the first release. publint checks the result in CI.
 
@@ -65,7 +70,7 @@ Known limits: Tabs has no manual activation, vertical orientation or disabled ta
 
 ## Storybook
 
-`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>` (in a single story) or on a wrapper around each story (on a docs page, which renders many stories at once), and sets `a11y.test` to `'error'`, so an axe violation fails the test. Some stories have a `...Dark` twin (a separate story with `globals: { theme: 'dark' }`), so axe checks both themes for them; the others run in light only. Components sit in the `Components/` group. Page templates sit in `Templates/` (for example `Templates/Dashboard`, from `src/templates/`): they are Storybook demos only, never exported and not in `dist`. Storybook's anonymous telemetry is off (`core.disableTelemetry` in `.storybook/main.ts`), so neither a developer machine nor CI sends usage data to storybook.js.org.
+`@storybook/react-vite` with `addon-docs`, `addon-a11y` and `addon-vitest`. `preview.tsx` loads self-hosted fonts and `tokens.css`, adds a Theme toolbar that sets `data-theme` on `<html>` (in a single story) or on a wrapper around each story (on a docs page, which renders many stories at once), and sets `a11y.test` to `'error'`, so an axe violation fails the test. `manager.ts` sets the Storybook UI theme (sidebar, toolbar) with the light colours copied from `tokens.css`, and imports Instrument Sans 400 and 600 itself. Some stories have a `...Dark` twin (a separate story with `globals: { theme: 'dark' }`), so axe checks both themes for them; the others run in light only. Components sit in the `Components/` group. The token pages sit in `Foundations/` (`src/tokens/`): Tokens (colours, with contrast results from `pairs.ts`, and the theme switch), Typography, Spacing, Shape and elevation, and Motion. Page templates sit in `Templates/` (for example `Templates/Dashboard`, from `src/templates/`): they are Storybook demos only, never exported and not in `dist`. Storybook's anonymous telemetry is off (`core.disableTelemetry` in `.storybook/main.ts`), so neither a developer machine nor CI sends usage data to storybook.js.org.
 
 ## CI and release
 

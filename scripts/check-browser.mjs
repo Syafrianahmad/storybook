@@ -112,7 +112,7 @@ async function reflowStories() {
   const { entries } = await (await fetch(`${origin}/index.json`)).json()
   const known = new Set(Object.keys(entries))
   return Object.values(entries)
-    .filter((entry) => entry.type === 'story' && /^(Components|Templates)\//.test(entry.title))
+    .filter((entry) => entry.type === 'story' && /^(Components|Templates|Foundations)\//.test(entry.title))
     .map((entry) => entry.id)
     .filter((id) => {
       const twin = id.match(/^(.+)-dark$/)
@@ -527,6 +527,39 @@ await scenario('Tabs under forced colours: the selected tab has its own underlin
     })
     check(`${id}: forced colours are on`, underline.forced)
     check(`${id}: selected and idle underlines differ`, !!underline.selected && underline.selected !== underline.idle, `${underline.selected} vs ${underline.idle}`)
+    await page.context().close()
+  }
+})
+
+// Forced colours drop the box shadow, so a card shows its edge only through its border. Without the author's 1px border the UA's 3px dialog border shows instead, so the width is checked exactly.
+// A transparent border is no edge at all (it reads as rgba(0, 0, 0, 0) even when it is 1px solid), so its colour must be a real one, not the card's background.
+const transparent = (colour) => /^rgba\(.*,\s*0\)$/.test(colour)
+await scenario('Card edges survive forced colours: each card has a solid, visible border', async () => {
+  for (const [id, selector] of [
+    ['components-dialog--open-light', '.dialog'],
+    ['components-accordion--one-open', '.accordion__item'],
+    ['components-menubutton--open-light', '.menu-button__menu'],
+    ['templates-dashboard--default', '.dash__card'],
+    ['templates-dashboard--default', '.dash__band'],
+  ]) {
+    const page = await open(id, { forcedColors: 'active' })
+    const edge = await page.locator(selector).first().evaluate((el) => {
+      const style = getComputedStyle(el)
+      return {
+        forced: matchMedia('(forced-colors: active)').matches,
+        width: parseFloat(style.borderTopWidth),
+        line: style.borderTopStyle,
+        colour: style.borderTopColor,
+        background: style.backgroundColor,
+      }
+    })
+    check(`${id}: forced colours are on`, edge.forced)
+    check(`${id}: ${selector} has a 1px solid border`, edge.width === 1 && edge.line === 'solid', `${edge.width}px ${edge.line}`)
+    check(
+      `${id}: ${selector} border is visible (not transparent, not the card background)`,
+      !transparent(edge.colour) && edge.colour !== edge.background,
+      `${edge.colour} on ${edge.background}`,
+    )
     await page.context().close()
   }
 })

@@ -24,7 +24,7 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
 
 1. **Smallest change that works.** No abstraction without a second use. No new dependency for what a few lines or a native feature can do.
 2. **Behaviour changes are test-first.** Agree the seam (what is tested, through which public surface), write a failing test, make it pass. Test through roles and names, not class names.
-3. **Tokens are the only source of colour.** Colours live in `src/tokens/tokens.css`. Component CSS uses `var(--cl-*)`. A new colour pairing gets a row in `tokens.test.ts` for both themes.
+3. **Tokens are the only source of colour.** Colours live in `src/tokens/tokens.css`; the Storybook manager keeps a hand-copied set of light values (see Gotchas). Component CSS uses `var(--cl-*)`. A new colour pairing gets a row in `src/tokens/pairs.ts`, which `tokens.test.ts` checks in both themes. The `forced-colors` blocks are the exception: they use system colours (DESIGN-SYSTEM rule 2).
 4. **Native elements first.** `button`, `input`, `dialog`. ARIA only where no native element does the job.
 5. **Never use `disabled` to mean busy.** It throws keyboard focus to `<body>`. See Button `loading`.
 6. **New component:** a checklist:
@@ -39,9 +39,10 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
 9. **Every audit starts with the graphify skill.** Run it from a scratch directory, never the repo root, on a copy of `src`, `scripts` and `.storybook`. Keep its `GRAPH_REPORT.md` and `graph.json` with the audit notes, dated, and record the node, edge and community counts, so audits can be compared over time. Graphify's call graph is incomplete (it missed `scenario()`), so never use it as dead-code evidence; check with `grep`.
 10. **New template:** a page example, for Storybook only.
    - Folder `src/templates/<Name>/` with `.tsx`, `.css`, `.stories.tsx`. Story title `Templates/<Name>`, and no `autodocs` tag, so there is no docs page.
-   - Use only our components, semantic markup and tokens. No new dependency.
+   - Use only our components, semantic markup and tokens. No new dependency. The exception is a `forced-colors` block, which uses system colours (DESIGN-SYSTEM rule 2).
+   - Heading levels: one `h1`, an `h2` for each section (Workspace's `h2` is visually hidden), and `h3` for the Tabs panels and the card titles.
    - Never import it from `src/index.ts` or from a non-story file in `src/components/**`. `check:coverage` fails when either one imports or re-exports from a path with a `templates` segment. Comments are ignored. It does not read `dist/`, so when you add a template, run `npm run build` and `grep` `dist/` for its name by hand.
-   - Stories `Default` and `DefaultDark` (the dark twin).
+   - Stories `Overview` and `OverviewDark` (starting data, no `play`), and `Default` and `DefaultDark` (the dark twin). `Default` has a `play` that runs one journey; the 320 px real-key check uses it.
    - Reflow at 320 and 640 px runs by itself in `check:browser`.
 
 ## Git and secrets
@@ -54,6 +55,9 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
 ## Gotchas (each one cost time here)
 
 - Vitest blanks CSS imports in Node, even `?raw`. Tests read `tokens.css` with `node:fs`.
+- `parseBlock` (`src/tokens/parse.ts`) stops at the first `}` after a block's selector, and it matches any `--name: value;`, comments included. Keep braces and such lines out of comments inside a theme block in `tokens.css`.
+- `.storybook/manager.ts` copies the light colours from `tokens.css` by hand, because the manager does not load it. Change both when a light colour changes. It also copies `appBorderRadius` (the control radius), and it uses the system mono (`fontCode`) instead of DM Mono, because importing DM Mono there adds inline font data. The docs pages use `--cl-font-mono`.
+- Never keep two files in one folder whose names differ only by case (`Tokens.css` and `tokens.css`). macOS and Windows treat them as one file. `src/tokens/` had that pair, so the Foundations frame is `TokenDocs.css` now. No check catches a new pair: `check:coverage` does not look for them.
 - `user-event` sends synthetic events. A synthetic Escape or Tab does not drive a native `<dialog>`, so `Dialog` handles those keys itself. Real behaviour is covered by `check:browser`.
 - Do not assert `toBeVisible()` on something that animates in: it starts at opacity 0. Use the `open` attribute.
 - `eslint .` also scans `storybook-static/` (the config ignores only `dist`) and reports false errors. `npm run verify` deletes that folder first. Before a bare `npm run lint`, delete it yourself.

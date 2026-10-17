@@ -13,11 +13,11 @@ The full set of colour Token values for one appearance, either light or dark, se
 _Avoid_: mode, skin, palette
 
 **Pairing**:
-A foreground colour Token drawn on a background colour Token, with a minimum contrast ratio it must meet in every Theme.
+A foreground colour Token drawn on a background colour Token, with a minimum contrast ratio it must meet in every Theme. The list lives in `src/tokens/pairs.ts`; `tokens.test.ts` checks it.
 _Avoid_: combination, colour match
 
 **Contrast floor**:
-The minimum ratio a Pairing must reach: 4.5 for text, 3 for control borders and the focus ring.
+The minimum ratio a Pairing must reach: 4.5 for text, 3 for control borders, the focus ring and chart colours.
 _Avoid_: contrast target, contrast level
 
 **Template**:

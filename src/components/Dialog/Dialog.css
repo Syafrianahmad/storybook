@@ -3,8 +3,9 @@
   box-sizing: border-box;
   width: min(28rem, calc(100% - 2rem));
   padding: 0; /* the padding is on .dialog__content: see there */
-  border: 1px solid var(--cl-color-border-control);
-  border-radius: var(--cl-radius-panel);
+  /* Transparent in colour: forced colours turn it into a visible edge, so the card shows without its shadow. */
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-card);
   background: var(--cl-color-surface);
   color: var(--cl-color-text);
   box-shadow: var(--cl-shadow-overlay);
@@ -30,7 +31,7 @@
 
 /* Custom properties are not reliable inside ::backdrop, so this one value is literal. */
 .dialog::backdrop {
-  background: rgb(10 14 20 / 0.55);
+  background: rgb(31 27 51 / 0.6);
 }
 
 .dialog__title {

@@ -24,6 +24,7 @@
   min-height: 3rem;
   margin-bottom: -1px;
   padding-inline: var(--cl-space-6);
+  border-radius: var(--cl-radius-control) var(--cl-radius-control) 0 0; /* the hover fill has rounded top corners */
   border: 0;
   border-bottom: 3px solid transparent; /* the underline is a shape, so selection does not rely on colour */
   background: none;
