@@ -45,6 +45,8 @@ Automated tools catch only part of accessibility, so the strategy has four layer
 - **MenuButton on a 320 px screen:** `open-light`, `long-labels`, `width-caps-at-screen` and `at-right-edge`, each with root font 16 px and 32 px (200% text), menu reopened after the text size changes: the open menu stays inside the screen and the page does not scroll sideways.
 - **Reflow:** every `Components/*`, `Templates/*` (`Overview` and `Default` included) and `Foundations/*` story, read from `storybook-static/index.json`. A dark story is skipped when its light twin exists. Each story loads at 640 px, then is resized to 320 px.
 - **Motion per component:** Button, Checkbox, RadioGroup, Tabs, Dialog, MenuButton and Accordion each move by default (a transform transition or animation, or the Accordion height) and have no transform motion with reduced motion (a fade may stay), read from computed styles right after the interaction. The Tabs underline ends under the tab chosen with End. Escape removes `[open]` and returns focus to the opener at once, the dialog stays drawn while it fades, and is hidden after. Under forced colours the Tabs bar is not drawn.
+- **Dashboard section links follow the scroll:** at 1280 px, with reduced motion, and at 320 px with 200% text: Summary is current at the top, a real Enter on "Review paused projects" makes Workspace current, End makes Help current and Home brings Summary back, with exactly one current link.
+- **Fonts are self-hosted:** opening a Dashboard story makes no request to another origin, Instrument Sans and DM Mono come as woff2 from the same origin, and both are loaded.
 - **Tabs wrap at 320 px with 200% text:** in the Dashboard, with and without forced colours, the tab list wraps (no scroll inside it), every tab is on screen, a real ArrowRight moves to Settings, the sliding underline ends under Settings on its row, and under forced colours Settings keeps its own underline with no bar.
 - **Dashboard at 320 px with 200% text:** `overview` and `default` with the root font at 32 px have no horizontal scroll, and no visible word is split across lines (each word is a Range; more than one line box fails). This is QA BUG-1.
 - **Disabled controls in dark:** the dark Disabled stories of Button, TextField, Checkbox (unchecked and checked) and RadioGroup: the control's border and its label reach 3:1 against the page, measured from the computed colours, and Checkbox and RadioGroup draw their own box (`appearance: none`).
@@ -81,6 +83,10 @@ Automated tools catch only part of accessibility, so the strategy has four layer
 - `check:browser` reads `window.__STORYBOOK_PREVIEW__.storyRenders`, an internal Storybook 10 API. If it changes, the scenario fails at its 20-second timeout.
 
 ## Limits
+
+- Chrome drops a Home or End key pressed while a smooth scroll is still moving (until its `scrollend`). A check that sends two scroll keys in a row waits for `scrollend` in between; otherwise it flakes, mostly at 320 px where the page is tallest.
+- Storybook 10.6 logs `The 'ariaLabel' prop on 'PopoverProvider' will become mandatory in Storybook 11` in the manager (the Storybook UI around the stories), on every page. It comes from Storybook's own toolbar code, not from a story or a component here, and no check fails on it. Leave it: there is nothing in this repository to label. When upgrading to Storybook 11, check that the warning is gone, and that the Theme and Palette toolbar menus still have accessible names (their popovers are the ones it is about).
+- On Node 20, Vitest 5's summary printer crashes on a failed test (`Map.groupBy is not a function`), so the failure message is hidden. CI uses Node 22. Locally, read `.verify/vitest.json` (written by `npm test`), which has every failure message.
 
 - axe finds only part of WCAG issues, so layers 3 and 4 are required, not optional.
 - No visual regression testing. Visual changes are reviewed in Storybook.
