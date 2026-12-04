@@ -334,6 +334,8 @@ npm run build       # library into dist/
 npm run check:package   # packs the tarball, installs it in an empty project, compiles the README examples (after build)
 npm run build-storybook && npm run check:browser   # real key presses in a real browser
 npm run build-storybook && npm run check:coverage  # every component named in the exports, stories, docs and checks
+npm run check:intro # Introduction counts and Dashboard screenshots are current (after test and check:browser)
+npm run shots:intro # builds Storybook and takes the Introduction's Dashboard screenshots again
 npm run verify      # all the CI gates, stops at the first failure
 ```
 

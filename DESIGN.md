@@ -38,7 +38,7 @@ Use this table before creating UI or modifying a component/template.
 | Single-line text input | `TextField` (`label`, `hint`, `error`, `required`, `requiredLabel`) | Raw `<input>` + placeholder as label | Keeps stable 1-line error slot (`min-height: 1.5rem`), wires `aria-describedby` + `aria-invalid` + `role="alert"` |
 | Binary opt-in / toggle in a form | `Checkbox` (`label`, `hint`, `error`, `required`) | Custom `<div role="checkbox">` or wrapped root that remounts on error | Native checkbox in a fragment; focus survives when hint/error mounts |
 | Mutually exclusive choices (2–5 items) | `RadioGroup` (`label`, `items`, `value`/`defaultValue`, `onChange`, `orientation: 'horizontal'` for a short filter on one row) | Multiple `Checkbox`es or ungrouped `<input type="radio">` | Native `<fieldset>/<legend>` + single Tab stop + arrow navigation |
-| Switch views in place | `Tabs` (`label`, `items`, `value`/`defaultValue`, `onChange`) | Multiple `Button`s styled as tabs | Roving `tabindex`, Arrow/Home/End keys, overflow edge fade mask |
+| Switch views in place | `Tabs` (`label`, `items`, `value`/`defaultValue`, `onChange`) | Multiple `Button`s styled as tabs | Roving `tabindex`, Arrow/Home/End keys, overflow edge fade mask; wraps onto more rows when two tabs cannot sit side by side (320 px with 200% text) |
 | Expandable independent sections | `Accordion` (`items`) | Custom JS `aria-expanded` divs | Native `<details>/<summary>` handles keyboard and screen readers |
 | Action list triggered by a button | `MenuButton` (`items`, `onSelect`, `variant`) | `<select>` for commands or `Dialog` for short action lists | WAI-ARIA menu button: focus into menu, Arrow/Home/End, Escape stops propagation inside `Dialog` |
 | Confirmation / blocking task | `Dialog` (`open`, `onClose`, `title`, `description`, `actions`) | `window.confirm()` or custom portal div | Native `<dialog>` via `showModal()`, inert backdrop, Tab trap, safest action first gets initial focus |
@@ -85,4 +85,4 @@ Reject any AI-generated UI or story that introduces:
 Before considering any UI or token change done, run:
 - `npm run check:tokens` — blocks literal colours in `src/components` and `src/templates` (`.css` and non-story `.tsx`).
 - `npm test` — verifies all colour pairings in `pairs.ts` (light & dark, all 4 palettes) plus every story + `axe-core` in real Chromium.
-- `npm run verify` — full 9-gate CI sequence (`lint`, `check:tokens`, `build`, `lint:package`, `check:package`, `test`, `build-storybook`, `check:coverage`, `check:browser`).
+- `npm run verify` — full 10-gate CI sequence (`lint`, `check:tokens`, `build`, `lint:package`, `check:package`, `test`, `build-storybook`, `check:coverage`, `check:browser`, `check:intro`). `check:intro` fails when the Introduction counts or Dashboard screenshots are stale: fix with `npm run check:intro -- --write` and `npm run shots:intro`.

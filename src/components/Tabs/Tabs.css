@@ -2,7 +2,7 @@
 .tabs__list {
   position: relative; /* the sliding underline below is placed against the list, and scrolls with the tabs */
   display: flex;
-  overflow-x: auto; /* many tabs scroll sideways; they never wrap or fold into a menu */
+  overflow-x: auto; /* many tabs scroll sideways; they wrap only when two cannot fit side by side (data-wrap below) */
   border-bottom: 1px solid var(--cl-color-divider);
   scroll-padding-inline: 2rem; /* a tab scrolled into view clears the fade below */
 }
@@ -45,19 +45,34 @@
   color: var(--cl-color-text);
 }
 
-/* The sliding underline. Tabs measures the selected tab and sets --tabs-x and --tabs-w on the list, with data-indicator.
+/* Wrapped (data-wrap, set by Tabs when two tabs do not fit side by side): the tabs flow onto more rows and the list
+   no longer scrolls or fades. A tab wider than the list breaks its label between words, and inside a word only when
+   the word alone is wider. The keys stay the same: arrows follow the DOM order. */
+.tabs__list[data-wrap] {
+  flex-wrap: wrap;
+  /* clip, not visible: while the underline slides in from where it was in the scrolling strip, it must not widen the page. */
+  overflow-x: clip;
+  mask-image: none;
+}
+
+.tabs__list[data-wrap] .tabs__tab {
+  max-inline-size: 100%;
+  overflow-wrap: break-word;
+}
+
+/* The sliding underline. Tabs measures the selected tab and sets --tabs-x, --tabs-y and --tabs-w on the list, with data-indicator.
    A 1px bar is moved with translateX and stretched with scaleX to the tab's width, so the change between tabs runs on
    transform only, over motion-enter (200ms), ease-out. It appears in place, with no motion, the first time. Until Tabs
    has measured (server HTML), each selected tab keeps its own underline. */
 .tabs__list[data-indicator]::after {
   content: '';
   position: absolute;
-  inset-block-end: 0;
+  inset-block-start: 0;
   inset-inline-start: 0;
   width: 1px;
   height: 3px;
   background: var(--cl-color-accent);
-  transform: translateX(var(--tabs-x)) scaleX(var(--tabs-w));
+  transform: translate(var(--tabs-x), var(--tabs-y)) scaleX(var(--tabs-w));
   transform-origin: left;
   transition: transform var(--cl-motion-enter) var(--cl-ease-out);
   pointer-events: none;
