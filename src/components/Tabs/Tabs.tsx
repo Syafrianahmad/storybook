@@ -47,11 +47,18 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
 
   // Which edges have tabs scrolled out of view, so the list can fade them.
   const [more, setMore] = useState({ start: false, end: false })
+  // A strip that cannot show two tabs side by side (a narrow screen with large text) wraps instead of scrolling:
+  // scrolling would show one tab at a time and hide the rest. The widest tab decides, so the choice does not depend
+  // on which tab is selected or how far the list is scrolled, and wrapping does not change it back.
+  const [wrap, setWrap] = useState(false)
   const measure = useCallback(() => {
     const list = listRef.current
     if (!list) return
-    const start = list.scrollLeft > 1
-    const end = list.scrollLeft + list.clientWidth < list.scrollWidth - 1
+    const widest = Math.max(0, ...tabRefs.current.map((tab) => tab?.offsetWidth ?? 0))
+    const nextWrap = tabRefs.current.length > 1 && widest * 2 > list.clientWidth
+    setWrap(nextWrap)
+    const start = !nextWrap && list.scrollLeft > 1
+    const end = !nextWrap && list.scrollLeft + list.clientWidth < list.scrollWidth - 1
     setMore((current) => (current.start === start && current.end === end ? current : { start, end }))
   }, [])
   // Tabs can arrive or grow without the list box changing size, so the observer stays silent: measure again.
@@ -78,10 +85,12 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
       return
     }
     list.style.setProperty('--tabs-x', `${tab.offsetLeft}px`)
+    // The top of the tab's bottom border, so the bar also sits under a tab on an upper row when the tabs wrap.
+    list.style.setProperty('--tabs-y', `${tab.offsetTop + tab.clientTop + tab.clientHeight}px`)
     list.style.setProperty('--tabs-w', `${tab.offsetWidth}`)
     list.dataset.indicator = ''
   }, [selectedIndex])
-  useLayoutEffect(() => placeIndicator(), [items, placeIndicator])
+  useLayoutEffect(() => placeIndicator(), [items, wrap, placeIndicator])
   useEffect(() => {
     const list = listRef.current
     if (!list) return
@@ -128,6 +137,7 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
         className="tabs__list"
         data-more-start={more.start || undefined}
         data-more-end={more.end || undefined}
+        data-wrap={wrap || undefined}
         onScroll={measure}
       >
         {items.map((item, index) => (

@@ -3,6 +3,8 @@ import { PALETTES } from '../tokens/palettes'
 import { TokenPage, TokenSection } from '../tokens/TokenDocs'
 import dashboardDark from './dashboard-dark.jpg'
 import dashboardLight from './dashboard-light.jpg'
+// Written by `npm run check:intro -- --write`; `npm run verify` fails when they differ from the real run.
+import verifyCounts from './verify-counts.json'
 import './Introduction.css'
 
 // The Introduction page (src/docs/Introduction.mdx embeds it). Docs only: src/index.ts never imports it.
@@ -12,6 +14,9 @@ const CONTRAST_CHECKS = pairs.length * Object.keys(PALETTES).length * 2
 
 // Links open in the Storybook window, not inside the preview frame.
 const link = (path: string) => `./?path=${path}`
+
+// "2026-12-04" as "4 December 2026", in UTC so the day does not shift with the reader's time zone.
+const countsDate = new Date(`${verifyCounts.date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 export function Introduction() {
   return (
@@ -34,10 +39,12 @@ export function Introduction() {
             <dd>Every interactive control is at least 2.75rem (44 px) tall.</dd>
           </div>
           <div>
-            <dt>393 tests, 447 browser checks</dt>
+            <dt>
+              {verifyCounts.tests} tests, {verifyCounts.browserChecks} browser checks
+            </dt>
             <dd>
               Every story renders in Chromium with axe, and an axe violation fails the run. Real key presses, reflow at 320 px and forced colours are checked
-              against the built Storybook. Counts from <code>npm run verify</code>, 4 December 2026.
+              against the built Storybook. Counts from <code>npm run verify</code>, {countsDate}.
             </dd>
           </div>
         </dl>

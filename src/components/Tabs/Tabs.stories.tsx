@@ -105,10 +105,11 @@ export const Navigation: Story = {
   },
 }
 
-// A list wider than its box scrolls and fades the edge where more tabs wait.
+// A list wider than its box scrolls and fades the edge where more tabs wait. 340px holds two tabs but not all three;
+// a box that cannot hold two side by side wraps them instead (WrapsWhenTwoDoNotFit).
 export const OverflowHint: Story = {
   render: (args) => (
-    <div style={{ width: 220 }}>
+    <div style={{ width: 340, maxWidth: '100%' }}>
       <Tabs {...args} />
     </div>
   ),
@@ -125,6 +126,39 @@ export const OverflowHint: Story = {
     await expect(mask()).not.toMatch(right)
   },
 }
+
+// A box too narrow for two tabs side by side (a phone with large text) wraps the tabs onto more rows: nothing scrolls,
+// every tab stays on screen, the arrow keys still move in DOM order, and the underline follows the selected tab.
+export const WrapsWhenTwoDoNotFit: Story = {
+  render: (args) => (
+    <div style={{ width: 200 }}>
+      <Tabs {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole('tablist')
+    await waitFor(() => expect(list).toHaveAttribute('data-wrap'))
+    await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth)
+    await expect(getComputedStyle(list).maskImage).toBe('none')
+    const box = list.getBoundingClientRect()
+    for (const tab of canvas.getAllByRole('tab')) {
+      const { left, right } = tab.getBoundingClientRect()
+      await expect(left >= box.left - 1 && right <= box.right + 1).toBe(true)
+    }
+    await userEvent.tab()
+    await userEvent.keyboard('{End}')
+    const last = canvas.getByRole('tab', { name: 'Screen reader' })
+    await expect(last).toHaveFocus()
+    await expect(last).toHaveAttribute('aria-selected', 'true')
+    // The bar's place is set from the selected tab: its left edge, and the top of its bottom border.
+    await waitFor(() => expect(list.style.getPropertyValue('--tabs-x')).toBe(`${last.offsetLeft}px`))
+    await expect(list.style.getPropertyValue('--tabs-y')).toBe(`${last.offsetTop + last.clientTop + last.clientHeight}px`)
+    await userEvent.keyboard('{Home}')
+    await expect(canvas.getByRole('tab', { name: 'Overview' })).toHaveFocus()
+  },
+}
+
+export const WrapsWhenTwoDoNotFitDark: Story = { ...WrapsWhenTwoDoNotFit, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // When every tab fits there is nothing to hint at.
 export const NoHintWhenTabsFit: Story = {

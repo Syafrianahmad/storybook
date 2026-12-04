@@ -5,10 +5,10 @@
 //   npm run build-storybook && npm run check:browser
 //   npm run check:browser -- --url http://localhost:6006   (against a running Storybook)
 //   npm run check:browser -- --shots ./shots               (also save screenshots)
-import { createServer } from 'node:http'
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
-import { extname, join, normalize, resolve, sep } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { chromium } from 'playwright'
+import { serve } from './serve-static.mjs'
 
 const args = process.argv.slice(2)
 const flag = (name) => {
@@ -18,54 +18,16 @@ const flag = (name) => {
 const shotsDir = flag('--shots')
 if (shotsDir) mkdirSync(shotsDir, { recursive: true })
 
-// A tiny static server for storybook-static/, so no dev server is needed (and CI can run it).
-const ROOT = resolve('storybook-static')
-// Only the types storybook-static/ ships (listed with find); any other extension is served as octet-stream.
-const TYPES = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-}
-
-function serve() {
-  if (!existsSync(join(ROOT, 'iframe.html'))) {
-    console.error('storybook-static/ not found. Run "npm run build-storybook" first, or pass --url.')
-    process.exit(2)
-  }
-  const server = createServer((req, res) => {
-    // %E0%A4%A is not valid UTF-8: decodeURIComponent throws, and an uncaught throw here kills the whole run.
-    let path
-    try {
-      path = normalize(decodeURIComponent(new URL(req.url, 'http://localhost').pathname))
-    } catch {
-      res.writeHead(400).end('bad request')
-      return
-    }
-    const file = join(ROOT, path === '/' ? 'index.html' : path)
-    // normalize() already drops '..'; ROOT + sep is a second guard, since a bare prefix match would accept storybook-static-old.
-    if (!file.startsWith(ROOT + sep) || !existsSync(file) || !statSync(file).isFile()) {
-      res.writeHead(404).end('not found')
-      return
-    }
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file))
-  })
-  return new Promise((done) =>
-    server.listen(0, '127.0.0.1', () => done({ server, url: `http://127.0.0.1:${server.address().port}` })),
-  )
-}
-
 const external = flag('--url')
 const served = external ? null : await serve()
 const origin = external ?? served.url
 const base = `${origin}/iframe.html?viewMode=story&id=`
 
 let failed = 0
+let passed = 0
 const check = (name, ok, detail = '') => {
-  if (!ok) failed++
+  if (ok) passed++
+  else failed++
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  [${detail}]` : ''}`)
 }
 
@@ -895,6 +857,53 @@ await scenario('Dashboard at 320 px with 200% text (root font 32 px): no sideway
   }
 })
 
+// Stage 5: at 320 px with 200% text the Dashboard's Settings tab used to sit off screen inside a scrolling tab strip.
+// Two tabs cannot sit side by side there, so the tabs wrap: nothing scrolls, every tab is on screen, real arrow keys
+// still move between them, the sliding underline ends under the chosen tab, and forced colours keep its own underline.
+await scenario('Tabs wrap at 320 px with 200% text (real keys, forced colours)', async () => {
+  for (const forcedColors of ['none', 'active']) {
+    const page = await open('templates-dashboard--overview', { viewport: { width: 320, height: 700 }, forcedColors })
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'))
+    await page.waitForSelector('.tabs__list[data-wrap]', { timeout: 5000 }).catch(() => {})
+    const layout = await page.evaluate(() => {
+      const list = document.querySelector('.tabs__list')
+      const width = document.documentElement.clientWidth
+      return {
+        wrap: list.hasAttribute('data-wrap'),
+        scroll: list.scrollWidth - list.clientWidth,
+        onScreen: [...list.querySelectorAll('[role="tab"]')].every((tab) => {
+          const box = tab.getBoundingClientRect()
+          return box.left >= 0 && box.right <= width
+        }),
+      }
+    })
+    const mode = forcedColors === 'active' ? ' (forced colours)' : ''
+    check(`the tab list wraps instead of scrolling${mode}`, layout.wrap && layout.scroll <= 0, JSON.stringify(layout))
+    check(`every tab is on screen${mode}`, layout.onScreen, JSON.stringify(layout))
+    await page.getByRole('tab', { name: 'Projects' }).focus()
+    await page.keyboard.press('ArrowRight')
+    check(`ArrowRight moves to Settings${mode}`, (await activeText(page)) === 'Settings', await activeText(page))
+    if (forcedColors === 'none') {
+      await settle(page, () => document.querySelector('.tabs__list').getAnimations({ subtree: true }).length === 0)
+      const lined = await page.evaluate(() => {
+        const list = document.querySelector('.tabs__list')
+        const tab = list.querySelector('[aria-selected="true"]')
+        const bar = getComputedStyle(list, '::after').transform.match(/-?[\d.]+/g).map(Number)
+        return { x: bar[4], y: bar[5], tabX: tab.offsetLeft, tabY: tab.offsetTop + tab.clientTop + tab.clientHeight }
+      })
+      check('the underline ends under Settings, on its row', Math.abs(lined.x - lined.tabX) < 1 && Math.abs(lined.y - lined.tabY) < 1, JSON.stringify(lined))
+    } else {
+      const underline = await page.evaluate(() => {
+        const selected = getComputedStyle(document.querySelector('[role="tab"][aria-selected="true"]')).borderBottomColor
+        const idle = getComputedStyle(document.querySelector('[role="tab"][aria-selected="false"]')).borderBottomColor
+        return { selected, idle, bar: getComputedStyle(document.querySelector('.tabs__list'), '::after').content }
+      })
+      check('forced colours: Settings keeps its own underline and no bar is drawn', underline.selected !== underline.idle && underline.bar === 'none', JSON.stringify(underline))
+    }
+    await page.context().close()
+  }
+})
+
 // Disabled controls in dark: the browser's own grey reached about 3:1, and the labels looked enabled. The border (or the
 // drawn box) and the label text must reach 3:1 against the page, measured from the computed colours.
 await scenario('Disabled controls in dark: border and label 3:1 or more against the page', async () => {
@@ -980,5 +989,11 @@ await scenario('Docs page (each story keeps its own theme)', async () => {
 
 await browser.close()
 served?.server.close()
+// The count for check-intro.mjs, which compares it with the number on the Introduction page. Only a full run against the
+// built Storybook writes it: a run against --url may be another build.
+if (!external) {
+  mkdirSync('.verify', { recursive: true })
+  writeFileSync('.verify/check-browser.json', `${JSON.stringify({ checks: passed + failed, failed })}\n`)
+}
 console.log(failed === 0 ? '\nALL CHECKS PASSED' : `\n${failed} CHECK(S) FAILED`)
 process.exit(failed === 0 ? 0 : 1)
