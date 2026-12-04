@@ -49,7 +49,6 @@ Light is the default. Dark overrides only the colours, the two shadows and `colo
 | `color-chart-1` | `#0C4C3F` | `#8AD5BF` | Chart series 1 (deep green; the darkest series in light, the lightest in dark). Never text |
 | `color-chart-2` | `#B98A12` | `#88660D` | Chart series 2 (ochre). Never text |
 | `color-chart-3` | `#E07428` | `#A85418` | Chart series 3 (clay orange). Never text |
-| `color-chart-4` | `#6185B4` | `#6285B4` | Chart series 4 (slate blue, spare). Never text |
 
 No violet, purple or pink, and no Tailwind default hues (the old `#4338CA` accent was Tailwind's indigo-700). Shadows are tinted with the stone of `color-text`, not a colour. Chart series that touch in the Dashboard (1 beside 2 in the bars, 1 beside 3 in the donut) differ by at least 3:1 in lightness, so they part without hue; chart 1 is dark and 2 and 3 are mid-tone in light, the other way round in dark.
 
@@ -77,7 +76,7 @@ They replace Petrol, Amber and Berry (2026-12-04). To add a palette: add an entr
 | Text | 4.5:1 | 1.4.3 |
 | Control borders, focus ring, chart colours | 3:1 | 1.4.11 |
 
-The pairings that must meet the floor are a list in [`src/tokens/pairs.ts`](../src/tokens/pairs.ts). `tokens.test.ts` checks each pair in both themes, and the Colors page on `Foundations/Tokens` shows the same pairs with their ratios. The newest pairs are `on-highlight` on `highlight` and `on-sun` on `sun` (text, 4.5:1), `accent` on `highlight` (non-text, 3:1: the focus ring where it falls on the highlight band), `chart-1` to `chart-4` on `surface` (non-text, 3:1), `border-control` on `accent-soft` (non-text, 3:1: a secondary button's border on its hover fill), and `chart-1` beside `chart-2` and beside `chart-3` (non-text, 3:1: series that touch). `divider` is decorative and not in the list.
+The pairings that must meet the floor are a list in [`src/tokens/pairs.ts`](../src/tokens/pairs.ts). `tokens.test.ts` checks each pair in both themes, and the Colors page on `Foundations/Tokens` shows the same pairs with their ratios. The newest pairs are `on-highlight` on `highlight` and `on-sun` on `sun` (text, 4.5:1), `accent` on `highlight` (non-text, 3:1: the focus ring where it falls on the highlight band), `chart-1` to `chart-3` on `surface` (non-text, 3:1), `border-control` on `accent-soft` (non-text, 3:1: a secondary button's border on its hover fill), and `chart-1` beside `chart-2` and beside `chart-3` (non-text, 3:1: series that touch). `divider` is decorative and not in the list.
 
 ## Typography
 
@@ -98,7 +97,7 @@ Status: the token is declared and shown on the Typography page. The Foundations 
 
 ## Spacing, shape, elevation
 
-- Space (4px base): `space-1` 0.25, `-2` 0.5, `-3` 0.75, `-4` 1, `-6` 1.5, `-8` 2, `-12` 3, `-16` 4 rem.
+- Space (4px base): `space-1` 0.25, `-2` 0.5, `-3` 0.75, `-4` 1, `-6` 1.5, `-8` 2, `-12` 3 rem. There is no larger step: the 4rem step was removed on 2026-12-05 because nothing used it (see Decided in PRD.md).
 - Radius, declared once in `:root` (the dark block inherits them):
   - `radius-control` 0.75rem (12px): every control and its hover fill: Button, the MenuButton trigger, TextField, Checkbox and RadioGroup rows, Tabs, menu items, links styled as controls and the Dashboard nav rows.
   - `radius-panel` 1rem (16px): popups and panels (the menu, Accordion items).
@@ -198,7 +197,7 @@ Components follow `dir="rtl"` on `<html>` or on a box around them. Use logical p
 ## Foundations pages (Storybook only)
 
 - **Copy.** Under every token a real button copies `var(--cl-…)`. Its name is "Copy var(--cl-…)"; the result shows as a word on the button (Copied, or Not copied) and is read from the page's one polite status, which is in the page from the start. Without the Clipboard API the older copy command takes over; without both, the text is selected so the person can copy it.
-- **Used by** lists the components and templates whose CSS or TSX use the token, including CSS a component imports from another folder (Select and Textarea use TextField.css). `scripts/token-usage.mjs` writes it to `src/tokens/token-usage.json` (`npm run tokens:usage`); `tokens.test.ts` fails when the file is stale or a token is used by nobody. A token kept unused on purpose is listed in `KEPT_UNUSED` in that script with its reason: today `--cl-color-chart-4` (a fourth chart series) and `--cl-space-16`. Report an unused token; do not delete it without a decision.
+- **Used by** lists the components and templates whose CSS or TSX use the token, including CSS a component imports from another folder (Select and Textarea use TextField.css). `scripts/token-usage.mjs` writes it to `src/tokens/token-usage.json` (`npm run tokens:usage`); `tokens.test.ts` fails when the file is stale or a token is used by nobody. A token kept unused on purpose would be listed in `KEPT_UNUSED` in that script with its reason; the list is empty. Report an unused token; do not delete it without a decision (two unused tokens were removed on 2026-12-05; see Decided in PRD.md).
 - **Rules** on Spacing, Typography, Shape and elevation and Colors: the rule in words, then a Do and a Don't example. They differ by the word, a tick or a cross and a solid or dashed edge, not by colour alone. Colors also lists, per text colour, the backgrounds it is allowed on (the text pairs of `pairs.ts`) with each ratio in the current theme.
 - **Focus & States** shows every interactive component in its default (live), hover, pressed, focus, disabled and error states. The page copies the components' own `:hover`, `:active`, `:focus-visible`, `:focus` and `:focus-within` rules with each pseudo-class swapped for a data attribute, and sets it on one element and its ancestors, as a pointer would. The samples are inert; the first cell of each row is live. Dialog opens over the page, so it has a live button instead of cells.
 - **Layout & Reflow** reads the page widths, the template grids, the breakpoints and container queries, and the preference queries from the CSS sources at build time, so no number on it is typed by hand. A real range input narrows an auto-fit grid and shows its column count.

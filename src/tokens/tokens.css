@@ -27,7 +27,6 @@
   --cl-color-chart-1: #0C4C3F;
   --cl-color-chart-2: #B98A12;
   --cl-color-chart-3: #E07428;
-  --cl-color-chart-4: #6185B4;
   /* Shadows are tinted with --cl-color-text (27 26 23), a neutral stone: never a coloured tint. */
   --cl-shadow-panel: 0 1px 2px rgba(27, 26, 23, 0.06), 0 8px 20px -6px rgba(27, 26, 23, 0.12), 0 24px 48px -24px rgba(27, 26, 23, 0.16);
   --cl-shadow-overlay: 0 2px 4px rgba(27, 26, 23, 0.08), 0 16px 32px -8px rgba(27, 26, 23, 0.18), 0 40px 80px -24px rgba(27, 26, 23, 0.30);
@@ -50,7 +49,6 @@
   --cl-space-6: 1.5rem;
   --cl-space-8: 2rem;
   --cl-space-12: 3rem;
-  --cl-space-16: 4rem;
 
   --cl-radius-control: 0.75rem;
   --cl-radius-panel: 1rem;
@@ -93,7 +91,6 @@
   --cl-color-chart-1: #8AD5BF;
   --cl-color-chart-2: #88660D;
   --cl-color-chart-3: #A85418;
-  --cl-color-chart-4: #6285B4;
   --cl-shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 28px -10px rgba(0, 0, 0, 0.55);
   --cl-shadow-overlay: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 2px 4px rgba(0, 0, 0, 0.4), 0 32px 72px -16px rgba(0, 0, 0, 0.75);
 }

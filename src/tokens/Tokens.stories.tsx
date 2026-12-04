@@ -52,7 +52,6 @@ const colorGroups: [title: string, tokens: [name: string, use: string][]][] = [
       ['color-chart-1', 'Chart series 1, Active donut'],
       ['color-chart-2', 'Chart series 2, uptime line'],
       ['color-chart-3', 'Chart series 3, Paused donut, issues line'],
-      ['color-chart-4', 'Chart series 4, spare'],
     ],
   ],
   [

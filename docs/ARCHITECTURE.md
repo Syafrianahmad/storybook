@@ -51,7 +51,7 @@ One rule holds it together: **the package's colours exist in one place**, `token
 2. `vite build` in library mode: one ESM bundle from `src/index.ts`. React and `react/jsx-runtime` are external, so the library never ships its own React. `copyPublicDir` is off.
 3. `tsc -p tsconfig.build.json` emits only type declarations (`emitDeclarationOnly`, `rootDir: src`).
 4. `node scripts/strip-css-imports.mjs` removes the `import './X.css'` lines that `tsc` leaves in the `.d.ts` files. The CSS ships as `index.css`, and a consumer's compiler cannot resolve those lines.
-5. `node -e "require('fs').cpSync(...)"` copies `src/tokens/tokens.css` to `dist/tokens.css` (Node, not `cp`, so the build also runs on Windows) and ships the tokens as a separate file. The copy is the whole file, so it also carries the tokens only the Dashboard template uses (`highlight`, `sun`, `chart-1` to `chart-4`), although the template is not in `dist`. Open question in [PRD.md](PRD.md).
+5. `node -e "require('fs').cpSync(...)"` copies `src/tokens/tokens.css` to `dist/tokens.css` (Node, not `cp`, so the build also runs on Windows) and ships the tokens as a separate file. The copy is the whole file, so it also carries the tokens only the Dashboard template uses (`highlight`, `sun`, `chart-1` to `chart-3`), although the template is not in `dist`. Open question in [PRD.md](PRD.md).
 
 Package surface (`package.json` `exports`): `.` (types and ESM), `./index.css`, `./tokens.css`. `files` is `dist`; `sideEffects` lists CSS so bundlers keep it. React 19 is a peer dependency. `private: true` stays until the first release. publint checks the result in CI.
 

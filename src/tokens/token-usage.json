@@ -231,10 +231,6 @@
         "Dashboard"
       ]
     },
-    "--cl-color-chart-4": {
-      "components": [],
-      "templates": []
-    },
     "--cl-shadow-panel": {
       "components": [
         "Accordion"
@@ -446,10 +442,6 @@
       ],
       "templates": []
     },
-    "--cl-space-16": {
-      "components": [],
-      "templates": []
-    },
     "--cl-radius-control": {
       "components": [
         "Alert",
@@ -579,8 +571,5 @@
       "templates": []
     }
   },
-  "kept": {
-    "--cl-color-chart-4": "A fourth chart series, checked for contrast and ready for a chart with four series. No chart has four yet.",
-    "--cl-space-16": "The top step of the spacing scale (64px), for page-level gaps. No component or template needs it yet."
-  }
+  "kept": {}
 }

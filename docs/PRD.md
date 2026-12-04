@@ -91,7 +91,7 @@ A change is done when CI is green: `npm run lint`, `npm run check:tokens`, `npm 
 | Select, Textarea, Switch | Done (2026-12-04), with light and dark stories (default, error, disabled), story tests, real-key, forced-colours and 320 px checks in `check:browser`, types and server render in `check:package`. TextField, Select and Textarea share one `Field` frame. The Dashboard Settings tab uses all three. Not yet heard with a screen reader |
 | Table, Alert, VisuallyHidden | Done (2026-12-04), with light and dark stories, story tests, real-key and forced-colours checks in `check:browser`, and README examples compiled by `check:package`. The Dashboard uses all three (projects table with sorting, the Projects and Settings status messages). Not yet heard with a screen reader |
 | Right-to-left for Tabs and Switch; one announcement on a failed submit | Done (2026-12-04, stage 10): Tabs' underline, arrows and edge fades and Switch's knob and hint follow `dir="rtl"`, with RightToLeft stories and a pixel and real-key check in `check:browser`. Field errors take `announceError` (TextField, Select, Textarea, Checkbox, RadioGroup); the Settings form uses it so only its summary is an alert on submit. Other components are not checked in right-to-left text; the fix is not yet heard again with Orca |
-| Foundations: copy, Used by, rules, Focus & States, Layout & Reflow (Storybook only) | Done (2026-12-04, stage 10): a copy button and a generated "Used by" line under every token, Do and Don't rules on Spacing, Typography, Shape and elevation and Colors (with the allowed text pairs and their ratios), and two new pages. Light and dark stories, axe, real-key, forced-colours and 320 px with 200% text checks. `--cl-color-chart-4` and `--cl-space-16` are used by nothing yet and kept on purpose (see DESIGN-SYSTEM.md). Not yet heard with a screen reader |
+| Foundations: copy, Used by, rules, Focus & States, Layout & Reflow (Storybook only) | Done (2026-12-04, stage 10): a copy button and a generated "Used by" line under every token, Do and Don't rules on Spacing, Typography, Shape and elevation and Colors (with the allowed text pairs and their ratios), and two new pages. Light and dark stories, axe, real-key, forced-colours and 320 px with 200% text checks. Every token is used by a component or template; the two unused ones were removed (see Decided). Not yet heard with a screen reader |
 | Palette picker (Storybook only) | Done (code and tests): toolbar in `.storybook/preview.tsx`, palettes in `src/tokens/palettes.ts`, tests in `palettes.test.ts`, and the `Foundations/Palettes` and Colors palette stories. Not yet checked by hand in the UI (see `manual-checks.md`) |
 
 ## Open questions
@@ -99,7 +99,6 @@ A change is done when CI is green: `npm run lint`, `npm run check:tokens`, `npm 
 - The npm scope, and the product name.
 - Checkbox and RadioGroup errors: reserve room for them, as TextField does, or keep the layout as it is?
 - RTL: in scope for 0.x, or a non-goal? Tabs and Switch now follow `dir="rtl"` (stage 10); the other components are not checked.
-- `--cl-color-chart-4` and `--cl-space-16` are used by no component or template: keep them as spare steps, or remove them?
 - Pin the other GitHub Actions (checkout, setup-node, Pages) to commit SHAs too? `changesets/action` is pinned (v1.9.0).
 - Two changesets exist: `first-release.md` (patch) and `more-components-and-controlled-tabs.md` (minor). Which to keep, and which bump?
 - Screen reader pass (Orca): not run yet.
@@ -110,13 +109,14 @@ A change is done when CI is green: `npm run lint`, `npm run check:tokens`, `npm 
 - Display serif for `h1`: keep the system serif stack (it looks different on each OS), or use an installed font? Owner decision. See `font-display` in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 - The fourth weight: is `h1` at 700 (serif only) accepted, or should `h1` stay at 600?
 - The new palette (highlight, sun, chart colours): `check:browser` checks the focus ring and card edges under forced colours, not the Dashboard charts' system colours, and no run is recorded. Colour blindness is not checked.
-- Tokens used only by the Dashboard template (`highlight`, `sun`, `chart-1` to `chart-4`) ship in `dist/tokens.css`, though the template is not in the package. Move them to `src/templates`, or keep them in the package? `chart-4` has no use yet. Owner decision. Each Storybook palette in `palettes.ts` copies these tokens too, so a move changes `PALETTE_TOKENS` as well.
+- Tokens used only by the Dashboard template (`highlight`, `sun`, `chart-1` to `chart-3`) ship in `dist/tokens.css`, though the template is not in the package. Move them to `src/templates`, or keep them in the package? Owner decision. Each Storybook palette in `palettes.ts` copies these tokens too, so a move changes `PALETTE_TOKENS` as well.
 - Palettes change colours only. Should a palette also change radius or shadow? Owner decision.
 - Nothing fails when two files differ only by letter case. Should `check:coverage` scan the disk for such pairs? Proposal, not decided.
 - Is `max-width: 90rem` the right cap for the Dashboard, or should the template be narrower?
 
 ## Decided
 
+- 2026-12-05: `--cl-color-chart-4` (a spare fourth chart series) and `--cl-space-16` (a 4rem spacing step) are removed from `tokens.css`, every palette in `palettes.ts` and `pairs.ts`. No component or template used them, and `npm test` now fails for any token that nothing uses. The owner's decision; a breaking change to `dist/tokens.css` (see the changeset `remove-unused-tokens`).
 - 2026-12-04: the library exports a visually-hidden utility (`VisuallyHidden` and the `visually-hidden` class). The Dashboard template uses it instead of its own class. Badge keeps its own internal class for its hidden label, so its markup does not change.
 
 ## Risks
