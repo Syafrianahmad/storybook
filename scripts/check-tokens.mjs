@@ -15,7 +15,7 @@ const ROOTS = process.argv.length > 2 ? process.argv.slice(2) : ['src/components
 const ALLOWED = [
   {
     file: 'src/components/Dialog/Dialog.css',
-    value: 'rgb(31 27 51 / 0.6)',
+    value: 'rgb(27 26 23 / 0.6)',
     why: 'Custom properties are not reliable inside ::backdrop, so the scrim is literal (comment in Dialog.css).',
   },
 ]

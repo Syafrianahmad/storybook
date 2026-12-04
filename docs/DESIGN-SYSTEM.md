@@ -4,7 +4,7 @@ The source of truth for the package is [`src/tokens/tokens.css`](../src/tokens/t
 
 ## Principles
 
-- **Calm and high contrast.** One indigo accent on a warm peach page. Chart, highlight and sun colours are fills or decoration. They are never text; text on them uses an `on-*` token.
+- **Calm and high contrast.** One bottle-green accent on a neutral stone page (a grey with a little warmth, never pink or peach). Chart, highlight and sun colours are fills or decoration. They are never text; text on them uses an `on-*` token.
 - **Accessibility is measured.** Contrast ratios are computed and tested for both themes.
 - **Shape and text carry meaning, not colour alone.** Errors have an icon and words. The selected tab has an underline.
 - **Native behaviour is kept.** We style native elements instead of replacing them.
@@ -27,41 +27,46 @@ Light is the default. Dark overrides only the colours, the two shadows and `colo
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `color-bg` | `#FBE2D6` | `#12132A` | Page background |
-| `color-surface` | `#FFFFFF` | `#22244C` | Cards, inputs, dialogs |
-| `color-text` | `#1F1B33` | `#ECEBFF` | Body text |
-| `color-text-muted` | `#5C5670` | `#B4B6D6` | Hints, secondary text |
-| `color-divider` | `#EBD5CB` | `#343868` | Decorative lines only (exempt from contrast) |
-| `color-border-control` | `#7D7188` | `#7A7DB0` | Borders of inputs and controls |
-| `color-accent` | `#4338CA` | `#A8A5FF` | Primary action, focus ring, links |
-| `color-accent-hover` | `#3328A8` | `#C9C7FF` | Hover on accent |
-| `color-accent-soft` | `#ECEAFB` | `#2C2E64` | Hover background for secondary controls and tabs |
-| `color-on-accent` | `#FFFFFF` | `#12113A` | Text on accent |
-| `color-danger` | `#B3261E` | `#FF9C90` | Destructive action, error text |
-| `color-danger-hover` | `#8C1D17` | `#FFC2BA` | Hover on danger |
-| `color-danger-soft` | `#FCE2DE` | `#4A2230` | Error background |
-| `color-on-danger` | `#FFFFFF` | `#2C0B0A` | Text on danger |
-| `color-success` | `#14683F` | `#74DB97` | Success text |
-| `color-highlight` | `#A9E4D3` | `#17524A` | Fill for highlights (mint). Never text |
-| `color-on-highlight` | `#0B3B36` | `#D7F7EE` | Text on highlight |
-| `color-sun` | `#FFD9A0` | `#5C3D0B` | Fill for a second status tint (warm). Never text |
-| `color-on-sun` | `#3A2000` | `#FFE3BC` | Text on sun |
-| `color-chart-1` | `#3B82F6` | `#6FA0FF` | Chart series 1 (blue). Never text |
-| `color-chart-2` | `#12924A` | `#4FD08A` | Chart series 2 (green). Never text |
-| `color-chart-3` | `#D4660A` | `#FFA45C` | Chart series 3 (orange). Never text |
-| `color-chart-4` | `#8250E6` | `#B08CFF` | Chart series 4 (violet). Never text |
+| `color-bg` | `#F4F3F0` | `#161512` | Page background |
+| `color-surface` | `#FFFFFF` | `#1F1E1A` | Cards, inputs, dialogs |
+| `color-text` | `#1B1A17` | `#F0EEE8` | Body text |
+| `color-text-muted` | `#56524A` | `#AAA599` | Hints, secondary text |
+| `color-divider` | `#E2DFD8` | `#33312B` | Decorative lines only (exempt from contrast) |
+| `color-border-control` | `#77726A` | `#86817A` | Borders of inputs and controls |
+| `color-accent` | `#0E5C4C` | `#7FD1B9` | Primary action, focus ring, links |
+| `color-accent-hover` | `#0A4438` | `#A6E3D0` | Hover on accent |
+| `color-accent-soft` | `#D7EDE6` | `#15332C` | Hover background for secondary controls and tabs |
+| `color-on-accent` | `#FFFFFF` | `#06201A` | Text on accent |
+| `color-danger` | `#B42318` | `#F4A097` | Destructive action, error text |
+| `color-danger-hover` | `#8C1B12` | `#F8C2BB` | Hover on danger |
+| `color-danger-soft` | `#FBE4E1` | `#3A1714` | Error background |
+| `color-on-danger` | `#FFFFFF` | `#2A0A07` | Text on danger |
+| `color-success` | `#1E6B3A` | `#8AD9A2` | Success text |
+| `color-highlight` | `#D4ECE2` | `#1D4A3F` | Fill for highlights (mint, accent family; distinct in hue from sun). Never text |
+| `color-on-highlight` | `#0A3A2F` | `#D6F0E6` | Text on highlight |
+| `color-sun` | `#E3AE3B` | `#7A5A16` | Fill for a second status tint (deeper gold than highlight). Never text |
+| `color-on-sun` | `#2A1E00` | `#FFF0CC` | Text on sun |
+| `color-chart-1` | `#0C4C3F` | `#8AD5BF` | Chart series 1 (deep green; the darkest series in light, the lightest in dark). Never text |
+| `color-chart-2` | `#B98A12` | `#88660D` | Chart series 2 (ochre). Never text |
+| `color-chart-3` | `#E07428` | `#A85418` | Chart series 3 (clay orange). Never text |
+| `color-chart-4` | `#6185B4` | `#6285B4` | Chart series 4 (slate blue, spare). Never text |
+
+No violet, purple or pink, and no Tailwind default hues (the old `#4338CA` accent was Tailwind's indigo-700). Shadows are tinted with the stone of `color-text`, not a colour. Chart series that touch in the Dashboard (1 beside 2 in the bars, 1 beside 3 in the donut) differ by at least 3:1 in lightness, so they part without hue; chart 1 is dark and 2 and 3 are mid-tone in light, the other way round in dark.
 
 Data colours (`highlight`, `sun`, `chart-*`) are fills, lines or decoration. Text on `highlight` or `sun` uses its `on-*` token. Do not put accent or body text on a data colour.
 
 ## Palettes (Storybook only)
 
-The Storybook toolbar has a **Palette** picker next to Theme: Default, Petrol, Amber and Berry. A palette changes the 23 `--cl-color-*` tokens in both themes and nothing else. Radius, shadow, type and motion stay the same. Default is `tokens.css`. The other three are in [`src/tokens/palettes.ts`](../src/tokens/palettes.ts). That file is not exported from `src/index.ts` and is not in `dist/`.
+The Storybook toolbar has a **Palette** picker next to Theme: Default, Ink and Brick. A palette changes the 23 `--cl-color-*` tokens in both themes and nothing else. Radius, shadow, type and motion stay the same. Default is `tokens.css`. The other two are in [`src/tokens/palettes.ts`](../src/tokens/palettes.ts). That file is not exported from `src/index.ts` and is not in `dist/`.
 
 In a story, the palette sets the values inline on `<html>`. On a docs page it sets them on a wrapper around each story, so each story keeps its own theme. `PALETTE_TOKENS` in `palettes.ts` is a static copy of the colour token names. `palettes.test.ts` fails if it differs from `tokens.css`. Palette values do not follow `tokens.css` when it changes; the test checks their shape and contrast, not their equality.
 
-The `Foundations/Palettes` page shows the four palettes as cards, each with its own values, and a contrast summary per palette.
+The `Foundations/Palettes` page shows the three palettes as cards, each with its own values, and a contrast summary per palette.
 
-To add a palette: add an entry to `PALETTES` in `palettes.ts` with all the colour tokens in light and dark, then run `npm test`. `palettes.test.ts` checks that each palette has exactly the `PALETTE_TOKENS` names, that every value is a 6-digit hex, and that every pair in `pairs.ts` meets its floor in both themes.
+- **Ink:** cool grey page, white surface, navy accent `#1D4F91` (dark `#8FB8F0`), mint highlight.
+- **Brick:** warm paper page, cream surface, brick accent `#A8461A` (dark `#F0A277`), wine danger `#8E1B3A`, yellow highlight.
+
+They replace Petrol, Amber and Berry (2026-12-04). To add a palette: add an entry to `PALETTES` in `palettes.ts` with all the colour tokens in light and dark, then run `npm test`. `palettes.test.ts` checks that each palette has exactly the `PALETTE_TOKENS` names, that every value is a 6-digit hex, and that every pair in `pairs.ts` meets its floor in both themes.
 
 ## Contrast floor
 
@@ -70,7 +75,7 @@ To add a palette: add an entry to `PALETTES` in `palettes.ts` with all the colou
 | Text | 4.5:1 | 1.4.3 |
 | Control borders, focus ring, chart colours | 3:1 | 1.4.11 |
 
-The pairings that must meet the floor are a list in [`src/tokens/pairs.ts`](../src/tokens/pairs.ts). `tokens.test.ts` checks each pair in both themes, and the Colors page on `Foundations/Tokens` shows the same pairs with their ratios. The newest pairs are `on-highlight` on `highlight` and `on-sun` on `sun` (text, 4.5:1), `accent` on `highlight` (non-text, 3:1: the focus ring where it falls on the mint band), and `chart-1` to `chart-4` on `surface` (non-text, 3:1). `divider` is decorative and not in the list.
+The pairings that must meet the floor are a list in [`src/tokens/pairs.ts`](../src/tokens/pairs.ts). `tokens.test.ts` checks each pair in both themes, and the Colors page on `Foundations/Tokens` shows the same pairs with their ratios. The newest pairs are `on-highlight` on `highlight` and `on-sun` on `sun` (text, 4.5:1), `accent` on `highlight` (non-text, 3:1: the focus ring where it falls on the highlight band), `chart-1` to `chart-4` on `surface` (non-text, 3:1), `border-control` on `accent-soft` (non-text, 3:1: a secondary button's border on its hover fill), and `chart-1` beside `chart-2` and beside `chart-3` (non-text, 3:1: series that touch). `divider` is decorative and not in the list.
 
 ## Typography
 

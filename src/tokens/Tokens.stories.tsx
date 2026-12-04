@@ -45,7 +45,7 @@ const colorGroups: [title: string, tokens: [name: string, use: string][]][] = [
   [
     'Data and highlight',
     [
-      ['color-highlight', 'Mint band, positive delta, Active status'],
+      ['color-highlight', 'Highlight band, positive delta, Active status'],
       ['color-on-highlight', 'Text on highlight'],
       ['color-sun', 'Paused status, avatar'],
       ['color-on-sun', 'Text on sun'],
@@ -195,9 +195,9 @@ const paletteColorsPlay = (palette: Exclude<PaletteName, 'default'>, theme: 'lig
   await expect(computedAccent()).toBe(expected)
 }
 
-export const ColorsAmber: Story = { ...Colors, globals: { palette: 'amber', theme: 'light' }, play: paletteColorsPlay('amber', 'light') }
+export const ColorsBrick: Story = { ...Colors, globals: { palette: 'brick', theme: 'light' }, play: paletteColorsPlay('brick', 'light') }
 
-export const ColorsPetrolDark: Story = { ...Colors, globals: { palette: 'petrol', theme: 'dark' }, play: paletteColorsPlay('petrol', 'dark') }
+export const ColorsInkDark: Story = { ...Colors, globals: { palette: 'ink', theme: 'dark' }, play: paletteColorsPlay('ink', 'dark') }
 
 // The theme seam: data-theme on an ancestor decides every colour a component sees.
 // Palette is locked to default: a palette on <html> is inline and beats the data-theme block.
