@@ -34,6 +34,8 @@
   margin-block-start: var(--cl-space-2);
   max-inline-size: 60ch;
   color: var(--cl-color-text-muted);
+  /* A long name (getBoundingClientRect) breaks rather than push the page sideways at 320 px with 200% text. */
+  overflow-wrap: break-word;
 }
 
 .tokdoc__section {
@@ -613,4 +615,268 @@
   max-inline-size: 65ch;
   color: var(--cl-color-text-muted);
   overflow-wrap: anywhere;
+}
+
+/* Right-to-left & language: each component twice, left to right and right to left, side by side. */
+.tokdoc__pairs-rtl {
+  display: grid;
+  gap: var(--cl-space-6);
+}
+
+.tokdoc__direction-pair h3 {
+  margin: 0 0 var(--cl-space-2);
+  font-size: var(--cl-text-md);
+  font-weight: 600;
+}
+
+.tokdoc__directions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--cl-space-4);
+}
+
+.tokdoc__direction {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-3);
+  min-inline-size: 0;
+  /* Capped at 4vw, as the page padding: at 320 px with 200% text a Switch row needs the room. */
+  padding: min(var(--cl-space-4), 4vw);
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__direction-name {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+}
+
+.tokdoc__icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-4);
+}
+
+.tokdoc__icon-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-1);
+}
+
+/* An attribute selector, not :dir(): the minifier lowers :dir() to a :lang() list that does not match. */
+[dir='rtl'] .tokdoc__flip {
+  transform: scaleX(-1);
+}
+
+.tokdoc__translated {
+  display: grid;
+  gap: var(--cl-space-4);
+  box-sizing: border-box;
+  inline-size: min(100%, 18rem);
+  padding: var(--cl-space-4);
+  border: 1px dashed var(--cl-color-border-control);
+  border-radius: var(--cl-radius-panel);
+  hyphens: auto;
+}
+
+.tokdoc__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-2) var(--cl-space-6);
+  margin: 0 0 var(--cl-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+/* Target size: the measured hit areas, outlined. Dashed is 24 by 24 or more, dotted is smaller (passing by spacing or
+   failing), so the verdict is not colour alone. :not(:focus-visible) leaves the focus ring alone. */
+.tokdoc__targets[data-overlay] [data-hit]:not(:focus-visible) {
+  outline: 2px dashed var(--cl-color-accent);
+  outline-offset: 0;
+}
+
+.tokdoc__targets[data-overlay] :is([data-hit='fails'], [data-hit='spacing']):not(:focus-visible) {
+  outline-style: dotted;
+  outline-color: var(--cl-color-danger);
+}
+
+.tokdoc__targets {
+  margin-block-start: var(--cl-space-4);
+}
+
+.tokdoc__target-template {
+  display: grid;
+  gap: var(--cl-space-4);
+  margin-block-start: var(--cl-space-6);
+  /* The template brings its own padding and cards, so it runs to the page's edges (minus the page padding it cancels):
+     nested in a box of its own it was 40 px too wide at 320 px with 200% text. */
+  margin-inline: calc(-1 * min(var(--cl-space-4), 4vw));
+  padding-block-start: var(--cl-space-4);
+  border-block-start: 1px dashed var(--cl-color-border-control);
+  min-inline-size: 0;
+}
+
+/* User preferences: one block per preference, its rules, its live state and an example. */
+.tokdoc__pref {
+  display: grid;
+  gap: var(--cl-space-3);
+  max-inline-size: 65ch;
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__pref-example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-3);
+  padding: min(var(--cl-space-4), 4vw);
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__pref-example > * {
+  min-inline-size: 0;
+}
+
+/* Data visualization: the series markers use the Dashboard's shapes (filled circle, hollow square, diamond). */
+.tokdoc__marker {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.tokdoc__marker--1 {
+  border-radius: 50%;
+  background: var(--cl-color-chart-1);
+}
+
+.tokdoc__marker--2 {
+  border: 2px solid var(--cl-color-chart-2);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__marker--3 {
+  background: var(--cl-color-chart-3);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.tokdoc__marker--plain {
+  border-radius: 50%;
+}
+
+.tokdoc__series {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-3);
+}
+
+.tokdoc__series-swatch {
+  inline-size: 3rem;
+  block-size: 2rem;
+  border-radius: var(--cl-radius-control);
+}
+
+.tokdoc__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-2) var(--cl-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--cl-text-sm);
+}
+
+.tokdoc__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+}
+
+.tokdoc__chart {
+  display: grid;
+  gap: var(--cl-space-3);
+}
+
+.tokdoc__chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--cl-space-2);
+  min-block-size: 8rem;
+}
+
+/* Each column shrinks with the card: the bar is at most 2rem wide, and a name breaks only if it is wider than its column. */
+.tokdoc__chart-col {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  gap: var(--cl-space-1);
+  min-inline-size: 0;
+  max-inline-size: 5rem;
+  font-size: var(--cl-text-xs);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.tokdoc__chart-bar {
+  box-sizing: border-box;
+  inline-size: min(100%, 2rem);
+  border-radius: var(--cl-radius-control) var(--cl-radius-control) 0 0;
+}
+
+.tokdoc__chart-bar--1 {
+  background: var(--cl-color-chart-1);
+}
+
+.tokdoc__chart-bar--2 {
+  border: 2px solid var(--cl-color-chart-2);
+  border-block-end: 0;
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__chart-bar--3 {
+  background: var(--cl-color-chart-3);
+}
+
+.tokdoc__sim-stage {
+  display: grid;
+  gap: var(--cl-space-3);
+  min-inline-size: 0;
+  padding: min(var(--cl-space-3), 3vw);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__sim-swatches {
+  display: flex;
+  gap: var(--cl-space-2);
+}
+
+.tokdoc__sim-swatch {
+  inline-size: 2rem;
+  block-size: 1.5rem;
+  border-radius: var(--cl-radius-control);
+}
+
+/* Writing for the interface: the strings read from the sources. */
+.tokdoc__strings {
+  display: grid;
+  gap: var(--cl-space-1);
+  margin: var(--cl-space-2) 0 var(--cl-space-4);
+  padding-inline-start: var(--cl-space-6);
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__strings .tokdoc__used {
+  display: inline;
+}
+
+.tokdoc__mock-placeholder {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--cl-space-3);
+  color: var(--cl-color-text-muted);
 }

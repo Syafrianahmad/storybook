@@ -14,7 +14,7 @@
    such as "Preferences" on the line. A word breaks only when it still cannot fit. */
 .sf h1 {
   margin: 0;
-  font: 700 clamp(1.25rem, 10vw, var(--cl-text-3xl)) / 1.15 var(--cl-font-display);
+  font: 600 clamp(1.25rem, 10vw, var(--cl-text-3xl)) / 1.15 var(--cl-font-sans);
   overflow-wrap: break-word;
 }
 
@@ -102,7 +102,11 @@
   padding-inline-start: var(--cl-space-6);
 }
 
+/* A link in a list is a target of its own (WCAG 2.5.8), not a link in a sentence. As inline text it was 20 px tall and
+   passed only because the lines are 24 px apart; inline-block and block padding make each one 24 px or more itself. */
 .sf__problems a {
+  display: inline-block;
+  padding-block: var(--cl-space-1);
   color: inherit;
   font-weight: 600;
   text-decoration: underline;

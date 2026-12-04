@@ -31,7 +31,7 @@ export const Default: Story = {
   },
 }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 export const WithError: Story = {
   args: { error: 'Write a message of at least 10 characters.', defaultValue: 'Soon', required: true },
@@ -43,7 +43,7 @@ export const WithError: Story = {
   },
 }
 
-export const WithErrorDark: Story = { ...WithError, globals: { theme: 'dark' } }
+export const WithErrorDark: Story = { ...WithError, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 export const Disabled: Story = {
   args: { disabled: true, defaultValue: 'We are back on Monday.' },
@@ -54,7 +54,7 @@ export const Disabled: Story = {
   },
 }
 
-export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' } }
+export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // With maxLength and showCount: a visible count, read with the description, and a polite status that speaks only when
 // the text comes near the limit (the last 10 characters here) and when it reaches it, not on every key.
@@ -126,7 +126,7 @@ export const ErrorKeepsLayout: Story = {
         <Textarea {...args} label="Plain" hint={undefined} />
       </div>
       <div data-testid="error" style={{ width: 240 }}>
-        <Textarea {...args} label="Failed" hint={undefined} error="Too short." />
+        <Textarea {...args} label="Failed" hint={undefined} error="Write at least 20 characters." />
       </div>
     </div>
   ),
