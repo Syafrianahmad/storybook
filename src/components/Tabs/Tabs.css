@@ -22,7 +22,8 @@
 .tabs__tab {
   flex: none;
   min-height: 3rem;
-  margin-bottom: -1px;
+  /* No negative margin to lay the underline over the list's border: the list scrolls, so it clipped that 1px anyway, and the
+     overflow gave the list a vertical scrollbar. The 3px underline now sits on the border, whole. */
   padding-inline: var(--cl-space-6);
   border-radius: var(--cl-radius-control) var(--cl-radius-control) 0 0; /* the hover fill has rounded top corners */
   border: 0;

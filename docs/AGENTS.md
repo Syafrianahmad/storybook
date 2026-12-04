@@ -1,6 +1,6 @@
 # Rules for AI agents and contributors
 
-An accessible React component library (Button, TextField, Tabs, Dialog, Checkbox, RadioGroup, Accordion, MenuButton), documented in Storybook. Read [CONTEXT.md](../CONTEXT.md) for the vocabulary, then [ARCHITECTURE.md](ARCHITECTURE.md) and [TESTING.md](TESTING.md) before changing code.
+An accessible React component library (Button, TextField, Tabs, Dialog, Checkbox, RadioGroup, Accordion, MenuButton, Badge), documented in Storybook. Read [CONTEXT.md](../CONTEXT.md) for the vocabulary, then [ARCHITECTURE.md](ARCHITECTURE.md) and [TESTING.md](TESTING.md) before changing code.
 
 ## Commands
 
@@ -9,6 +9,7 @@ An accessible React component library (Button, TextField, Tabs, Dialog, Checkbox
 | `npm run storybook` | Docs and sandbox on :6006. This is the dev loop. |
 | `npm test` | Token tests, plus every story as a test in a real browser (with axe). |
 | `npm run lint` | ESLint. Delete `storybook-static/` first; see Gotchas. |
+| `npm run check:tokens` | Fails when CSS or non-story TSX in `src/components` or `src/templates` holds a literal colour (hex, `rgb()`, `hsl()`, `oklch()` and similar) instead of a `var(--cl-*)` token. `mask` declarations and the reasoned entries in `ALLOWED` (`scripts/check-tokens.mjs`) are exempt. Reads files only. |
 | `npm run build` | Typecheck `src` and `.storybook/`, library bundle, type declarations, copy `tokens.css` into `dist/`. |
 | `npm run lint:package` | publint on the built package. |
 | `npm run check:package` | Packs the tarball, installs it into an empty project, and checks types and runtime from there. It also compiles the README `tsx` examples against that install. Needs `dist/` and network access. |
@@ -24,7 +25,7 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
 
 1. **Smallest change that works.** No abstraction without a second use. No new dependency for what a few lines or a native feature can do.
 2. **Behaviour changes are test-first.** Agree the seam (what is tested, through which public surface), write a failing test, make it pass. Test through roles and names, not class names.
-3. **`tokens.css` is the source of colour for the package.** Colours live in `src/tokens/tokens.css`. The Storybook-only palettes (Petrol, Amber, Berry) keep a second copy of their values in `src/tokens/palettes.ts`; the default palette is `tokens.css` itself. The Storybook manager keeps a hand-copied set of light values (see Gotchas). Component CSS uses `var(--cl-*)`. A new colour pairing gets a row in `src/tokens/pairs.ts`, which `tokens.test.ts` checks in both themes. A new palette must pass `palettes.test.ts` (DESIGN-SYSTEM, Palettes). The `forced-colors` blocks are the exception: they use system colours (DESIGN-SYSTEM rule 2).
+3. **`tokens.css` is the source of colour for the package.** Colours live in `src/tokens/tokens.css`. The Storybook-only palettes (Petrol, Amber, Berry) keep a second copy of their values in `src/tokens/palettes.ts`; the default palette is `tokens.css` itself. The Storybook manager keeps a hand-copied set of light values (see Gotchas). Component CSS uses `var(--cl-*)`, and `npm run check:tokens` fails on a literal colour. Never add a hex to get around it: use or add a token, or, for a case no token can cover (like the `::backdrop` scrim), add one reasoned entry to `ALLOWED`. A new colour pairing gets a row in `src/tokens/pairs.ts`, which `tokens.test.ts` checks in both themes. A new palette must pass `palettes.test.ts` (DESIGN-SYSTEM, Palettes). The `forced-colors` blocks are the exception: they use system colours (DESIGN-SYSTEM rule 2).
 4. **Native elements first.** `button`, `input`, `dialog`. ARIA only where no native element does the job.
 5. **Never use `disabled` to mean busy.** It throws keyboard focus to `<body>`. See Button `loading`.
 6. **New component:** a checklist:
@@ -33,7 +34,7 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
    - README: a section with a compiled `tsx` example, and a row in the Components table.
    - `docs/PRD.md`: a row in the Components table, and the count in Goal 1.
    - `docs/manual-checks.md`: a row in the screen reader table.
-   - `scripts/check-browser.mjs`: the component's story id must appear in a scenario (`check:coverage` checks only the name), and a real-key scenario if the component has keyboard behaviour. Reflow reads `index.json`, so it is automatic. The first-control focus ring uses a hard-coded list (`FIRST_STOP`), so add the component there.
+   - `scripts/check-browser.mjs`: the component's story id must appear in a scenario (`check:coverage` checks only the name), and a real-key scenario if the component has keyboard behaviour. Reflow reads `index.json`, so it is automatic. The first-control focus ring uses a hard-coded list (`FIRST_STOP`) for interactive components; non-interactive components (`NON_INTERACTIVE` in `check-coverage.mjs`) are omitted from `FIRST_STOP`.
 7. **User-visible change:** add a changeset.
 8. **Docs move with code.** If an API, token, command or behaviour changes, update the matching file in `docs/` and the README in the same change.
 9. **Every audit starts with the graphify skill.** Run it from a scratch directory, never the repo root, on a copy of `src`, `scripts` and `.storybook`. Keep its `GRAPH_REPORT.md` and `graph.json` with the audit notes, dated, and record the node, edge and community counts, so audits can be compared over time. Graphify's call graph is incomplete (it missed `scenario()`), so never use it as dead-code evidence; check with `grep`.
@@ -64,7 +65,6 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
 - `eslint.config.js` may be protected by a hook. If you need to change it, ask the owner.
 - On Arch-based systems use `npx playwright install chromium` (no `--with-deps`, which needs root). CI uses `--with-deps`.
 - Do not `pkill -f` a pattern that appears in your own command line; it kills your shell.
-- `npm run build` uses `cp`: Linux and macOS only.
 - The first write of each new file may be blocked by a fact-forcing hook. State the facts, then repeat the call.
 - A shell command that contains `rm` is refused by a hook, even after the facts are stated. Move files with `mv` instead.
 - `user-event` cannot toggle a native `<details>`. Accordion's Enter and Space are proven only by `check:browser`.
@@ -74,4 +74,4 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
 
 ## Definition of done
 
-Lint, build, `lint:package`, `check:package`, `npm test`, `build-storybook`, `check:coverage` and `check:browser` pass (CI runs all eight). `npm run verify` runs all eight, in CI's order. New behaviour has a test that failed first. Docs are updated. No secrets in the diff.
+Lint, `check:tokens`, build, `lint:package`, `check:package`, `npm test`, `build-storybook`, `check:coverage` and `check:browser` pass (CI runs all nine). `npm run verify` runs all nine, in CI's order. New behaviour has a test that failed first. Docs are updated. No secrets in the diff.

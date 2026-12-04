@@ -4,7 +4,7 @@ Accessible React components, tested for keyboard use and ARIA, written in TypeSc
 
 **Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colours with a pass or fail result for each contrast pair, the Palettes page, type, spacing, shape and elevation, and motion. The Palette picker in the Storybook toolbar (Default, Petrol, Amber, Berry) changes the colours only, next to the Theme picker. It is part of the demo, not the package. The Dashboard page template is in Storybook only, not in the package.
 
-> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion` and `MenuButton` exist. `@your-scope` in `package.json` is a placeholder for a future npm scope.
+> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton` and `Badge` exist. `@your-scope` in `package.json` is a placeholder for a future npm scope.
 
 ## Run it
 
@@ -270,6 +270,26 @@ export function RowActions() {
 }
 ```
 
+### Badge
+
+A non-interactive `<span>` status label with an `aria-hidden="true"` icon and a visually hidden status prefix (`variantLabel`) so meaning never rests on colour alone.
+
+```tsx
+import { Badge } from '@your-scope/ui'
+
+export function StatusBadges() {
+  return (
+    <>
+      <Badge>In review</Badge>
+      <Badge variant="success">Published</Badge>
+      <Badge variant="danger" variantLabel="">Danger: failed</Badge>
+    </>
+  )
+}
+```
+
+`children` is required. `variant` is `info` (default), `success` or `danger` (unknown values fall back to `info`). `variantLabel` defaults to `Info`, `Success` or `Danger`; pass `""` when `children` already states the status. Native `<span>` attributes and `ref` pass through (`aria-label` and `aria-labelledby` require an explicit valid `role`).
+
 ## Components
 
 | Component | Status |
@@ -281,7 +301,8 @@ export function RowActions() {
 | `Checkbox` | A native checkbox with its label. Controlled with `checked`, or uncontrolled with `defaultChecked`. `hint`, `error` (marks it invalid) and `requiredLabel`. |
 | `RadioGroup` | Native radios in a fieldset, named by a legend. `value` to control it, or `defaultValue`. One tab stop; arrow keys choose. `name`, `disabled`, `required`, `hint`, `error`. |
 | `Accordion` | Native `<details>` sections. Each opens and closes on its own. |
-| `MenuButton` | A button that opens a menu, following the WAI-ARIA menu button pattern: arrow keys, Home and End, Escape returns focus to the button. With empty `items` the trigger is `aria-disabled` and does not open. Escape stops at the menu, so a Dialog around it stays open. |
+| `MenuButton` | A button that opens a menu, following the WAI-ARIA menu button pattern: arrow keys, Home and End, Escape returns focus to the button. With empty `items` the trigger is `aria-disabled` and does not open. Escape stops at the menu, so a Dialog around it stays open. Near the right edge of the screen the menu lines up with the button's end, so it stays on screen. |
+| `Badge` | Non-interactive `<span>` status label (`info`, `success`, `danger`) with an `aria-hidden="true"` variant icon and translatable `variantLabel`. |
 
 ## Known limits
 
@@ -289,9 +310,9 @@ export function RowActions() {
 - Checkbox and RadioGroup reserve no room for an error, so showing one moves what follows.
 - RTL is not tested. Tabs' arrow keys, the scroll that keeps the selected tab in view, and the tab fade assume left-to-right.
 - Tests run in Chromium only. Dialog's sticky close button and initial focus are not checked in Firefox or WebKit.
-- At 320 px, MenuButton's menu may still overflow the right edge when the button sits at that edge. The amount was not re-measured after the width fix.
 - Escape with focus on the MenuButton trigger does not close an open menu.
-- Dialog's Tab cycle follows DOM order for a positive `tabindex`, not the browser's order. A `hidden` element or the content of a closed `details` placed first in a Dialog is not skipped.
+- Dialog's Tab cycle follows DOM order for a positive `tabindex`, not the browser's order. Hidden controls are skipped with `checkVisibility()`; a browser without it (before Chrome 121, Firefox 125, Safari 17.4) does not skip a hidden control placed first.
+- MenuButton picks the side of its menu when it opens; resizing the window while it is open does not move it.
 
 ## Project docs
 

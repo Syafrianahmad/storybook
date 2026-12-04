@@ -32,6 +32,9 @@ export const Default: Story = {
     await expect(panel).toHaveAccessibleName('Overview')
     await expect(panel).toHaveTextContent('Tabs split one page into views')
     await expect(tabs[0]).toHaveAttribute('aria-controls', panel.id)
+    // The list scrolls sideways only: a tab 1px taller than the list once gave it a vertical scrollbar.
+    const list = canvas.getByRole('tablist')
+    await expect(list.scrollHeight).toBeLessThanOrEqual(list.clientHeight)
   },
 }
 
@@ -45,6 +48,27 @@ export const OneTabStop: Story = {
     await expect(canvas.getByRole('tabpanel')).toHaveFocus()
     await userEvent.tab({ shift: true })
     await expect(tabs[0]).toHaveFocus()
+  },
+}
+
+// A panel that holds a control is not a tab stop itself: Tab from the tab goes straight to the control, as the
+// WAI-ARIA tabs pattern asks. A panel of text keeps tabindex 0 (OneTabStop), so it can still be reached and scrolled.
+export const PanelWithControl: Story = {
+  args: {
+    items: [
+      { id: 'invite', label: 'Invite', content: <button type="button">Send invite</button> },
+      { id: 'about', label: 'About', content: 'Invites expire after 7 days.' },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('tabpanel')).not.toHaveAttribute('tabindex')
+    await userEvent.tab()
+    await expect(canvas.getByRole('tab', { name: 'Invite' })).toHaveFocus()
+    await userEvent.tab()
+    await expect(canvas.getByRole('button', { name: 'Send invite' })).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(canvas.getByRole('tabpanel')).toHaveAttribute('tabindex', '0')
   },
 }
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect, useState } from 'react'
 import { expect } from 'storybook/test'
-import { contrastRatio } from './contrast'
+import { contrastRatio, normalizeHex } from './contrast'
 import { DARK, LIGHT, parseBlock } from './parse'
 import { pairs, TEXT } from './pairs'
 import { PALETTES, type PaletteName, shownRatio } from './palettes'
@@ -108,10 +108,11 @@ function ContrastSection({ values }: { values: Record<string, string> }) {
   )
 }
 
-// Chrome returns tokens.css hex in lower case but keeps the case of inline values; the page shows upper case, as the sources write it.
+// Chrome returns the CSS text as written: lower case, and in the built Storybook minified (#FFFFFF becomes #fff). Inline palette
+// values keep their case. normalizeHex shows #RRGGBB in upper case, as the sources write it.
 const readComputed = (names: readonly string[]): Record<string, string> => {
   const style = getComputedStyle(document.documentElement)
-  return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(`--${name}`).trim().toUpperCase()]))
+  return Object.fromEntries(names.map((name) => [name, normalizeHex(style.getPropertyValue(`--${name}`))]))
 }
 
 // Computed values of the named custom properties on <html>. The storybook decorator changes the theme and palette

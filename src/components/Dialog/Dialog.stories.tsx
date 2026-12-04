@@ -278,6 +278,34 @@ export const SkipsUnfocusableControls: Story = {
   },
 }
 
+// Controls the person cannot see come first in the dialog: one inside `hidden`, one with `display: none`, one with
+// `visibility: hidden`. Focus on open skips them and lands on the safe action, and the Tab cycle wraps past them.
+export const SkipsHiddenControls: Story = {
+  render: (args) => (
+    <Page {...args}>
+      <div hidden>
+        <button type="button">Hidden option</button>
+      </div>
+      <button type="button" style={{ display: 'none' }}>
+        Undisplayed option
+      </button>
+      <button type="button" style={{ visibility: 'hidden' }}>
+        Invisible option
+      </button>
+    </Page>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
+    const dialog = await canvas.findByRole('dialog')
+    const keep = within(dialog).getByRole('button', { name: 'Keep workspace' })
+    await waitFor(() => expect(keep).toHaveFocus())
+    await userEvent.tab({ shift: true })
+    await expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+    await userEvent.tab()
+    await expect(keep).toHaveFocus()
+  },
+}
+
 // A title with no spaces wider than the dialog must wrap inside it, not widen the dialog or run under the close button.
 const unbrokenTitle = 'Analytics'.repeat(7)
 

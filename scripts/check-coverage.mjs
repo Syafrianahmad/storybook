@@ -57,6 +57,8 @@ const prd = readText('docs/PRD.md')
 // FIRST_STOP is the hand-written list of first controls, read without comments. The rest of check-browser must still
 // name the component in a scenario. That is a name check, not proof that a real key was pressed.
 const browser = stripComments(readText('scripts/check-browser.mjs'))
+// Non-interactive components have no focusable control and are omitted from FIRST_STOP on purpose.
+const NON_INTERACTIVE = new Set(['Badge'])
 const firstStop = browser.match(/const FIRST_STOP = \[[\s\S]*?\n\]/)?.[0] ?? ''
 const firstStopIds = [...firstStop.matchAll(/'(components-[^']+)'/g)].map((match) => match[1])
 const scenarios = browser.replace(firstStop, '')
@@ -96,7 +98,11 @@ for (const name of components) {
   check(`${title} has a dark twin (id ends in -dark)`, storyIds.some((storyId) => storyId.endsWith('-dark')))
   check(`README has a ### ${name} section or a Components row`, readme.includes(`\n### ${name}\n`) || readme.includes(`| \`${name}\` |`))
   check(`manual-checks.md has a table row for ${name}`, manual.split('\n').some((line) => line.startsWith('|') && line.includes(`components-${id}--`)))
-  check(`check-browser FIRST_STOP lists ${name}`, firstStopIds.some((storyId) => storyId.startsWith(`components-${id}--`)))
+  if (NON_INTERACTIVE.has(name)) {
+    check(`${name} is non-interactive (omitted from FIRST_STOP)`, !firstStopIds.some((storyId) => storyId.startsWith(`components-${id}--`)))
+  } else {
+    check(`check-browser FIRST_STOP lists ${name}`, firstStopIds.some((storyId) => storyId.startsWith(`components-${id}--`)))
+  }
   check(`${name} is named in a scenario`, scenarios.includes(`components-${id}--`))
   check(`docs/PRD.md has a row for ${name}`, prd.includes(`| **${name}** |`))
 }
