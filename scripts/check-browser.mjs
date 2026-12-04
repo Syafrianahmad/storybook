@@ -156,7 +156,7 @@ await scenario('Dialog that starts on a summary (real keys)', async () => {
       inside: !!document.activeElement?.closest('dialog'),
     }))
   const first = await focus()
-  check('opens with focus on the first heading', first.tag === 'SUMMARY' && first.text === 'Satu', `${first.tag} ${first.text}`)
+  check('opens with focus on the first heading', first.tag === 'SUMMARY' && first.text === 'First', `${first.tag} ${first.text}`)
   await page.keyboard.press('Shift+Tab')
   const back = await focus()
   check('Shift+Tab stays inside the dialog', back.inside, `${back.tag} ${back.text}`)
@@ -168,7 +168,7 @@ await scenario('Dialog that starts on a summary (real keys)', async () => {
     visits.push(await focus())
   }
   check('every Tab after the wrap stays inside the dialog', visits.every((v) => v.inside))
-  check('Tab reaches the heading again after the wrap', visits.filter((v) => v.tag === 'SUMMARY' && v.text === 'Satu').length >= 2, visits.map((v) => v.text).join(' > '))
+  check('Tab reaches the heading again after the wrap', visits.filter((v) => v.tag === 'SUMMARY' && v.text === 'First').length >= 2, visits.map((v) => v.text).join(' > '))
   await page.context().close()
 })
 
@@ -785,14 +785,14 @@ await scenario('Dashboard template at 320 px (real keys)', async () => {
 })
 
 // The built Storybook minifies tokens.css (#FFFFFF becomes #fff) and the Colors page reads the computed values, so a
-// contrast function that read only #RRGGBB showed "NaN:1 · Gagal" here while the dev-server story tests passed.
+// contrast function that read only #RRGGBB showed "NaN:1" and a fail badge here while the dev-server story tests passed.
 await scenario('Colors page in the built Storybook shows real contrast ratios', async () => {
   for (const id of ['foundations-tokens--colors', 'foundations-tokens--colors-dark', 'foundations-tokens--colors-brick']) {
     const page = await open(id, { ready: '.tokdoc__badge' })
     const text = await page.evaluate(() => document.querySelector('#storybook-root').innerText)
     const ratios = text.match(/[\d.]+:1, needs/g) ?? []
     check(`${id} has no NaN`, !text.includes('NaN'), (text.match(/.{0,20}NaN.{0,20}/) ?? [''])[0])
-    check(`${id} shows a ratio on every contrast card and no Gagal`, ratios.length > 0 && ratios.length === (await page.$$('.tokdoc__badge')).length && !text.includes('Gagal'), `${ratios.length} ratios`)
+    check(`${id} shows a ratio on every contrast card and no Fail`, ratios.length > 0 && ratios.length === (await page.$$('.tokdoc__badge')).length && !text.includes('Fail'), `${ratios.length} ratios`)
     // The value under each swatch, as the sources write it (normalizeHex), not the minified text.
     const values = await page.$$eval('.tokdoc__card:has(.tokdoc__swatch) p:nth-of-type(2) code', (codes) => codes.map((c) => c.textContent))
     check(`${id} shows each colour as #RRGGBB`, values.length > 0 && values.every((v) => /^#[0-9A-F]{6}$/.test(v)), values.find((v) => !/^#[0-9A-F]{6}$/.test(v)) ?? '')

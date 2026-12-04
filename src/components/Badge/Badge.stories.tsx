@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, userEvent } from 'storybook/test'
 import { Badge } from './Badge'
 
+// Stories tagged ['!dev', '!autodocs'] test a regression or an internal detail. They are hidden from the sidebar and the
+// docs page but keep the 'test' tag, so npm test runs them, and they stay in index.json for check:browser and check:coverage.
 const meta = {
   title: 'Components/Badge',
   component: Badge,
@@ -112,6 +114,7 @@ export const AllVariants: Story = {
 // React 19 passes `ref` as a plain prop, so Badge must hand it on to the native <span>.
 let badgeRef: HTMLSpanElement | null = null
 export const ForwardsRef: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => <Badge {...args} ref={(element) => { badgeRef = element }} />,
   play: async ({ canvas }) => {
     await expect(badgeRef).toBeInstanceOf(HTMLSpanElement)
@@ -121,6 +124,7 @@ export const ForwardsRef: Story = {
 
 // Valid native span attributes and className merge without altering the badge contract.
 export const ForwardsAttributes: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => (
     <Badge {...args} id="release-badge" lang="en" data-status="beta" className="custom-badge" />
   ),
@@ -140,6 +144,7 @@ const UnsafeBadge = Badge as unknown as (props: Record<string, unknown>) => Reac
 
 // aria-label / aria-labelledby require a role that allows naming (prohibited on generic <span>).
 export const NamingRequiresRole: Story = {
+  tags: ['!dev', '!autodocs'],
   render: () => (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       <Badge role="status" aria-label="Beta status">Beta</Badge>
@@ -181,6 +186,7 @@ export const VariantLabel: Story = {
 
 // Mixed children stay inside one .badge__label wrapper so flex gap only separates the icon from the label.
 export const MixedChildren: Story = {
+  tags: ['!dev', '!autodocs'],
   render: () => (
     <Badge>
       Release <strong>2.0</strong>
@@ -198,6 +204,7 @@ export const MixedChildren: Story = {
 
 // Unknown or prototype-named runtime variants fall back to info instead of dropping styles or SVG paths.
 export const InvalidVariantFallback: Story = {
+  tags: ['!dev', '!autodocs'],
   render: () => (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       <UnsafeBadge variant="unknown">Unknown</UnsafeBadge>
@@ -213,6 +220,7 @@ export const InvalidVariantFallback: Story = {
 
 // Badge is non-interactive, so Tab skips straight past it to the next control.
 export const NotInTabOrder: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => (
     <>
       <button type="button">Before</button>
@@ -253,12 +261,12 @@ export const LongText: Story = {
 // Dark theme twins so the axe gate checks contrast in both themes.
 export const DefaultDark: Story = { globals: { theme: 'dark' } }
 
-export const InfoDark: Story = { args: { variant: 'info', children: 'In review' }, globals: { theme: 'dark' } }
+export const InfoDark: Story = { args: { variant: 'info', children: 'In review' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
-export const SuccessDark: Story = { args: { variant: 'success', children: 'Published' }, globals: { theme: 'dark' } }
+export const SuccessDark: Story = { args: { variant: 'success', children: 'Published' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
-export const DangerDark: Story = { args: { variant: 'danger', children: 'Failed' }, globals: { theme: 'dark' } }
+export const DangerDark: Story = { args: { variant: 'danger', children: 'Failed' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
-export const VariantLabelDark: Story = { ...VariantLabel, globals: { theme: 'dark' } }
+export const VariantLabelDark: Story = { ...VariantLabel, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
-export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' } }
+export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

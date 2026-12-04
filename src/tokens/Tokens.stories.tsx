@@ -98,7 +98,7 @@ function ContrastSection({ values }: { values: Record<string, string> }) {
                 {shownRatio(raw)}:1, needs {min}:1
               </p>
               <p className={pass ? 'tokdoc__badge tokdoc__badge--pass' : 'tokdoc__badge tokdoc__badge--fail'}>
-                {pass ? 'Lulus' : 'Gagal'}
+                {pass ? 'Pass' : 'Fail'}
               </p>
             </li>
           )
@@ -167,8 +167,8 @@ type Story = StoryObj<typeof meta>
 // The toolbar theme decides the values shown, so the page always matches the theme it is in.
 // The play function fails when any pair in pairs.ts is below its floor, so the badges cannot lie.
 const colorsPlay: NonNullable<Story['play']> = async ({ canvas, canvasElement }) => {
-  await expect(canvas.getAllByText('Lulus')).toHaveLength(pairs.length)
-  await expect(canvas.queryAllByText('Gagal')).toHaveLength(0)
+  await expect(canvas.getAllByText('Pass')).toHaveLength(pairs.length)
+  await expect(canvas.queryAllByText('Fail')).toHaveLength(0)
   // The groups above are typed by hand: a colour token missing from them has no swatch, so the count catches it.
   await expect(canvasElement.querySelectorAll('.tokdoc__swatch').length).toBe(colorNames.length)
 }
@@ -195,13 +195,15 @@ const paletteColorsPlay = (palette: Exclude<PaletteName, 'default'>, theme: 'lig
   await expect(computedAccent()).toBe(expected)
 }
 
-export const ColorsBrick: Story = { ...Colors, globals: { palette: 'brick', theme: 'light' }, play: paletteColorsPlay('brick', 'light') }
+export const ColorsBrick: Story = { ...Colors, globals: { palette: 'brick', theme: 'light' }, play: paletteColorsPlay('brick', 'light'), tags: ['!dev', '!autodocs'] }
 
-export const ColorsInkDark: Story = { ...Colors, globals: { palette: 'ink', theme: 'dark' }, play: paletteColorsPlay('ink', 'dark') }
+export const ColorsInkDark: Story = { ...Colors, globals: { palette: 'ink', theme: 'dark' }, play: paletteColorsPlay('ink', 'dark'), tags: ['!dev', '!autodocs'] }
 
 // The theme seam: data-theme on an ancestor decides every colour a component sees.
 // Palette is locked to default: a palette on <html> is inline and beats the data-theme block.
+// Test-only stories (tags: ['!dev', '!autodocs']): hidden from the sidebar, still run by npm test and listed in index.json.
 export const ThemeSwitch: Story = {
+  tags: ['!dev', '!autodocs'],
   globals: { palette: 'default' },
   play: async () => {
     const root = document.documentElement

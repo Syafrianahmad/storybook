@@ -10,6 +10,8 @@ const items = [
   { id: 'screen-reader', label: 'Screen reader', content: 'Each tab announces its position.' },
 ]
 
+// Stories tagged ['!dev', '!autodocs'] test a regression or an internal detail. They are hidden from the sidebar and the
+// docs page but keep the 'test' tag, so npm test runs them, and they stay in index.json for check:browser and check:coverage.
 const meta = {
   title: 'Components/Tabs',
   component: Tabs,
@@ -40,6 +42,7 @@ export const Default: Story = {
 
 // One tab stop: Tab enters on the selected tab, the next Tab goes to the panel, Shift+Tab comes back.
 export const OneTabStop: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvas }) => {
     const tabs = canvas.getAllByRole('tab')
     await userEvent.tab()
@@ -74,6 +77,7 @@ export const PanelWithControl: Story = {
 
 // Selection follows focus. Arrow keys wrap at both ends, Home and End jump to the ends, a click selects.
 export const Navigation: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { onChange: fn() },
   play: async ({ args, canvas }) => {
     const selectedName = () => canvas.getByRole('tabpanel')
@@ -124,6 +128,7 @@ export const OverflowHint: Story = {
 
 // When every tab fits there is nothing to hint at.
 export const NoHintWhenTabsFit: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => (
     <div style={{ maxWidth: 800 }}>
       <Tabs {...args} />
@@ -161,6 +166,7 @@ function AppControlledTabs(args: TabsProps) {
 }
 
 export const ControlledByApp: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { onChange: fn() },
   render: (args) => <AppControlledTabs {...args} />,
   play: async ({ args, canvas }) => {
@@ -181,6 +187,7 @@ function LateItemsTabs(args: TabsProps) {
 }
 
 export const ItemsArriveLater: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => <LateItemsTabs {...args} />,
   play: async ({ canvas }) => {
     await waitFor(() => expect(canvas.getAllByRole('tab')).toHaveLength(3))
@@ -191,6 +198,7 @@ export const ItemsArriveLater: Story = {
 
 // A value that matches no item must not leave the list without a tab stop: the first tab takes over.
 export const UnknownValue: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { value: 'missing' },
   play: async ({ canvas }) => {
     await userEvent.tab()
@@ -212,6 +220,7 @@ function GrowingTabs(args: TabsProps) {
 }
 
 export const FadeWhenItemsGrow: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => (
     <div style={{ width: 220 }}>
       <GrowingTabs {...args} />
@@ -223,10 +232,11 @@ export const FadeWhenItemsGrow: Story = {
   },
 }
 
-export const FadeWhenItemsGrowDark: Story = { ...FadeWhenItemsGrow, globals: { theme: 'dark' } }
+export const FadeWhenItemsGrowDark: Story = { ...FadeWhenItemsGrow, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // The selected tab starts off screen: the list scrolls to it, and the page does not move.
 export const SelectedOffScreen: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { items: manyItems, defaultValue: 'tab-10' },
   render: (args) => (
     <div>
@@ -246,7 +256,7 @@ export const SelectedOffScreen: Story = {
   },
 }
 
-export const SelectedOffScreenDark: Story = { ...SelectedOffScreen, globals: { theme: 'dark' } }
+export const SelectedOffScreenDark: Story = { ...SelectedOffScreen, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // A panel word wider than the panel wraps inside it, so the panel and the page do not widen.
 export const LongPanel: Story = {
@@ -265,6 +275,7 @@ export const LongPanel: Story = {
 // The same long word in a Tabs panel that sits in a flex row beside a sidebar, with no min-width on Tabs. The Tabs must
 // shrink to the row, or the page grows wider than the screen. Also checked by the reflow check at 320 px.
 export const LongPanelInFlexRow: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { items: [{ id: 'long', label: 'Panjang', content: 'Analytics'.repeat(7) }] },
   render: (args) => (
     <div style={{ width: 300, display: 'flex' }}>
@@ -284,4 +295,4 @@ export const SecondSelected: Story = { args: { defaultValue: 'keyboard' } }
 
 export const DefaultDark: Story = { globals: { theme: 'dark' } }
 
-export const SecondSelectedDark: Story = { args: { defaultValue: 'keyboard' }, globals: { theme: 'dark' } }
+export const SecondSelectedDark: Story = { args: { defaultValue: 'keyboard' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

@@ -1,4 +1,4 @@
-# DESIGN.md — Agent Contract for `@your-scope/ui`
+# DESIGN.md — Agent Contract for StorybookUI (`storybookui`)
 
 Machine- and human-readable design contract for AI coding agents and contributors working in this repository.
 

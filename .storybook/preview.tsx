@@ -61,6 +61,8 @@ const preview: Preview = {
     },
   ],
   parameters: {
+    // Introduction (src/docs/Introduction.mdx) first, then the tokens, the components and the page templates.
+    options: { storySort: { order: ['Introduction', 'Foundations', 'Components', 'Templates'] } },
     controls: {
       matchers: {
        color: /(background|color)$/i,

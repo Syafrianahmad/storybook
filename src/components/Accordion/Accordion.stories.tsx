@@ -8,6 +8,8 @@ const items = [
   { id: 'theme', title: 'Does it support dark mode?', content: 'Yes. Set data-theme="dark" on any ancestor.' },
 ]
 
+// Stories tagged ['!dev', '!autodocs'] test a regression or an internal detail. They are hidden from the sidebar and the
+// docs page but keep the 'test' tag, so npm test runs them, and they stay in index.json for check:browser and check:coverage.
 const meta = {
   title: 'Components/Accordion',
   component: Accordion,
@@ -28,6 +30,7 @@ export const Default: Story = {
 
 // Each heading takes a Tab stop in order. A click opens one section and leaves the others closed.
 export const Opening: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvas }) => {
     await userEvent.tab()
     await expect(canvas.getByText('What is it?')).toHaveFocus()
@@ -76,4 +79,4 @@ export const LongText: Story = {
   },
 }
 
-export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' } }
+export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

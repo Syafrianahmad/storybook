@@ -13,10 +13,21 @@ const DIVIDER = '#E2DFD8' // --cl-color-divider
 const BORDER = '#77726A' // --cl-color-border-control
 const ACCENT = '#0E5C4C' // --cl-color-accent
 
+// Brand mark: a rounded square in the accent with a lower-case "sb", and the name beside it. Drawn as SVG text in the
+// system sans, because an <img> cannot load Instrument Sans; textLength keeps the name the same width on every system.
+const BRAND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="168" height="32" viewBox="0 0 168 32">
+<rect width="32" height="32" rx="8" fill="${ACCENT}"/>
+<text x="16" y="21.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="15" font-weight="700" fill="${SURFACE}">sb</text>
+<text x="42" y="22" font-family="system-ui, sans-serif" font-size="17" font-weight="600" fill="${TEXT}" textLength="124" lengthAdjust="spacingAndGlyphs">StorybookUI</text>
+</svg>`
+
 addons.setConfig({
   theme: create({
     base: 'light',
-    brandTitle: 'Component Library',
+    brandTitle: 'StorybookUI', // the image's alt text and the browser tab title
+    brandUrl: 'https://github.com/Syafrianahmad/storybook',
+    brandImage: `data:image/svg+xml,${encodeURIComponent(BRAND_SVG)}`,
+    brandTarget: '_blank',
     colorPrimary: ACCENT,
     colorSecondary: ACCENT,
     appBg: BG,

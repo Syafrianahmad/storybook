@@ -81,12 +81,12 @@ import type { AccordionItem, BadgeProps, ButtonProps, CheckboxProps, DialogProps
 const items: TabItem[] = [{ id: 'a', label: 'A', content: 'Tab A' }]
 const badge: BadgeProps = { variant: 'success', variantLabel: 'Sukses', children: 'Published' }
 const button: ButtonProps = { variant: 'danger', size: 'lg', loading: true }
-const field: TextFieldProps = { label: 'Email', hint: 'hint', error: 'error', required: true, requiredLabel: '(wajib)' }
+const field: TextFieldProps = { label: 'Email', hint: 'hint', error: 'error', required: true, requiredLabel: '(mandatory)' }
 const tabs: TabsProps = { label: 'Demo', items, value: 'a', onChange: (id: string) => id }
 const dialog: DialogProps = { open: true, onClose: () => {}, title: 'Title', closeLabel: 'Tutup' }
-const box: CheckboxProps = { label: 'Box', defaultChecked: true, hint: 'hint', error: 'error', required: true, requiredLabel: '(wajib)' }
+const box: CheckboxProps = { label: 'Box', defaultChecked: true, hint: 'hint', error: 'error', required: true, requiredLabel: '(mandatory)' }
 const radios: RadioItem[] = [{ value: 'x', label: 'X' }]
-const group: RadioGroupProps = { label: 'Pick', items: radios, name: 'pick', disabled: false, required: true, requiredLabel: '(wajib)', hint: 'hint', error: 'error' }
+const group: RadioGroupProps = { label: 'Pick', items: radios, name: 'pick', disabled: false, required: true, requiredLabel: '(mandatory)', hint: 'hint', error: 'error' }
 const sections: AccordionItem[] = [{ id: 'a', title: 'A', content: 'Body' }]
 const menu: MenuItem[] = [{ id: 'a', label: 'A' }]
 // ref is a plain prop in React 19. If the typings dropped it, these lines would stop compiling.

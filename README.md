@@ -1,10 +1,10 @@
-# @your-scope/ui
+# StorybookUI
 
 Accessible React components, tested for keyboard use and ARIA, written in TypeScript.
 
-**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colours with a pass or fail result for each contrast pair, the Palettes page, type, spacing, shape and elevation, and motion. The Palette picker in the Storybook toolbar (Default, Ink, Brick) changes the colours only, next to the Theme picker. It is part of the demo, not the package. The Dashboard page template is in Storybook only, not in the package.
+**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). It opens on an Introduction page (what this is, the numbers behind it, a Dashboard preview and links). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colours with a pass or fail result for each contrast pair, the Palettes page, type, spacing, shape and elevation, and motion. The Palette picker in the Storybook toolbar (Default, Ink, Brick) changes the colours only, next to the Theme picker. It is part of the demo, not the package. The Dashboard page template is in Storybook only, not in the package.
 
-> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton` and `Badge` exist. `@your-scope` in `package.json` is a placeholder for a future npm scope.
+> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton` and `Badge` exist. The npm name is `storybookui` (lower case, as npm requires); it is `private` until a release.
 
 ## Run it
 
@@ -24,8 +24,8 @@ React 19 is a peer dependency.
 Import both stylesheets once, at the root of your app:
 
 ```tsx
-import '@your-scope/ui/tokens.css'
-import '@your-scope/ui/index.css'
+import 'storybookui/tokens.css'
+import 'storybookui/index.css'
 ```
 
 `tokens.css` holds the design tokens (`--cl-*`) and `index.css` the component styles. They are separate files so the library never touches your `:root` without you asking.
@@ -40,7 +40,7 @@ TypeScript checks CSS imports by default. Vite projects already declare them (th
 
 ```tsx
 import { useState } from 'react'
-import { Button } from '@your-scope/ui'
+import { Button } from 'storybookui'
 
 export function SaveButton() {
   const [saving, setSaving] = useState(false)
@@ -67,7 +67,7 @@ TextField never validates. You decide when to pass `error`. Showing it after blu
 
 ```tsx
 import { useState } from 'react'
-import { TextField } from '@your-scope/ui'
+import { TextField } from 'storybookui'
 
 export function EmailField() {
   const [value, setValue] = useState('')
@@ -99,7 +99,7 @@ export function EmailField() {
 `label` names the tab list for screen readers. Selection follows focus, so each panel should already be loaded.
 
 ```tsx
-import { Tabs } from '@your-scope/ui'
+import { Tabs } from 'storybookui'
 
 export function AboutTabs() {
   return (
@@ -119,7 +119,7 @@ export function AboutTabs() {
 
 ```tsx
 import { useState } from 'react'
-import { Tabs } from '@your-scope/ui'
+import { Tabs } from 'storybookui'
 
 export function ControlledTabs() {
   const [value, setValue] = useState('overview')
@@ -144,7 +144,7 @@ You own `open`. Put the safest action first in `actions`: it receives focus when
 
 ```tsx
 import { useState } from 'react'
-import { Button, Dialog } from '@your-scope/ui'
+import { Button, Dialog } from 'storybookui'
 
 export function DeleteWorkspace({ name, onDelete }: { name: string; onDelete: () => void }) {
   const [open, setOpen] = useState(false)
@@ -189,7 +189,7 @@ A native checkbox with its label. It is uncontrolled unless you pass `checked`; 
 
 ```tsx
 import { useState } from 'react'
-import { Checkbox } from '@your-scope/ui'
+import { Checkbox } from 'storybookui'
 
 export function ReleaseNotesOptIn() {
   const [checked, setChecked] = useState(false)
@@ -204,7 +204,7 @@ One choice from a list, named by `label`. Arrow keys move and choose, and the gr
 
 ```tsx
 import { useState } from 'react'
-import { RadioGroup } from '@your-scope/ui'
+import { RadioGroup } from 'storybookui'
 
 export function ContactPreference() {
   const [value, setValue] = useState('email')
@@ -228,7 +228,7 @@ export function ContactPreference() {
 Sections that open and close. Each heading is a native `<details>` summary, so the keyboard and screen readers work without extra code. Sections open independently.
 
 ```tsx
-import { Accordion } from '@your-scope/ui'
+import { Accordion } from 'storybookui'
 
 export function Faq() {
   return (
@@ -248,7 +248,7 @@ A button that opens a menu of actions. Arrow keys move through the items, Escape
 
 ```tsx
 import { useState } from 'react'
-import { MenuButton } from '@your-scope/ui'
+import { MenuButton } from 'storybookui'
 
 export function RowActions() {
   const [last, setLast] = useState('none yet')
@@ -275,7 +275,7 @@ export function RowActions() {
 A non-interactive `<span>` status label with an `aria-hidden="true"` icon and a visually hidden status prefix (`variantLabel`) so meaning never rests on colour alone.
 
 ```tsx
-import { Badge } from '@your-scope/ui'
+import { Badge } from 'storybookui'
 
 export function StatusBadges() {
   return (
