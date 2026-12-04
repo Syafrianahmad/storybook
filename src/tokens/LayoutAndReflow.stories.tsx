@@ -12,6 +12,8 @@ const sources: Record<string, string> = {
   '../tokens/TokenDocs.css': docsCss,
 }
 const fileName = (path: string) => path.split('/').pop() ?? path
+// The component style sheets, by file name: their widths are guards, never a page's width.
+const componentFiles = new Set(Object.keys(sources).filter((path) => path.includes('/components/')).map(fileName))
 
 type Rule = { file: string; at: string[]; selector: string; body: string }
 
@@ -43,11 +45,20 @@ function readRules(file: string, text: string, at: string[] = []): Rule[] {
 const allRules = Object.entries(sources).flatMap(([path, text]) => readRules(fileName(path), text))
 const declared = (rule: Rule, property: string) => rule.body.match(new RegExp(`(?:^|;|\\s)${property}\\s*:\\s*([^;]+)`))?.[1].trim()
 
-// The page widths: a layout's root class (one class, no __ part) with a maximum width.
+const maxWidthOf = (rule: Rule) => declared(rule, 'max-width') ?? declared(rule, 'max-inline-size')
+
+// A page width: in a template's or the docs' style sheet (never a component's), on a root class (one class, no __
+// part, outside any query), a fixed length (rem, em, ch or px, not a percentage), and centred (margin-inline: auto).
+// Each part is read from the CSS, so a new template with its own width appears here without a list to update.
+const LENGTH = /^\d+(\.\d+)?(rem|em|ch|px)$/
 const pageWidths = allRules
-  .filter((rule) => /^\.[a-z]+$/.test(rule.selector) && rule.at.length === 0)
-  .map((rule) => ({ rule, value: declared(rule, 'max-width') ?? declared(rule, 'max-inline-size') }))
-  .filter((entry): entry is { rule: Rule; value: string } => !!entry.value)
+  .filter((rule) => !componentFiles.has(rule.file) && /^\.[a-z]+$/.test(rule.selector) && rule.at.length === 0)
+  .filter((rule) => declared(rule, 'margin-inline') === 'auto')
+  .map((rule) => ({ rule, value: maxWidthOf(rule) }))
+  .filter((entry): entry is { rule: Rule; value: string } => !!entry.value && LENGTH.test(entry.value))
+
+// The components' guards: a 100% cap, so a component is never wider than the box it is put in. Not page widths.
+const widthGuards = allRules.filter((rule) => componentFiles.has(rule.file) && maxWidthOf(rule) === '100%')
 const LAYOUT_NAMES: Record<string, string> = { '.dash': 'Dashboard template', '.sf': 'Settings form template', '.tokdoc': 'Foundations pages' }
 const toPx = (value: string) => (value.endsWith('rem') ? `${parseFloat(value) * 16}px at the default text size` : value)
 
@@ -173,7 +184,7 @@ function LayoutDocs() {
         <p>A page centres in its maximum width; below it, the page is the screen's width and its columns shrink.</p>
         <ul className="tokdoc__grid">
           {pageWidths.map(({ rule, value }) => (
-            <li key={`${rule.file}${rule.selector}`} className="tokdoc__card">
+            <li key={`${rule.file}${rule.selector}`} className="tokdoc__card" data-page-width={value} data-selector={rule.selector} data-file={rule.file}>
               <p>{LAYOUT_NAMES[rule.selector] ?? rule.selector}</p>
               <p>
                 <code>{rule.selector}</code> in {rule.file}
@@ -185,6 +196,10 @@ function LayoutDocs() {
             </li>
           ))}
         </ul>
+        <p className="tokdoc__note">
+          Components never grow past their container: {widthGuards.map((rule) => `${rule.selector} (${rule.file})`).join(', ')} cap
+          their width at 100%, so they shrink with the box they are in rather than set a width of their own.
+        </p>
       </TokenSection>
       <TokenSection title="Grids in the templates">
         <p>
@@ -262,12 +277,25 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-// The values come from the sources: the three page widths, the Dashboard's breakpoint and the Table's container query.
-// The slider is a real range input: narrowing the box lowers the column count.
+// The values come from the sources: the page widths, the Dashboard's breakpoint and the Table's container query.
+// Page widths are fixed lengths from template and docs style sheets only: a component's 100% guard (Alert, Badge,
+// Table) once showed up there as a page width. The slider is a real range input: narrowing the box lowers the columns.
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
+    const cards = [...canvasElement.querySelectorAll<HTMLElement>('[data-page-width]')]
+    const componentSelectors = new Set(allRules.filter((rule) => componentFiles.has(rule.file)).map((rule) => rule.selector))
+    await expect(cards.length).toBeGreaterThan(0)
+    for (const card of cards) {
+      await expect(card.dataset.pageWidth).toMatch(LENGTH)
+      await expect(card.dataset.pageWidth).not.toMatch(/%/)
+      await expect(componentFiles.has(card.dataset.file ?? '')).toBe(false)
+      await expect(componentSelectors.has(card.dataset.selector ?? '')).toBe(false)
+    }
+    // The known pages are there; a new template may add one.
+    await expect(cards.map((card) => card.dataset.selector)).toEqual(expect.arrayContaining(['.dash', '.sf', '.tokdoc']))
     await expect(canvas.getByText('Dashboard template')).toBeVisible()
     await expect(canvas.getByText('Settings form template')).toBeVisible()
+    await expect(canvas.getByText(/^Components never grow past their container/)).toHaveTextContent('.alert (Alert.css)')
     await expect(canvas.getAllByText('@media (width >= 64rem)').length).toBeGreaterThan(0)
     await expect(canvas.getByText('@container cl-table (width < 24em)')).toBeVisible()
     const slider = canvas.getByRole('slider', { name: /Width of the box/ })
