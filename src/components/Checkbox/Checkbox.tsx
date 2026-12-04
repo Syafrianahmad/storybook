@@ -24,6 +24,7 @@ export function Checkbox({
   className,
   'aria-describedby': describedByProp,
   'aria-invalid': ariaInvalid,
+  onChange,
   ...rest
 }: CheckboxProps) {
   const generatedId = useId()
@@ -40,6 +41,11 @@ export function Checkbox({
           {...rest}
           aria-invalid={error ? true : ariaInvalid}
           aria-describedby={describedBy || undefined}
+          onChange={(event) => {
+            // Marks a change by the person, so only that one plays the check motion (not a box that loads checked).
+            event.currentTarget.dataset.changed = ''
+            onChange?.(event)
+          }}
         />
         <span className="checkbox__label">
           {label}

@@ -53,6 +53,8 @@ Light is the default. Dark overrides only the colours, the two shadows and `colo
 
 No violet, purple or pink, and no Tailwind default hues (the old `#4338CA` accent was Tailwind's indigo-700). Shadows are tinted with the stone of `color-text`, not a colour. Chart series that touch in the Dashboard (1 beside 2 in the bars, 1 beside 3 in the donut) differ by at least 3:1 in lightness, so they part without hue; chart 1 is dark and 2 and 3 are mid-tone in light, the other way round in dark.
 
+Each chart series also has a shape, so colour is never the only difference: in the Dashboard bars, series 1 is filled and series 2 is hollow with a 2px border; the legend swatches are a filled circle, a hollow square and a diamond; in the donut, Paused is a thinner band than Active, with a gap between them. A line whose axis does not start at 0 gets gridlines and no area fill (the response chart and the sparklines), because a fill to a cut-off baseline overstates the change.
+
 Data colours (`highlight`, `sun`, `chart-*`) are fills, lines or decoration. Text on `highlight` or `sun` uses its `on-*` token. Do not put accent or body text on a data colour.
 
 ## Palettes (Storybook only)
@@ -96,10 +98,11 @@ Status: the token is declared and shown on the Typography page. The Foundations 
 
 - Space (4px base): `space-1` 0.25, `-2` 0.5, `-3` 0.75, `-4` 1, `-6` 1.5, `-8` 2, `-12` 3, `-16` 4 rem.
 - Radius, declared once in `:root` (the dark block inherits them):
-  - `radius-control` 0.75rem (12px): small controls and their hover fills.
-  - `radius-panel` 1rem (16px): popups and panels.
+  - `radius-control` 0.75rem (12px): every control and its hover fill: Button, the MenuButton trigger, TextField, Checkbox and RadioGroup rows, Tabs, menu items, links styled as controls and the Dashboard nav rows.
+  - `radius-panel` 1rem (16px): popups and panels (the menu, Accordion items).
   - `radius-card` 1.5rem (24px): large surfaces such as cards and dialogs.
-  - `radius-pill` 999px: buttons, pills and avatars.
+  - `radius-pill` 999px: round shapes in templates (the status tags and deltas, which are badges, and chart bar tops). Not for controls.
+  - Badge is the one pill in the library. Its radius is half its one-line height (`0.5lh` plus the block padding and border), so one line is a pill and a wrapped label keeps corners that do not cut into the text. A 999px radius would make a wrapped badge a stadium.
   - Nested corners: the inner radius is the outer radius minus the padding between them.
 - Shadow, layered in both themes:
   - `shadow-panel`: in light, three soft drop shadows. In dark, a 1px inner top highlight and one drop shadow.
@@ -115,12 +118,24 @@ Status: the token is declared and shown on the Typography page. The Foundations 
 | Token | Value | Use |
 | --- | --- | --- |
 | `motion-press` | 100ms | Button press |
-| `motion-exit` | 150ms | Leaving |
-| `motion-enter` | 200ms | Entering (dialog) |
-| `ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Default |
-| `ease-in` | `cubic-bezier(0.7, 0, 0.84, 0)` | Leaving |
+| `motion-exit` | 150ms | Leaving, and small things that appear (check, radio dot, menu) |
+| `motion-enter` | 200ms | Entering (dialog), the Tabs underline, the Accordion content |
+| `ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Default: anything that enters or follows input |
+| `ease-in` | `cubic-bezier(0.7, 0, 0.84, 0)` | Leaving (the dialog closing) |
 
-Animate only `transform` and `opacity`. Every animated component has a `prefers-reduced-motion: reduce` block: the spinner stops, the dialog only fades.
+Animate only `transform` and `opacity`, CSS only, with no animation library. One exception: the Accordion content height (`block-size`), because a panel that grows must push the items below it or they jump. No bounce, no overshoot, no decorative loops (the loading spinner is a state, and it stops under reduced motion).
+
+| Component | Technique | Duration, easing | Reduced motion | Browsers |
+| --- | --- | --- | --- | --- |
+| Button | `:active` `scale(0.98)`, a `transform` transition | press 100ms, ease-out | no transition (instant) | all |
+| Checkbox, RadioGroup | keyframes from `scale(0.8)` and opacity 0.6 on `[data-changed]:checked`. The browser draws the check, so the whole box moves. `data-changed` is set by the first change, so a box that loads checked does not move | exit 150ms, ease-out | no animation | all |
+| Tabs | one `::after` bar on the list, `translateX(--tabs-x) scaleX(--tabs-w)` from the selected tab's `offsetLeft` and `offsetWidth` (measured in a layout effect and by a ResizeObserver). It scrolls with the list. Before the first measure each selected tab keeps its own border | enter 200ms, ease-out | no transition | all; forced colours draw no bar and keep the Highlight border |
+| Dialog | transitions on `opacity`, `transform`, `overlay` and `display` (`allow-discrete`) with `@starting-style`: in from `scale(0.96)`, out to `scale(0.96)`; the `::backdrop` fades | in: enter 200ms, ease-out; out: exit 150ms, ease-in | fade only | in: Chrome 117+, Safari 17.5+, Firefox 129+; out: Chrome 117+ (Firefox and Safari hide it at once, no `overlay`) |
+| MenuButton | `@starting-style` from opacity 0 and `translateY(-0.25rem)`; the menu is removed on close, so there is no exit. No scale, because the menu's edges are measured to pick its side | exit 150ms, ease-out | fade only | Chrome 117+, Safari 17.5+, Firefox 129+; older browsers show it at once |
+| Accordion | `interpolate-size: allow-keywords` and `::details-content` (`block-size` 0 to `auto`, `content-visibility` allow-discrete) inside `@supports`; chevron `rotate` | enter 200ms, ease-out | instant, chevron instant | height: Chrome 131+; Firefox and Safari open at once |
+| Badge | none | — | — | — |
+
+Focus never waits for motion: showModal() and the menu focus their first control at once (an element at opacity 0 can take focus), and close() returns focus before the fade ends. `check:browser` reads the computed transition or animation of each row, with and without reduced motion.
 
 ## Sizes
 
@@ -129,6 +144,7 @@ Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), 
 ## Component patterns
 
 - **States.** Stories show the states that matter for each component (for example default, error, disabled, loading, checked). Some states have a `...Dark` twin story, so axe checks their colours in dark too. Hover has no story of its own: its colours are token pairings in `src/tokens/pairs.ts`. The focus ring is checked by `check:browser`.
+- **Disabled is a dashed outline.** A disabled Button, MenuButton trigger and TextField have a dashed `border-control` border on `bg`, with `text-muted` text; the TextField label turns `text-muted` too. Checkbox and RadioGroup draw their own disabled box and circle (dashed `border-control`, no fill, with the check or dot in `text-muted`), because the browser's grey reaches only about 3:1 against the dark page and leaves the label looking enabled. Under forced colours they fall back to the browser's control, which uses `GrayText`. All of these are token pairs already checked: `border-control` on `bg` and `surface` (3:1), `text-muted` on `bg` and `surface` (4.5:1). `check:browser` measures them in the dark Disabled stories.
 - **Loading is not disabled.** The button keeps focus, ignores activation, hides the label (still the accessible name) and shows a spinner, so its width never changes.
 - **Error slot.** TextField reserves one line for its error (`min-height: 1.5rem`), so a one-line error moves nothing. A two-line error moves the content below by 36.9 px at 320 px. Checkbox and RadioGroup reserve no room, so showing an error moves what follows.
 - **No wrapper.** Checkbox renders a fragment, so the label keeps its place when a hint or error appears. A changed root remounts the input and drops focus to `body`.

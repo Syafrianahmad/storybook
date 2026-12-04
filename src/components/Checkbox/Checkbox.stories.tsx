@@ -64,13 +64,25 @@ export const RefReachesInput: Story = {
 }
 
 // Same states in both themes, so the axe gate checks the box and label in light and dark.
-export const Checked: Story = { args: { defaultChecked: true } }
+// A box that loads checked does not play the check motion: only a change by the person marks it (data-changed).
+export const Checked: Story = {
+  args: { defaultChecked: true },
+  play: async ({ canvas }) => {
+    const box = canvas.getByRole('checkbox', { name: label })
+    await expect(box).not.toHaveAttribute('data-changed')
+    await expect(getComputedStyle(box).animationName).toBe('none')
+    await userEvent.click(box)
+    await userEvent.click(box)
+    await expect(box).toBeChecked()
+    await expect(box).toHaveAttribute('data-changed')
+  },
+}
 
 export const DefaultDark: Story = { globals: { theme: 'dark' } }
 
 export const CheckedDark: Story = { args: { defaultChecked: true }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
-// A disabled box is skipped by Tab and ignores clicks; the browser draws it greyed out.
+// A disabled box is skipped by Tab and ignores clicks. It is drawn as a dashed square with a muted label, not the browser's grey box.
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvas }) => {
@@ -84,6 +96,19 @@ export const Disabled: Story = {
 }
 
 export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
+
+// Disabled and checked: the drawn check shows the value, and a click does not clear it.
+export const DisabledChecked: Story = {
+  args: { disabled: true, defaultChecked: true },
+  play: async ({ canvas }) => {
+    const box = canvas.getByRole('checkbox', { name: label })
+    await expect(box).toBeDisabled()
+    await userEvent.click(canvas.getByText(label))
+    await expect(box).toBeChecked()
+  },
+}
+
+export const DisabledCheckedDark: Story = { ...DisabledChecked, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // The word is added to the accessible name, so it is read with the label.
 export const Required: Story = {

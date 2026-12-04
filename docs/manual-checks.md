@@ -49,7 +49,7 @@ The "You should hear" column is what the code and the accessibility tree (role, 
 
 Dashboard, not yet proven: the status message changes in the same task that closes the dialog. In the Chromium accessibility tree, the status node is absent while the modal dialog is open. So whether a screen reader announces "Delta deleted." after the dialog closes is unproven. Check it with a real screen reader, not with the tree.
 
-Dashboard charts: each chart is an image with a label, such as "Donut chart. N of M projects active, K paused." Its numbers sit in a "Show data as a table" disclosure under it, closed by default. Each legend marks its series with a shape (circle, square or diamond) as well as a colour. Expected from the code, not yet heard.
+Dashboard charts: each chart is an image with a label, such as "Donut chart. N of M projects active, K paused." Its numbers sit in a "Show data as a table" disclosure under it, closed by default. Each legend marks its series with a shape (a filled circle, a hollow square or a diamond) as well as a colour; the bars are filled (opened) and hollow (resolved), and the donut's Paused band is thinner than Active. Expected from the code, not yet heard.
 
 Also check each component at 200% browser zoom (Ctrl and +) and with the system set to reduced motion.
 

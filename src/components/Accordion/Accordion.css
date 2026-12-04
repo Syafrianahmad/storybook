@@ -18,10 +18,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--cl-space-4);
-  min-height: 3rem;
+  gap: var(--cl-space-3);
+  /* border-box: the padding counts inside the 3.5rem (56px). It used to be added on top, which made a one-line row 72px. */
+  box-sizing: border-box;
+  min-height: 3.5rem;
   padding-block: var(--cl-space-3);
-  padding-inline: var(--cl-space-4); /* keeps the text and the focus ring off the card edge */
+  /* Keeps the text and the focus ring off the card edge. Capped at 4vw, so a 320 px screen with 200% text keeps the room for words. */
+  padding-inline: min(var(--cl-space-4), 4vw);
   overflow-wrap: anywhere; /* a long unbroken title wraps at 320 px instead of running past the chevron */
   color: var(--cl-color-text);
   font: 600 var(--cl-text-md) / 1.5 var(--cl-font-sans); /* same weight open or closed: no layout shift */
@@ -68,15 +71,43 @@
 
 /* Same inline padding as the heading, so the panel text lines up under the heading text. */
 .accordion__content {
-  padding-inline: var(--cl-space-4);
+  padding-inline: min(var(--cl-space-4), 4vw);
   padding-bottom: var(--cl-space-4);
   overflow-wrap: anywhere;
   color: var(--cl-color-text);
   font: 400 var(--cl-text-md) / 1.55 var(--cl-font-sans);
 }
 
+/* Opening and closing: the content grows from 0 to its height (and back) over motion-enter (200ms), ease-out.
+   interpolate-size lets block-size run to auto; content-visibility is discrete, and allow-discrete keeps the content
+   shown until it has closed. Height is the one property here that is not transform or opacity: a panel that grows has to
+   push the items below it, or they jump. Chrome 131+ only; Firefox and Safari open and close at once (no ::details-content
+   or interpolate-size there yet), which is the same result as reduced motion. */
+@supports selector(::details-content) and (interpolate-size: allow-keywords) {
+  .accordion__item {
+    interpolate-size: allow-keywords;
+  }
+
+  .accordion__item::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--cl-motion-enter) var(--cl-ease-out),
+      content-visibility var(--cl-motion-enter) var(--cl-ease-out) allow-discrete;
+  }
+
+  .accordion__item[open]::details-content {
+    block-size: auto;
+  }
+}
+
+/* Reduced motion: the chevron turns at once and the content opens at once. */
 @media (prefers-reduced-motion: reduce) {
   .accordion__summary::after {
+    transition: none;
+  }
+
+  .accordion__item::details-content {
     transition: none;
   }
 }

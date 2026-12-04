@@ -46,6 +46,11 @@ const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
   await expect(canvas.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
   const projects = canvas.getByRole('table', { name: 'Projects' })
   await expect(within(projects).getAllByRole('row')).toHaveLength(6)
+  // Project is the first column and Actions the last. Each row's trigger is named for its project.
+  await expect(within(projects).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Project', 'Status', 'Actions'])
+  const firstRow = within(projects).getAllByRole('row')[1]
+  await expect(within(firstRow).getAllByRole('rowheader', { name: 'Atlas' })).toHaveLength(1)
+  await expect(within(firstRow).getAllByRole('cell').at(-1)).toContainElement(canvas.getByRole('button', { name: 'Actions for Atlas' }))
   await expect(activeProjects()).toHaveTextContent('3')
   await expect(messageStatus()).toHaveAttribute('role', 'status')
   // The donut is built from the same state as the cards: three Active and two Paused at the start.
@@ -176,7 +181,17 @@ const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
   await userEvent.keyboard('{ArrowLeft}')
   await expect(canvas.getByRole('tab', { name: 'Projects' })).toHaveAttribute('aria-selected', 'true')
 
-  // 6. Account opens its menu. Escape closes it and returns focus to Account.
+  // 6. The section links mark the one followed last with aria-current; Summary is marked at the start.
+  const sectionLinks = within(canvas.getByRole('navigation', { name: 'Dashboard sections' }))
+  await expect(sectionLinks.getByRole('link', { name: 'Summary' })).toHaveAttribute('aria-current', 'location')
+  // The jump itself is cancelled here: a hash change in the test runner's frame closes its connection. The click handler still runs.
+  const helpLink = sectionLinks.getByRole('link', { name: 'Help' })
+  helpLink.addEventListener('click', (event) => event.preventDefault(), { once: true })
+  await userEvent.click(helpLink)
+  await expect(sectionLinks.getByRole('link', { name: 'Help' })).toHaveAttribute('aria-current', 'location')
+  await expect(sectionLinks.getByRole('link', { name: 'Summary' })).not.toHaveAttribute('aria-current')
+
+  // Account opens its menu. Escape closes it and returns focus to Account.
   await userEvent.click(canvas.getByRole('button', { name: 'Account' }))
   await canvas.findByRole('menu')
   await userEvent.keyboard('{Escape}')

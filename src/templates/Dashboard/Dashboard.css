@@ -1,23 +1,24 @@
 /* Every colour and shape comes from src/tokens/tokens.css (--cl-*). The page background comes from .storybook/preview.css.
    The one exception is the forced-colors block at the end: it uses system colours (Highlight, CanvasText, Canvas, GrayText),
    because forced colours replace the palette. Fixed numbers here are layout and chart geometry only. */
+/* Inline padding is capped at 4vw: on a 320 px screen with 200% text the padding stays small and the words get the room. */
 .dash {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--cl-space-8);
   max-width: 90rem;
   margin-inline: auto;
-  padding: var(--cl-space-4);
+  padding: var(--cl-space-4) min(var(--cl-space-4), 4vw);
 }
 
-/* Sidebar as a card. Under 64rem it is the top row: brand and Account first, then the section links on their own line. */
+/* Sidebar as a card: the brand, then one column of section links, then Account as a row of the same kind.
+   Under 64rem it is the top of the page, above the content; from 64rem it is the left column. */
 .dash__side {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--cl-space-4) var(--cl-space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cl-space-4);
   min-width: 0;
-  padding: var(--cl-space-4);
+  padding: var(--cl-space-4) min(var(--cl-space-4), 4vw);
   border: 1px solid transparent;
   border-radius: var(--cl-radius-card);
   background: var(--cl-color-surface);
@@ -32,51 +33,76 @@
   font: 600 var(--cl-text-md) / 1.3 var(--cl-font-sans);
 }
 
-.dash__side nav {
-  flex: 1 1 100%;
-}
-
-/* From 64rem the sidebar is a left column. Its items stack, so Account and the links stay at the start edge. */
 @media (width >= 64rem) {
   .dash {
     grid-template-columns: 15rem minmax(0, 1fr);
     align-items: start;
     padding: var(--cl-space-6);
   }
-
-  .dash__side {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .dash__side nav {
-    flex: none;
-    align-self: stretch;
-  }
 }
 
 .dash__nav {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: var(--cl-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.dash__nav a {
-  display: inline-flex;
+/* Links and the Account row share one shape: a full-width row with the control radius. */
+.dash__nav a,
+.dash__account .btn {
+  display: flex;
   align-items: center;
+  box-sizing: border-box;
+  width: 100%;
   min-height: 2.75rem;
-  padding-inline: var(--cl-space-4);
-  border-radius: var(--cl-radius-pill);
+  padding-inline: var(--cl-space-3);
+  border-radius: var(--cl-radius-control);
   color: var(--cl-color-text);
-  font-weight: 500;
+  font: 500 var(--cl-text-md) / 1.3 var(--cl-font-sans);
   text-decoration: none;
 }
 
-.dash__nav a:hover {
+.dash__nav a:hover,
+.dash__account .btn:hover {
   background: var(--cl-color-accent-soft);
+}
+
+/* The section in view: the accent-soft fill, accent text and a heavier weight, so it does not rest on colour alone. */
+.dash__nav a[aria-current] {
+  background: var(--cl-color-accent-soft);
+  color: var(--cl-color-accent);
+  font-weight: 600;
+}
+
+/* Account opens a menu. It sits under a divider, as a row with a chevron instead of an outlined button. */
+.dash__account {
+  padding-block-start: var(--cl-space-3);
+  border-block-start: 1px solid var(--cl-color-divider);
+}
+
+.dash__account .menu-button {
+  display: block;
+}
+
+.dash__account .btn {
+  justify-content: space-between;
+  gap: var(--cl-space-3);
+  border-color: transparent;
+  background: none;
+  text-align: start;
+}
+
+.dash__account .btn::after {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: var(--cl-space-1);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
 }
 
 .dash__nav a:focus-visible,
@@ -92,7 +118,7 @@
   flex: none;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: var(--cl-radius-pill);
+  border-radius: 50%;
   font: 600 var(--cl-text-sm) / 1 var(--cl-font-sans);
 }
 
@@ -128,10 +154,11 @@
   gap: var(--cl-space-1);
 }
 
-/* Serif display face, bold. The clamp keeps the title on one or two lines at 320 px. */
+/* Serif display face, bold. The clamp follows the screen width, with a 1.25rem floor, so "Dashboard" fits on one line
+   at 320 px, also with 200% text. */
 .dash__intro h1 {
   margin: 0;
-  font: 700 clamp(2rem, 8vw, var(--cl-text-2xl)) / 1.1 var(--cl-font-display);
+  font: 700 clamp(1.25rem, 10vw, var(--cl-text-2xl)) / 1.1 var(--cl-font-display);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
@@ -177,24 +204,26 @@
   align-content: start;
   gap: var(--cl-space-4);
   min-width: 0;
-  padding: var(--cl-space-6);
+  padding: var(--cl-space-6) min(var(--cl-space-6), 4vw);
   border: 1px solid transparent;
   border-radius: var(--cl-radius-card);
   background: var(--cl-color-surface);
   box-shadow: var(--cl-shadow-panel);
+  /* The charts and the project table read the card's own width, in em, so they adapt to the text size too. */
+  container: card / inline-size;
 }
 
-/* Cards and the band go to a smaller padding on a 320 px screen. */
+/* Cards and the band go to a smaller block padding on a 320 px screen. */
 @media (width < 30rem) {
   .dash__card,
   .dash__band {
-    padding: var(--cl-space-4);
+    padding-block: var(--cl-space-4);
   }
 }
 
 .dash__metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: var(--cl-space-4);
   margin: 0;
 }
@@ -255,11 +284,6 @@
   vector-effect: non-scaling-stroke;
 }
 
-.dash__spark polygon {
-  fill: currentColor;
-  fill-opacity: 0.14;
-}
-
 .dash__spark--2 { color: var(--cl-color-chart-2); }
 .dash__spark--3 { color: var(--cl-color-chart-3); }
 
@@ -290,7 +314,8 @@
   min-width: 0;
 }
 
-/* Three columns from 64rem: the two charts span two, the donut and Top projects take one, the band takes the row. */
+/* Three columns from 64rem: the two charts span two columns, the donut and Top projects take one. The response chart
+   also spans two rows, so Top projects and the Paused band stack beside it and neither card is left half empty. */
 @media (width >= 64rem) {
   .dash__charts {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -300,8 +325,8 @@
     grid-column: span 2;
   }
 
-  .dash__band {
-    grid-column: 1 / -1;
+  .dash__tall {
+    grid-row: span 2;
   }
 }
 
@@ -370,8 +395,29 @@
   border-radius: var(--cl-radius-pill) var(--cl-radius-pill) 0 0;
 }
 
+/* Series 1 is a filled bar, series 2 a hollow one with a 2px border: they differ by shape, not only by colour. */
 .dash__bar--1 { background: var(--cl-color-chart-1); }
-.dash__bar--2 { background: var(--cl-color-chart-2); }
+
+.dash__bar--2 {
+  border: 2px solid var(--cl-color-chart-2);
+  border-bottom: 0;
+  background: var(--cl-color-surface);
+}
+
+.dash__day-short {
+  display: none;
+}
+
+/* A narrow card (also a 320 px screen with 200% text) shows one letter per day: three would run into each other. */
+@container card (width < 16em) {
+  .dash__day-long {
+    display: none;
+  }
+
+  .dash__day-short {
+    display: inline;
+  }
+}
 
 .dash__days-labels {
   display: grid;
@@ -392,9 +438,10 @@
   vector-effect: non-scaling-stroke;
 }
 
-.dash__area {
-  fill: var(--cl-color-chart-3);
-  fill-opacity: 0.12;
+.dash__grid {
+  stroke: var(--cl-color-divider);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 /* Marker and bubble are HTML, so their size does not change with the SVG's stretched viewBox. */
@@ -441,7 +488,7 @@
   gap: var(--cl-space-2);
 }
 
-/* Each series has a shape as well as a colour: circle, square, diamond. Trend dots reuse the same shapes. */
+/* Each series has a shape as well as a colour: a filled circle, a hollow square, a diamond. Trend dots reuse the same shapes. */
 .dash__swatch {
   box-sizing: border-box;
   width: 0.75rem;
@@ -453,7 +500,10 @@
   background: var(--cl-color-chart-1);
 }
 
-.dash__swatch--2 { background: var(--cl-color-chart-2); }
+.dash__swatch--2 {
+  border: 2px solid var(--cl-color-chart-2);
+  background: var(--cl-color-surface);
+}
 
 .dash__swatch--3 {
   background: var(--cl-color-chart-3);
@@ -497,10 +547,11 @@
   stroke-width: 6;
 }
 
+/* Paused is a thinner band than Active, so the two segments differ by shape as well as by colour and the gap. */
 .dash__seg-paused {
   fill: none;
   stroke: var(--cl-color-chart-3);
-  stroke-width: 6;
+  stroke-width: 3;
 }
 
 .dash__donut-value {
@@ -623,7 +674,7 @@
   align-items: center;
   min-height: 2.75rem;
   padding-inline: var(--cl-space-6);
-  border-radius: var(--cl-radius-pill);
+  border-radius: var(--cl-radius-control); /* a link styled as a control: the control corner, not a pill */
   background: var(--cl-color-surface);
   color: var(--cl-color-text);
   font-weight: 600;
@@ -670,7 +721,26 @@
   background: transparent;
 }
 
-.dash__filters,
+/* Search and the Status filter share one row; the filter moves under Search when the row is too narrow.
+   Both end on the same line: the field's bottom edge and the row of choices. */
+.dash__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--cl-space-4) var(--cl-space-8);
+}
+
+.dash__search {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+/* TextField keeps a line under the field for an error (space-1 plus 1.5rem). The same space under the choices puts their
+   row level with the field. */
+.dash__filters .radio-group {
+  margin-block-end: calc(var(--cl-space-1) + 1.5rem);
+}
+
 .dash__section form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -707,9 +777,25 @@
   font-weight: 600;
 }
 
-/* The Actions trigger keeps its label on one line: .btn breaks any word that does not fit. */
-.dash__table td:first-child {
+/* Actions is last and only as wide as its trigger: a 44px square with three dots. */
+.dash__table .dash__actions {
+  width: 1%;
   white-space: nowrap;
+  text-align: end;
+}
+
+.dash__actions .btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  padding-inline: 0;
+}
+
+.dash__more {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
 }
 
 /* The name breaks at spaces. It may break inside a word only when the word is longer than the column can hold. */
@@ -718,29 +804,53 @@
   font-weight: 500;
 }
 
-/* On a 320 px card the three columns need less padding and a smaller face to fit the card's width.
-   The card already pads the Workspace panel, so the Tabs panel gives up its own inline padding here. */
+/* On a 320 px card the Tabs panel gives up its inline padding: the card already pads the Workspace panel. */
 @media (width < 30rem) {
   .dash__card .tabs__panel {
     padding-inline: 0;
   }
+}
 
-  .dash__table {
-    font-size: var(--cl-text-sm);
+/* A narrow card (320 px, or more with larger text) stacks each row: the name on its own line with the full width, then
+   the status and the trigger. The header row is kept for screen readers only. Measured in em, so 200% text stacks it sooner. */
+@container card (width < 20em) {
+  .dash__table,
+  .dash__table tbody {
+    display: block;
   }
 
-  .dash__table th,
-  .dash__table td {
-    padding: var(--cl-space-2) var(--cl-space-1);
+  .dash__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
-  .dash__table .btn {
-    padding-inline: var(--cl-space-3);
+  .dash__table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name name'
+      'state actions';
+    align-items: center;
+    column-gap: var(--cl-space-3);
+    padding-block: var(--cl-space-3);
+    border-bottom: 1px solid var(--cl-color-divider);
   }
 
-  .dash__tag {
-    padding-inline: var(--cl-space-2);
+  .dash__table tbody th,
+  .dash__table tbody td {
+    display: block;
+    padding: 0;
+    border: 0;
   }
+
+  .dash__table .dash__name { grid-area: name; }
+  .dash__table .dash__state { grid-area: state; padding-block-start: var(--cl-space-1); }
+  .dash__table .dash__actions { grid-area: actions; width: auto; }
+  .dash__table .dash__empty { grid-column: 1 / -1; }
 }
 
 /* Visually hidden, still read by screen readers. */
@@ -757,7 +867,7 @@
 }
 
 /* Forced colours drop backgrounds and most SVG colour, so the chart fills and strokes come back as system colours
-   (Highlight, CanvasText, Canvas, GrayText). Each series also differs by shape: a hollow bar, a dashed line, a square or diamond.
+   (Highlight, CanvasText, Canvas, GrayText). Series 2 stays a hollow bar and square, and the line turns dashed.
    Chart colours are not text, so the tables and legends still carry every value. */
 @media (forced-colors: active) {
   .dash__bar,
@@ -778,11 +888,11 @@
     fill: Highlight;
   }
 
-  /* Series 2 is a hollow bar and a hollow square, so it reads differently from series 1 without colour. */
+  /* Series 2 stays a hollow bar and a hollow square, in system colours. */
   .dash__bar--2,
   .dash__swatch--2 {
     background: Canvas;
-    border: 2px solid CanvasText;
+    border-color: CanvasText;
   }
 
   .dash__swatch--3 {
@@ -796,6 +906,10 @@
   .dash__seg-paused,
   .dash__spark polyline {
     stroke: CanvasText;
+  }
+
+  .dash__grid {
+    stroke: GrayText;
   }
 
   /* Series 3 is a dashed line. */
@@ -814,12 +928,6 @@
 
   .dash__gridline {
     border-top-color: GrayText;
-  }
-
-  .dash__area,
-  .dash__spark polygon {
-    fill: CanvasText;
-    fill-opacity: 0.14;
   }
 
   .dash__marker {

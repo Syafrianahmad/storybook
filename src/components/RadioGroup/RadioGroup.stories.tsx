@@ -95,6 +95,26 @@ export const Disabled: Story = {
 
 export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
+// Horizontal: the choices sit on one row under the legend, and the arrow keys still move between them.
+export const Horizontal: Story = {
+  args: { orientation: 'horizontal', defaultValue: 'email', hint: 'You can change this later.' },
+  play: async ({ canvas }) => {
+    const radios = canvas.getAllByRole('radio')
+    const tops = radios.map((radio) => Math.round(radio.getBoundingClientRect().top))
+    await expect(new Set(tops).size).toBe(1)
+    const legendBox = canvas.getByText(legend).getBoundingClientRect()
+    await expect(radios[0].getBoundingClientRect().top).toBeGreaterThan(legendBox.bottom)
+    const hintBox = canvas.getByText('You can change this later.').getBoundingClientRect()
+    await expect(radios[0].getBoundingClientRect().top).toBeGreaterThan(hintBox.bottom)
+    await userEvent.click(radios[0])
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(radios[1]).toBeChecked()
+    await expect(radios[1]).toHaveFocus()
+  },
+}
+
+export const HorizontalDark: Story = { ...Horizontal, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
+
 // `required` marks each choice, so the browser asks for one before submit; the legend says so too.
 export const Required: Story = {
   args: { required: true },

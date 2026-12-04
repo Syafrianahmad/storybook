@@ -487,9 +487,86 @@ await scenario('Reduced motion', async () => {
   check('spinner stops spinning', spinner === 'none', spinner)
   await button.context().close()
   const dialog = await open('components-dialog--open-light', { reducedMotion: 'reduce', ready: 'dialog[open]' })
-  const animation = await dialog.locator('dialog').evaluate((el) => getComputedStyle(el).animationName)
-  check('dialog only fades', animation === 'dialog-fade', animation)
+  const transition = await dialog.locator('dialog').evaluate((el) => getComputedStyle(el).transitionProperty)
+  check('dialog only fades', /opacity/.test(transition) && !/transform/.test(transition), transition)
   await dialog.context().close()
+})
+
+// Stage 4 motion, component by component. By default each one moves with transform (or height, for Accordion);
+// with reduced motion no transform moves: its transition or animation is gone, and only a fade may stay.
+// Read from computed styles right after the interaction, so no fixed wait is needed.
+const motionOf = (page, selector, pseudo) =>
+  page.locator(selector).first().evaluate((el, ps) => {
+    const style = getComputedStyle(el, ps)
+    const seconds = Math.max(...style.transitionDuration.split(',').map((value) => parseFloat(value)))
+    return { property: style.transitionProperty, seconds, animation: style.animationName }
+  }, pseudo ?? null)
+await scenario('Motion per component: transform moves by default, not under reduced motion', async () => {
+  const cases = [
+    ['Button press', 'components-button--primary', null, '.btn', null, 'transition'],
+    ['Checkbox check', 'components-checkbox--default', (page) => page.locator('.checkbox__input').click(), '.checkbox__input', null, 'animation'],
+    ['RadioGroup choice', 'components-radiogroup--default', (page) => page.locator('.radio-group__input').nth(1).click(), '.radio-group__input:checked', null, 'animation'],
+    ['Tabs underline', 'components-tabs--default', null, '.tabs__list', '::after', 'transition'],
+    ['Dialog', 'components-dialog--open-light', null, 'dialog', null, 'transition'],
+    ['MenuButton menu', 'components-menubutton--open-light', null, '.menu-button__menu', null, 'transition'],
+  ]
+  for (const [name, id, act, selector, pseudo, kind] of cases) {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const page = await open(id, { reducedMotion, ready: selector.replace(':checked', '') })
+      if (act) await act(page)
+      const motion = await motionOf(page, selector, pseudo)
+      const moves = kind === 'animation' ? motion.animation !== 'none' : /transform|all/.test(motion.property) && motion.seconds > 0
+      if (reducedMotion === 'no-preference') check(`${name} moves by default`, moves, JSON.stringify(motion))
+      else check(`${name} has no transform motion with reduced motion`, !moves, JSON.stringify(motion))
+      await page.context().close()
+    }
+  }
+  // Accordion: the content height runs where the browser can animate it, and is instant with reduced motion.
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const page = await open('components-accordion--default', { reducedMotion, ready: '.accordion__item' })
+    const motion = await motionOf(page, '.accordion__item', '::details-content')
+    const supported = await page.evaluate(() => CSS.supports('selector(::details-content)') && CSS.supports('interpolate-size: allow-keywords'))
+    if (reducedMotion === 'no-preference') check('Accordion content height runs by default (Chromium)', !supported || (/block-size/.test(motion.property) && motion.seconds > 0), JSON.stringify(motion))
+    else check('Accordion content opens at once with reduced motion', motion.seconds === 0, JSON.stringify(motion))
+    await page.context().close()
+  }
+})
+
+// The sliding Tabs underline ends under the tab that was chosen, with real keys, and it scrolls with the list.
+await scenario('Tabs underline follows the selected tab (real keys)', async () => {
+  const page = await open('components-tabs--default', { ready: '.tabs__list[data-indicator]' })
+  await page.getByRole('tab').first().focus()
+  await page.keyboard.press('End')
+  const lined = () =>
+    page.evaluate(() => {
+      const list = document.querySelector('.tabs__list')
+      const tab = list.querySelector('[aria-selected="true"]')
+      const style = getComputedStyle(list, '::after')
+      const [scaleX, , , , x] = style.transform.match(/-?[\d.]+/g).map(Number)
+      return Math.abs(x - tab.offsetLeft) < 1 && Math.abs(scaleX - tab.offsetWidth) < 1
+    })
+  await settle(page, () => {
+    const list = document.querySelector('.tabs__list')
+    return list.getAnimations({ subtree: true }).length === 0
+  })
+  check('after End, the underline sits under the last tab', await lined())
+  await page.context().close()
+})
+
+// Closing fades the dialog out, but focus goes back to the opener at once: the motion never delays it.
+await scenario('Dialog closes with a fade and returns focus at once (real keys)', async () => {
+  const page = await open('components-dialog--default', { ready: 'dialog[open]' })
+  await page.keyboard.press('Escape')
+  const atOnce = await page.evaluate(() => ({
+    open: document.querySelector('dialog').open,
+    shown: getComputedStyle(document.querySelector('dialog')).display !== 'none',
+    focus: document.activeElement?.textContent?.trim(),
+  }))
+  check('Escape removes [open] and returns focus to the opener at once', !atOnce.open && atOnce.focus === 'Delete Analytics', JSON.stringify(atOnce))
+  check('the dialog is still drawn while it fades out (Chromium)', atOnce.shown, JSON.stringify(atOnce))
+  await settle(page, () => getComputedStyle(document.querySelector('dialog')).display === 'none')
+  check('the dialog is hidden once the fade ends', await page.evaluate(() => getComputedStyle(document.querySelector('dialog')).display === 'none'))
+  await page.context().close()
 })
 
 // Press feedback (Button) and the Accordion chevron are transitions, so reduced motion must switch them off.
@@ -523,10 +600,13 @@ await scenario('Tabs under forced colours: the selected tab has its own underlin
         const tab = document.querySelector(`[role="tab"][aria-selected="${selected}"]`)
         return tab ? getComputedStyle(tab).borderBottomColor : null
       }
-      return { forced: matchMedia('(forced-colors: active)').matches, selected: colour('true'), idle: colour('false') }
+      const bar = getComputedStyle(document.querySelector('.tabs__list'), '::after').content
+      return { forced: matchMedia('(forced-colors: active)').matches, selected: colour('true'), idle: colour('false'), bar }
     })
     check(`${id}: forced colours are on`, underline.forced)
     check(`${id}: selected and idle underlines differ`, !!underline.selected && underline.selected !== underline.idle, `${underline.selected} vs ${underline.idle}`)
+    // The sliding underline is not drawn here: the selected tab's own Highlight border marks it.
+    check(`${id}: the sliding underline is off under forced colours`, underline.bar === 'none', underline.bar)
     await page.context().close()
   }
 })
@@ -782,6 +862,74 @@ await scenario('Dashboard template at 320 px (real keys)', async () => {
   check('Escape closes the dialog', !(await page.$('dialog[open]')))
   check('focus returns to Actions for Cobalt', (await activeText(page)) === 'Actions for Cobalt', await activeText(page))
   await page.context().close()
+})
+
+// QA BUG-1: at 320 px with 200% text (root font 32 px) the Dashboard scrolled 286 px sideways and split words such as
+// "Account" across lines. Each word is a Range: more than one line box means it was broken inside. Visually hidden text
+// (1 px wide on purpose) is skipped. The overview and the state after the journey are both measured.
+await scenario('Dashboard at 320 px with 200% text (root font 32 px): no sideways scroll, no word split', async () => {
+  for (const id of ['templates-dashboard--overview', 'templates-dashboard--default']) {
+    const page = await open(id, { viewport: { width: 320, height: 700 } })
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'))
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    const overflow = await overflowOf(page)
+    check(`${id} at root 32px has no horizontal scroll at 320px`, overflow <= 0, `overflow ${overflow}px`)
+    const split = await page.evaluate(() => {
+      const words = []
+      const walker = document.createTreeWalker(document.getElementById('storybook-root'), NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement
+        if (!parent?.checkVisibility() || parent.closest('.dash__vh')) continue
+        for (const match of node.data.matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(node, match.index)
+          range.setEnd(node, match.index + match[0].length)
+          const lines = new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top)))
+          if (lines.size > 1) words.push(match[0])
+        }
+      }
+      return words
+    })
+    check(`${id} at root 32px splits no word across lines`, split.length === 0, split.join(', '))
+    await page.context().close()
+  }
+})
+
+// Disabled controls in dark: the browser's own grey reached about 3:1, and the labels looked enabled. The border (or the
+// drawn box) and the label text must reach 3:1 against the page, measured from the computed colours.
+await scenario('Disabled controls in dark: border and label 3:1 or more against the page', async () => {
+  const cases = [
+    ['components-button--disabled-dark', '.btn', '.btn'],
+    ['components-textfield--disabled-dark', 'input', '.tf__label'],
+    ['components-checkbox--disabled-dark', 'input[type="checkbox"]', '.checkbox'],
+    ['components-checkbox--disabled-checked-dark', 'input[type="checkbox"]', '.checkbox'],
+    ['components-radiogroup--disabled-dark', 'input[type="radio"]', '.radio-group__option'],
+  ]
+  for (const [id, control, label] of cases) {
+    const page = await open(id, { ready: control })
+    const result = await page.evaluate(
+      ([controlSelector, labelSelector]) => {
+        const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number)
+        const lum = ([r, g, b]) =>
+          [r, g, b].map((c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((t, c, i) => t + c * [0.2126, 0.7152, 0.0722][i], 0)
+        const ratio = (a, b) => {
+          const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((m, n) => n - m)
+          return Math.round(((x + 0.05) / (y + 0.05)) * 100) / 100
+        }
+        const page = getComputedStyle(document.body).backgroundColor
+        const box = document.querySelector(controlSelector)
+        return {
+          border: ratio(getComputedStyle(box).borderTopColor, page),
+          label: ratio(getComputedStyle(document.querySelector(labelSelector)).color, page),
+          drawn: getComputedStyle(box).appearance === 'none' || box.tagName !== 'INPUT' || box.type === 'text' || box.type === 'email',
+        }
+      },
+      [control, label],
+    )
+    check(`${id}: border ${result.border}:1 and label ${result.label}:1 reach 3:1`, result.border >= 3 && result.label >= 3, JSON.stringify(result))
+    check(`${id}: the control is drawn by the library, not the browser's grey`, result.drawn)
+    await page.context().close()
+  }
 })
 
 // The built Storybook minifies tokens.css (#FFFFFF becomes #fff) and the Colors page reads the computed values, so a
