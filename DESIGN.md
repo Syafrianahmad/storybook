@@ -14,7 +14,7 @@ If this file disagrees with `tokens.css` or component code, verify whether the c
 
 ## 1. Core Guardrails
 
-1. **Calm, flat, high contrast.** One indigo accent (`--cl-color-accent`) on a warm peach page (`--cl-color-bg`) and white surface (`--cl-color-surface`). No colour gradients, no neon glows, no glassmorphism.
+1. **Calm, flat, high contrast.** One bottle-green accent (`--cl-color-accent`) on a neutral stone page (`--cl-color-bg`) and white surface (`--cl-color-surface`). No pink, peach, violet or Tailwind default hues (the old `#4338CA` was indigo-700), no colour gradients, no neon glows, no glassmorphism. Shadows are tinted with stone, not a colour.
 2. **Every colour comes from `var(--cl-*)`.** Never write hex, `rgb()`, `hsl()`, `oklch()`, or raw colour strings in component/template CSS or TSX. Enforced by `npm run check:tokens` (only `mask` declarations and reasoned entries in `ALLOWED` are exempt).
 3. **Never put text on data/fill tokens without an `on-*` pair.** `highlight`, `sun`, and `chart-1..4` are fills/strokes only. Text on `highlight` uses `--cl-color-on-highlight`; text on `sun` uses `--cl-color-on-sun`. Never place `--cl-color-text` or `--cl-color-accent` on data fills.
 4. **Shape and words carry meaning, never colour alone.** Errors include an icon + `role="alert"` text; `Badge` includes an icon + visually hidden `variantLabel`; selected `Tabs` have a 3px underline.

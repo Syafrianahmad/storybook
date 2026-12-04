@@ -5,13 +5,13 @@ import '@fontsource/instrument-sans/600.css'
 
 // The manager does not load tokens.css, so these values are copied by hand from the light block of
 // src/tokens/tokens.css. When a light colour changes there, change it here too.
-const BG = '#FBE2D6' // --cl-color-bg
+const BG = '#F4F3F0' // --cl-color-bg
 const SURFACE = '#FFFFFF' // --cl-color-surface
-const TEXT = '#1F1B33' // --cl-color-text
-const MUTED = '#5C5670' // --cl-color-text-muted
-const DIVIDER = '#EBD5CB' // --cl-color-divider
-const BORDER = '#7D7188' // --cl-color-border-control
-const ACCENT = '#4338CA' // --cl-color-accent
+const TEXT = '#1B1A17' // --cl-color-text
+const MUTED = '#56524A' // --cl-color-text-muted
+const DIVIDER = '#E2DFD8' // --cl-color-divider
+const BORDER = '#77726A' // --cl-color-border-control
+const ACCENT = '#0E5C4C' // --cl-color-accent
 
 addons.setConfig({
   theme: create({

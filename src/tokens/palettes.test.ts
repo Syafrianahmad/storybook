@@ -28,8 +28,8 @@ describe('palette token list', () => {
 })
 
 describe('thinnest pair', () => {
-  it('amber light: accent on accent-soft (4.93 against 4.5), not the 3:1 chart pair at 3.55', () => {
-    expect(summarisePairs(PALETTES.amber.light).thinnest).toMatchObject({ fg: 'color-accent', bg: 'color-accent-soft' })
+  it('brick light: accent on accent-soft (4.68 against 4.5), not the lowest raw ratio, chart-1 beside chart-2 at 3.12 against 3', () => {
+    expect(summarisePairs(PALETTES.brick.light).thinnest).toMatchObject({ fg: 'color-accent', bg: 'color-accent-soft' })
   })
 })
 

@@ -787,7 +787,7 @@ await scenario('Dashboard template at 320 px (real keys)', async () => {
 // The built Storybook minifies tokens.css (#FFFFFF becomes #fff) and the Colors page reads the computed values, so a
 // contrast function that read only #RRGGBB showed "NaN:1 · Gagal" here while the dev-server story tests passed.
 await scenario('Colors page in the built Storybook shows real contrast ratios', async () => {
-  for (const id of ['foundations-tokens--colors', 'foundations-tokens--colors-dark', 'foundations-tokens--colors-amber']) {
+  for (const id of ['foundations-tokens--colors', 'foundations-tokens--colors-dark', 'foundations-tokens--colors-brick']) {
     const page = await open(id, { ready: '.tokdoc__badge' })
     const text = await page.evaluate(() => document.querySelector('#storybook-root').innerText)
     const ratios = text.match(/[\d.]+:1, needs/g) ?? []

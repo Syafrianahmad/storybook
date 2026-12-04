@@ -29,9 +29,9 @@
   animation: dialog-enter var(--cl-motion-enter) var(--cl-ease-out);
 }
 
-/* Custom properties are not reliable inside ::backdrop, so this one value is literal. */
+/* Custom properties are not reliable inside ::backdrop, so this one value is literal: --cl-color-text of the light theme (#1B1A17), a neutral stone. */
 .dialog::backdrop {
-  background: rgb(31 27 51 / 0.6);
+  background: rgb(27 26 23 / 0.6);
 }
 
 .dialog__title {

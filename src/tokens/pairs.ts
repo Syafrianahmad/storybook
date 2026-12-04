@@ -24,13 +24,16 @@ export const pairs: Pair[] = [
   ['color-success', 'color-surface', TEXT],
   ['color-border-control', 'color-surface', NON_TEXT],
   ['color-border-control', 'color-bg', NON_TEXT],
-  // Text on highlight or sun uses on-highlight or on-sun. In the dark palettes accent, muted and border-control fall short there:
-  // Petrol dark on highlight, accent 3.84 and muted 3.33 (text needs 4.5); border-control 1.67 to 2.72 across the dark palettes (needs 3:1).
-  ['color-on-highlight', 'color-highlight', TEXT], // Active pill, mint band
+  ['color-border-control', 'color-accent-soft', NON_TEXT], // a secondary button's border on its hover fill (audit 2026-12-04)
+  // Text on highlight or sun uses on-highlight or on-sun only: other text tokens are not checked there and may fall short.
+  ['color-on-highlight', 'color-highlight', TEXT], // Active pill, highlight band
   ['color-on-sun', 'color-sun', TEXT], // Paused pill
-  ['color-accent', 'color-highlight', NON_TEXT], // focus ring where it falls on the mint band (highlight card)
+  ['color-accent', 'color-highlight', NON_TEXT], // focus ring where it falls on the highlight band (highlight card)
   ['color-chart-1', 'color-surface', NON_TEXT], // chart series sit on the card
   ['color-chart-2', 'color-surface', NON_TEXT],
   ['color-chart-3', 'color-surface', NON_TEXT],
   ['color-chart-4', 'color-surface', NON_TEXT],
+  // Series that touch in the Dashboard: bars put 1 beside 2, the donut puts 1 beside 3. They must differ by more than hue.
+  ['color-chart-1', 'color-chart-2', NON_TEXT],
+  ['color-chart-1', 'color-chart-3', NON_TEXT],
 ]

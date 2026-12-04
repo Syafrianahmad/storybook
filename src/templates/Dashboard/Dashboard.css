@@ -601,7 +601,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The mint band: a highlight card with its own text colour. */
+/* The highlight band: a highlight card with its own text colour. */
 .dash__band {
   display: grid;
   justify-items: start;

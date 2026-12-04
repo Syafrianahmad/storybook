@@ -52,7 +52,7 @@ function PaletteCard({ name, theme }: { name: PaletteName; theme: Theme }) {
 
 function PalettesDocs({ theme = 'light' }: { theme?: Theme }) {
   return (
-    <TokenPage title="Palettes" intro="Four palettes with the same tokens. A palette changes colours only. The toolbar palette applies to the whole page; each card shows its own palette. Contrast counts cover only the pairs in pairs.ts, not every colour combination in the UI.">
+    <TokenPage title="Palettes" intro="Three palettes with the same tokens. A palette changes colours only. The toolbar palette applies to the whole page; each card shows its own palette. Contrast counts cover only the pairs in pairs.ts, not every colour combination in the UI.">
       <ul className="palette-grid">
         {names.map((name) => (
           <PaletteCard key={name} name={name} theme={theme} />
@@ -88,5 +88,5 @@ export const Default: Story = { render, globals: { theme: 'light' }, play: cards
 
 export const DefaultDark: Story = { render, globals: { theme: 'dark' }, play: cardsShowTheirPalette('dark') }
 
-// The toolbar palette is amber. The default card must still show tokens.css, not the amber on <html>.
-export const UnderAmber: Story = { render, globals: { palette: 'amber', theme: 'light' }, play: cardsShowTheirPalette('light') }
+// The toolbar palette is Brick. The default card must still show tokens.css, not the Brick on <html>.
+export const UnderBrick: Story = { render, globals: { palette: 'brick', theme: 'light' }, play: cardsShowTheirPalette('light') }
