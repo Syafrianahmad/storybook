@@ -30,7 +30,7 @@ export const Empty: Story = {
   },
 }
 
-export const EmptyDark: Story = { ...Empty, globals: { theme: 'dark' } }
+export const EmptyDark: Story = { ...Empty, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // Submitting the empty form: four errors, a summary that takes focus, and links that move focus into the field.
 const failSubmit: Play = async ({ canvas, canvasElement }) => {
@@ -61,7 +61,7 @@ const failSubmit: Play = async ({ canvas, canvasElement }) => {
 
 export const Invalid: Story = { play: failSubmit }
 
-export const InvalidDark: Story = { ...Invalid, globals: { theme: 'dark' } }
+export const InvalidDark: Story = { ...Invalid, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // The whole journey: fail, follow the summary, fix each field, save. Errors go as each field is fixed, the summary
 // stays until the next submit, and the saved status does not take focus.
@@ -120,7 +120,7 @@ export const Journey: Story = {
   },
 }
 
-export const JourneyDark: Story = { ...Journey, globals: { theme: 'dark' } }
+export const JourneyDark: Story = { ...Journey, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // An error that a blur adds for a field the summary does not list is read out by the field itself: nothing else says it.
 export const BlurErrorSpeaks: Story = {
@@ -147,14 +147,14 @@ export const ResetAsksFirst: Story = {
   play: async ({ canvas, canvasElement }) => {
     const name = canvas.getByRole('textbox', { name: 'Name (required)' })
     await userEvent.type(name, 'Mira')
-    await userEvent.click(canvas.getByRole('button', { name: 'Reset' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Reset all fields' }))
     await canvas.findByRole('dialog', { name: 'Discard your changes?' })
     await expect(canvas.getByRole('button', { name: 'Keep editing' })).toHaveFocus()
     await userEvent.click(canvas.getByRole('button', { name: 'Keep editing' }))
     await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull())
     await expect(name).toHaveValue('Mira')
-    await expect(canvas.getByRole('button', { name: 'Reset' })).toHaveFocus()
-    await userEvent.click(canvas.getByRole('button', { name: 'Reset' }))
+    await expect(canvas.getByRole('button', { name: 'Reset all fields' })).toHaveFocus()
+    await userEvent.click(canvas.getByRole('button', { name: 'Reset all fields' }))
     await userEvent.click(await canvas.findByRole('button', { name: 'Discard changes' }))
     await waitFor(() => expect(canvas.queryByRole('dialog')).toBeNull())
     await expect(name).toHaveValue('')

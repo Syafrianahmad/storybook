@@ -2,48 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useEffect, useId, useRef, useState } from 'react'
 import { expect, fireEvent, waitFor } from 'storybook/test'
 import { TokenPage, TokenSection } from './TokenDocs'
-import docsCss from './TokenDocs.css?raw'
+import { declared, fileName, rulesOf } from './cssRules'
+import type { Rule } from './cssRules'
+import { allCss as sources } from './cssSources'
 
 // Every width, grid and query on this page is read from the CSS sources at build time, so the page cannot drift from
 // them. The only numbers typed here are the reflow rule itself (320 px, 200%) and the default text size (16px).
 
-const sources: Record<string, string> = {
-  ...(import.meta.glob(['../components/*/*.css', '../templates/*/*.css'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>),
-  '../tokens/TokenDocs.css': docsCss,
-}
-const fileName = (path: string) => path.split('/').pop() ?? path
 // The component style sheets, by file name: their widths are guards, never a page's width.
 const componentFiles = new Set(Object.keys(sources).filter((path) => path.includes('/components/')).map(fileName))
-
-type Rule = { file: string; at: string[]; selector: string; body: string }
-
-// A small CSS reader: comments out, then each `prelude { ... }` block, recursing into @media, @container and @supports.
-// ponytail: enough for these files (no strings with braces in them); not a general CSS parser.
-function readRules(file: string, text: string, at: string[] = []): Rule[] {
-  const css = text.replace(/\/\*[\s\S]*?\*\//g, '')
-  const rules: Rule[] = []
-  let index = 0
-  while (index < css.length) {
-    const open = css.indexOf('{', index)
-    if (open < 0) break
-    let depth = 1
-    let close = open + 1
-    while (close < css.length && depth > 0) {
-      if (css[close] === '{') depth++
-      else if (css[close] === '}') depth--
-      close++
-    }
-    const prelude = css.slice(index, open).trim()
-    const body = css.slice(open + 1, close - 1)
-    if (/^@(media|container|supports)\b/.test(prelude)) rules.push(...readRules(file, body, [...at, prelude]))
-    else if (!prelude.startsWith('@')) rules.push({ file, at, selector: prelude.replace(/\s+/g, ' '), body })
-    index = close
-  }
-  return rules
-}
-
-const allRules = Object.entries(sources).flatMap(([path, text]) => readRules(fileName(path), text))
-const declared = (rule: Rule, property: string) => rule.body.match(new RegExp(`(?:^|;|\\s)${property}\\s*:\\s*([^;]+)`))?.[1].trim()
+const allRules = rulesOf(sources)
 
 const maxWidthOf = (rule: Rule) => declared(rule, 'max-width') ?? declared(rule, 'max-inline-size')
 
@@ -310,4 +278,4 @@ export const Default: Story = {
   },
 }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

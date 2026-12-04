@@ -52,7 +52,8 @@
     "check:package": "node scripts/check-package.mjs",
     "check:coverage": "node scripts/check-coverage.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
-    "tokens:usage": "node scripts/token-usage.mjs --write"
+    "tokens:usage": "node scripts/token-usage.mjs --write",
+    "writing:audit": "node scripts/writing-audit.mjs --write"
   },
   "peerDependencies": {
     "react": "^19.0.0"

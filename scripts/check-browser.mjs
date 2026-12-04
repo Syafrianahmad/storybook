@@ -641,6 +641,235 @@ await scenario('Right-to-left: Tabs underline and arrows, Switch knob (real keys
   await page.context().close()
 })
 
+// Right-to-left on <html>, as a right-to-left site sets it, on the component stories themselves: the error icon, the
+// Checkbox and Radio boxes, the Alert icon and the Select arrow change sides (read from the screenshot's pixels where a
+// colour marks the part), and the MenuButton menu opens under the trigger's right edge and follows real arrow keys.
+await scenario('Right-to-left on <html>: error icon, Checkbox, Radio, Alert, Select arrow, MenuButton (real keys, real pixels)', async () => {
+  const toRtl = () => document.addEventListener('readystatechange', () => document.documentElement.setAttribute('dir', 'rtl'), { once: true })
+  // The middle of `part` against the middle of `text`: in right-to-left text the part is on the right.
+  const sides = async (page, part, text) =>
+    page.evaluate(([partSelector, textSelector]) => {
+      const middle = (el) => {
+        const box = el.getBoundingClientRect()
+        return box.left + box.width / 2
+      }
+      const partEl = document.querySelector(partSelector)
+      const textEl = document.querySelector(textSelector)
+      return { dir: getComputedStyle(partEl).direction, part: Math.round(middle(partEl)), text: Math.round(middle(textEl)) }
+    }, [part, text])
+  for (const [id, part, text, name] of [
+    ['components-textfield--with-error', '.tf__icon', '.tf__error', 'TextField error icon'],
+    ['components-checkbox--with-error', '.checkbox__input', '.checkbox__label', 'Checkbox box'],
+    ['components-checkbox--with-error', '.checkbox__icon', '.checkbox__error', 'Checkbox error icon'],
+    ['components-radiogroup--default', 'input[type="radio"]', '.radio-group label', 'Radio circle'],
+    ['components-alert--variants', '.alert__icon', '.alert__message', 'Alert icon'],
+  ]) {
+    const page = await open(id, { init: toRtl, reducedMotion: 'reduce', ready: part })
+    const found = await sides(page, part, text)
+    check(`${name}: on the right of its text in right-to-left`, found.dir === 'rtl' && found.part > found.text, JSON.stringify(found))
+    await page.context().close()
+  }
+
+  // The Select arrow, found by its colour (the text colour) in the screenshot: in the left third of the box, not the right.
+  const page = await open('components-select--default', { init: toRtl, reducedMotion: 'reduce', ready: '.select__control' })
+  const select = await page.evaluate(() => {
+    const control = document.querySelector('.select__control')
+    const box = control.getBoundingClientRect()
+    return { x: box.left, y: box.top, width: box.width, height: box.height, colour: getComputedStyle(document.querySelector('.select__arrow')).color }
+  })
+  // The chosen option's text has the arrow's colour too, so it is made transparent: only the arrow is left in that colour.
+  await page.addStyleTag({ content: '.select__control { color: transparent !important; }' })
+  const third = Math.floor(select.width / 3)
+  const inkIn = async (x) => {
+    const pixels = await pixelsOf(page, { x, y: select.y + 4, width: third, height: select.height - 8 })
+    return pixels.filter((pixel) => near(pixel, rgbOf(select.colour))).length
+  }
+  const left = await inkIn(select.x)
+  const right = await inkIn(select.x + select.width - third)
+  check('Select: the arrow is drawn at the left end in right-to-left (pixels of the arrow colour)', left >= 4 && right * 4 < left, `left ${left}, right ${right}`)
+  await page.context().close()
+
+  // MenuButton: Enter opens the menu under the trigger, lined up with its right edge; arrows and Escape still work.
+  const menuPage = await open('components-menubutton--default', { init: toRtl, reducedMotion: 'reduce', ready: '.menu-button__trigger' })
+  // The story's play leaves its menu open: a click outside closes it first.
+  if ((await menuPage.locator('.menu-button__trigger').getAttribute('aria-expanded')) === 'true') await menuPage.mouse.click(2, 2)
+  await settle(menuPage, () => !document.querySelector('[role="menu"]'))
+  await menuPage.locator('.menu-button__trigger').focus()
+  await menuPage.keyboard.press('Enter')
+  await settle(menuPage, () => document.activeElement?.getAttribute('role') === 'menuitem')
+  const menu = await menuPage.evaluate(() => {
+    const trigger = document.querySelector('.menu-button__trigger').getBoundingClientRect()
+    const list = document.querySelector('[role="menu"]').getBoundingClientRect()
+    return { dir: getComputedStyle(document.querySelector('[role="menu"]')).direction, right: Math.round(trigger.right - list.right), below: list.top >= trigger.bottom - 1, focused: document.activeElement.textContent }
+  })
+  check('MenuButton: Enter opens the menu below the trigger, its right edge on the trigger\'s right edge', menu.dir === 'rtl' && Math.abs(menu.right) <= 1 && menu.below, JSON.stringify(menu))
+  const firstItem = menu.focused
+  await menuPage.keyboard.press('ArrowDown')
+  const second = await activeText(menuPage)
+  check('MenuButton: ArrowDown moves to the next item in right-to-left too', second !== firstItem && !!second, `${firstItem} -> ${second}`)
+  await menuPage.keyboard.press('Escape')
+  check('MenuButton: Escape closes the menu and returns focus to the trigger', (await menuPage.evaluate(() => document.activeElement?.classList.contains('menu-button__trigger'))) === true)
+  await menuPage.context().close()
+})
+
+// Target size (WCAG 2.2, 2.5.8) in the templates, in the real browser at 1280 px and at 320 px with 200% text: every
+// visible link, button, field, summary, tab and menu item is 24 by 24 CSS px or more. A Checkbox or Radio is measured
+// with its label, which is part of its target. The Target size page measures the components; this covers the pages.
+await scenario('Target size: every control in the templates is 24 by 24 or more (1280 px, and 320 px with 200% text)', async () => {
+  const bigText = () => document.addEventListener('readystatechange', () => { document.documentElement.style.fontSize = '32px' }, { once: true })
+  for (const id of ['templates-dashboard--overview', 'templates-settings-form--invalid']) {
+    for (const [viewport, init, label] of [
+      [{ width: 1280, height: 800 }, undefined, '1280 px'],
+      [{ width: 320, height: 700 }, bigText, '320 px, 32px text'],
+    ]) {
+      const page = await open(id, { viewport, init, reducedMotion: 'reduce' })
+      const small = await page.evaluate(() => {
+        const targets = [...document.querySelectorAll('#storybook-root :is(a[href], button, input, select, textarea, summary, [role="tab"], [role="menuitem"])')]
+        return targets
+          .map((element) => {
+            const hit = element.matches('input[type="checkbox"], input[type="radio"]') && element.closest('label') ? element.closest('label') : element
+            const box = hit.getBoundingClientRect()
+            const style = getComputedStyle(element)
+            return { name: (element.textContent || element.getAttribute('aria-label') || element.name || element.tagName).trim().slice(0, 40), width: Math.round(box.width * 10) / 10, height: Math.round(box.height * 10) / 10, shown: box.width > 1 && box.height > 1 && style.visibility !== 'hidden' }
+          })
+          .filter((target) => target.shown && (target.width < 23.5 || target.height < 23.5))
+      })
+      check(`${id} at ${label}: no visible target below 24 by 24`, small.length === 0, small.map((target) => `${target.name} ${target.width}x${target.height}`).join('; '))
+      await page.context().close()
+    }
+  }
+})
+
+// User preferences, each turned on in the browser (emulateMedia, or the DevTools protocol for reduced transparency): the
+// page's live line follows it, and a real component on the page changes (reduced motion, forced colours) or provably
+// does not (more contrast, colour scheme, reduced transparency: the page says "not supported" for those). The theme
+// changes with data-theme, and 200% text doubles a Button's text.
+await scenario('User preferences: each one turned on in the browser, and what really changes', async () => {
+  const id = 'foundations-user-preferences--default'
+  // The live line is React state set by a matchMedia listener, so it is waited for (at most a second), then read.
+  const live = async (page, media) => {
+    await settle(page, (query) => document.querySelector(`[data-live="${query}"]`)?.dataset.on === 'true', 1000, media)
+    return page.evaluate((query) => document.querySelector(`[data-live="${query}"]`)?.dataset.on, media)
+  }
+  const look = (page) =>
+    page.evaluate(() => {
+      const style = (selector) => getComputedStyle(document.querySelector(selector))
+      return {
+        spinner: style('.tokdoc__pref-spinner .btn__spinner').animationName,
+        arrow: style('[data-preference="forced-colors"] .select__arrow').color,
+        track: style('[data-preference="contrast"] .switch__input').backgroundColor,
+        trackBorder: style('[data-preference="contrast"] .switch__input').borderTopColor,
+        surface: style('[data-preference="color-scheme"] .tokdoc__pref-example').backgroundColor,
+        page: style('.tokdoc').color,
+        badge: style('[data-preference="transparency"] .badge').backgroundColor,
+      }
+    })
+  let page = await open(id, { ready: '[data-live]' })
+  const before = await look(page)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const reduced = await look(page)
+  check('Reduced motion on: the live line says on, and the busy Button stops spinning', (await live(page, '(prefers-reduced-motion: reduce)')) === 'true' && before.spinner !== 'none' && reduced.spinner === 'none', `${before.spinner} -> ${reduced.spinner}`)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+  await page.emulateMedia({ forcedColors: 'active' })
+  const forced = await look(page)
+  check('Forced colours on: the live line says on, and the Select arrow takes the system text colour', (await live(page, '(forced-colors: active)')) === 'true' && forced.arrow !== before.arrow, `${before.arrow} -> ${forced.arrow}`)
+  await page.emulateMedia({ forcedColors: 'none' })
+
+  await page.emulateMedia({ contrast: 'more' })
+  const more = await look(page)
+  check('More contrast on: the live line says on, and nothing changes (not supported, as the page says)', (await live(page, '(prefers-contrast: more)')) === 'true' && more.track === before.track && more.trackBorder === before.trackBorder, `${before.track} / ${more.track}`)
+  await page.emulateMedia({ contrast: 'no-preference' })
+
+  await page.emulateMedia({ colorScheme: 'dark' })
+  const darkScheme = await look(page)
+  check('Dark colour scheme on: the live line says on, and the page keeps its light theme (not followed, as the page says)', (await live(page, '(prefers-color-scheme: dark)')) === 'true' && darkScheme.surface === before.surface && darkScheme.page === before.page, `${before.surface} / ${darkScheme.surface}`)
+  await page.emulateMedia({ colorScheme: 'light' })
+
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] })
+  const clear = await look(page)
+  check('Reduced transparency on: the live line says on, and nothing changes (not supported, as the page says)', (await live(page, '(prefers-reduced-transparency: reduce)')) === 'true' && clear.badge === before.badge && clear.surface === before.surface, `${before.badge} / ${clear.badge}`)
+  await page.context().close()
+
+  // The theme is data-theme, not the system setting: the dark story's surface differs from the light one's.
+  page = await open('foundations-user-preferences--default-dark', { ready: '[data-live]' })
+  const themed = await look(page)
+  check('data-theme="dark" changes the surface (the theme is the app\'s choice)', themed.surface !== before.surface && (await page.evaluate(() => document.querySelector('[data-theme-now]').dataset.themeNow)) === 'dark', `${before.surface} -> ${themed.surface}`)
+  await page.context().close()
+
+  // 200% text: the root at 32px doubles the Button's text, and the live line reads it.
+  const size = async (init) => {
+    const sized = await open(id, { ready: '.tokdoc__pref-text button', init })
+    const found = await sized.evaluate(() => ({ button: parseFloat(getComputedStyle(document.querySelector('.tokdoc__pref-text button')).fontSize), live: document.querySelector('[data-text-now]').dataset.textNow }))
+    await sized.context().close()
+    return found
+  }
+  const normal = await size(undefined)
+  const doubled = await size(() => document.addEventListener('readystatechange', () => { document.documentElement.style.fontSize = '32px' }, { once: true }))
+  check('200% text: the root at 32px doubles the Button text, and the live line says 32', doubled.button === normal.button * 2 && doubled.live === '32', `${normal.button}px -> ${doubled.button}px, live ${doubled.live}`)
+})
+
+// Data visualization: the SVG colour vision filters draw what the page's numbers say (each swatch's pixels against the
+// simulated colour the test checks), and the Dashboard's charts keep the rules: legend in drawing order, a different
+// legend shape per series, and a name and a data table for each chart.
+await scenario('Data visualization: colour vision filters match the numbers; Dashboard legends, shapes and tables', async () => {
+  for (const id of ['foundations-data-visualization--default', 'foundations-data-visualization--default-dark']) {
+    const page = await open(id, { ready: '.tokdoc__sim-swatch' })
+    const swatches = await page.evaluate(() =>
+      [...document.querySelectorAll('.tokdoc__sim-swatch')].map((swatch) => ({ sim: swatch.closest('[data-simulation]').dataset.simulation, token: swatch.dataset.token, expected: swatch.dataset.expected })),
+    )
+    const off = []
+    for (const swatch of swatches) {
+      // On screen first: a clip is taken from the viewport.
+      const box = await page.evaluate(([sim, token]) => {
+        const el = document.querySelector(`[data-simulation="${sim}"] .tokdoc__sim-swatch[data-token="${token}"]`)
+        el.scrollIntoView({ block: 'center' })
+        const rect = el.getBoundingClientRect()
+        return { x: Math.round(rect.left + rect.width / 2 - 2), y: Math.round(rect.top + rect.height / 2 - 2) }
+      }, [swatch.sim, swatch.token])
+      const pixels = await pixelsOf(page, { x: box.x, y: box.y, width: 4, height: 4 })
+      const expected = [1, 3, 5].map((i) => parseInt(swatch.expected.slice(i, i + 2), 16))
+      if (!pixels.every((pixel) => pixel.every((value, i) => Math.abs(value - expected[i]) <= 6))) off.push(`${swatch.sim} ${swatch.token}: ${pixels[0]} vs ${expected}`)
+    }
+    check(`${id}: each of ${swatches.length} filtered swatches shows the simulated colour the test checks (within 6 of 255)`, swatches.length >= 12 && off.length === 0, off.slice(0, 4).join('; '))
+    await page.context().close()
+  }
+
+  const page = await open('templates-dashboard--overview', { ready: '.dash__legend' })
+  const charts = await page.evaluate(() => {
+    const seriesOf = (element) => {
+      if (element.matches('.dash__seg-active')) return 1
+      if (element.matches('.dash__seg-paused')) return 3
+      return Number(element.className.baseVal?.match?.(/--(\d)/)?.[1] ?? element.className.match(/--(\d)/)?.[1])
+    }
+    const shapeOf = (swatch) => {
+      const style = getComputedStyle(swatch)
+      return `${style.borderRadius}|${style.clipPath}|${style.borderTopWidth}`
+    }
+    return {
+      legends: [...document.querySelectorAll('.dash__legend')].map((legend) => {
+        const card = legend.parentElement
+        const drawn = [...new Set([...card.querySelectorAll('.dash__bar, .dash__seg-active, .dash__seg-paused')].map(seriesOf))]
+        const listed = [...legend.querySelectorAll('.dash__swatch')].map((swatch) => Number(swatch.className.match(/dash__swatch--(\d)/)[1]))
+        return { title: card.querySelector('h3')?.textContent, drawn, listed }
+      }),
+      shapes: [1, 2, 3].map((n) => document.querySelector(`.dash__swatch--${n}`)).filter(Boolean).map(shapeOf),
+      named: [...document.querySelectorAll('.dash [role="img"]')].map((chart) => ({
+        label: chart.getAttribute('aria-label') ?? '',
+        table: !!chart.parentElement.querySelector('details.dash__data table'),
+      })),
+    }
+  })
+  for (const legend of charts.legends) {
+    check(`Dashboard "${legend.title}": the legend lists the series in drawing order`, legend.drawn.length > 1 && JSON.stringify(legend.drawn) === JSON.stringify(legend.listed), `drawn ${legend.drawn}, legend ${legend.listed}`)
+  }
+  check('Dashboard: each series has its own legend shape (circle, hollow square, diamond)', charts.shapes.length === 3 && new Set(charts.shapes).size === 3, charts.shapes.join(' / '))
+  check(`Dashboard: each of ${charts.named.length} charts has a text alternative and a data table`, charts.named.length >= 3 && charts.named.every((chart) => chart.label.length > 20 && chart.table), JSON.stringify(charts.named.map((chart) => chart.table)))
+  await page.context().close()
+})
+
 // Foundations pages, with real keys and the real clipboard: Enter on a copy button puts var(--cl-*) on the clipboard and
 // the polite status says so; the Layout slider follows the arrow keys; every Focus cell of Focus & States has a visible
 // ring under forced colours (an outline, so it survives them); and each Foundations page fits 320 px with 200% text.
@@ -1221,13 +1450,13 @@ await scenario('Settings form: fail, follow the summary, fix, save (real keys an
     }))
     check(`${label}: Enter on Save fills the polite status, empties the summary and leaves focus on Save`, saved.status === 'Success: Settings saved.' && saved.role === 'status' && saved.summary === '' && saved.focus === 'Save settings', JSON.stringify(saved))
     if (rootPx === 16) {
-      await page.getByRole('button', { name: 'Reset' }).focus()
+      await page.getByRole('button', { name: 'Reset all fields' }).focus()
       await page.keyboard.press('Enter')
       await page.waitForSelector('dialog[open]', { timeout: 5000 })
-      check(`${label}: Enter on Reset opens a confirmation with focus on Keep editing`, (await activeText(page)) === 'Keep editing', await activeText(page))
+      check(`${label}: Enter on Reset all fields opens a confirmation with focus on Keep editing`, (await activeText(page)) === 'Keep editing', await activeText(page))
       await page.keyboard.press('Escape')
       await settle(page, () => !document.querySelector('dialog[open]'))
-      check(`${label}: Escape keeps the fields and returns focus to Reset`, (await activeText(page)) === 'Reset' && (await page.getByRole('textbox', { name: 'Name (required)' }).inputValue()) === 'Mira Lestari', await activeText(page))
+      check(`${label}: Escape keeps the fields and returns focus to Reset all fields`, (await activeText(page)) === 'Reset all fields' && (await page.getByRole('textbox', { name: 'Name (required)' }).inputValue()) === 'Mira Lestari', await activeText(page))
     }
     await page.context().close()
   }
@@ -1588,46 +1817,113 @@ await scenario('Disabled controls in dark: border and label 3:1 or more against 
 // contrast function that read only #RRGGBB showed "NaN:1" and a fail badge here while the dev-server story tests passed.
 await scenario('Colors page in the built Storybook shows real contrast ratios', async () => {
   for (const id of ['foundations-tokens--colors', 'foundations-tokens--colors-dark', 'foundations-tokens--colors-brick']) {
-    const page = await open(id, { ready: '.tokdoc__badge' })
+    const page = await open(id, { ready: '.tokdoc__matrix [data-pair]' })
     const text = await page.evaluate(() => document.querySelector('#storybook-root').innerText)
-    const ratios = text.match(/[\d.]+:1, needs/g) ?? []
+    const cells = await page.$$eval('.tokdoc__matrix [data-pair]', (tds) => tds.map((td) => td.textContent))
     check(`${id} has no NaN`, !text.includes('NaN'), (text.match(/.{0,20}NaN.{0,20}/) ?? [''])[0])
-    check(`${id} shows a ratio on every contrast card and no Fail`, ratios.length > 0 && ratios.length === (await page.$$('.tokdoc__badge')).length && !text.includes('Fail'), `${ratios.length} ratios`)
+    check(`${id} shows a ratio and Pass in every cell of the contrast matrix`, cells.length > 0 && cells.every((cell) => /^\d+\.\d\d:1Pass$/.test(cell)), cells.find((cell) => !/^\d+\.\d\d:1Pass$/.test(cell)) ?? `${cells.length} cells`)
     // The value under each swatch, as the sources write it (normalizeHex), not the minified text.
     const values = await page.$$eval('.tokdoc__card:has(.tokdoc__swatch) p:nth-of-type(2) code', (codes) => codes.map((c) => c.textContent))
     check(`${id} shows each colour as #RRGGBB`, values.length > 0 && values.every((v) => /^#[0-9A-F]{6}$/.test(v)), values.find((v) => !/^#[0-9A-F]{6}$/.test(v)) ?? '')
     await page.context().close()
   }
+  // The matrix is wider than a phone: it scrolls in its own focusable box at 320 px with 200% text, the page does not.
+  const page = await open('foundations-tokens--colors', { viewport: { width: 320, height: 700 }, ready: '.tokdoc__matrix' })
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+  const narrow = await page.evaluate(() => {
+    const box = document.querySelector('.tokdoc__matrix-scroll')
+    return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, scrolls: box.scrollWidth > box.clientWidth, focusable: box.tabIndex === 0, named: !!box.getAttribute('aria-labelledby') }
+  })
+  check('Colors at 320 px with 200% text: no sideways page scroll; the matrix scrolls in a focusable, named box', narrow.overflow <= 0 && narrow.scrolls && narrow.focusable && narrow.named, JSON.stringify(narrow))
+  // A link of "On this page" moves to its section.
+  await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Contrast of every checked pair' }).click()
+  const top = await page.evaluate(() => Math.round(document.getElementById('tok-contrast-of-every-checked-pair').getBoundingClientRect().top))
+  check('"On this page" link scrolls its section to the top', top >= 0 && top < 100, `section top ${top}px`)
+  await page.context().close()
 })
 
-// A docs page renders many stories at once, so each story must keep its own theme: the theme cannot live
-// only on <html>, or the story rendered last (a dark one) would recolour all the others.
-await scenario('Docs page (each story keeps its own theme)', async () => {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+// Docs pages (stage 12): the component docs template, in the library's type and in the toolbar's theme, and readable
+// at 320 px with 200% text. Docs pages are not stories, so the story tests cannot reach them.
+const openDocs = async (id, { theme, viewport = { width: 1280, height: 800 } } = {}) => {
+  const context = await browser.newContext({ viewport })
   const page = await context.newPage()
-  await page.goto(base.replace('viewMode=story', 'viewMode=docs') + 'components-button--docs')
-  await page.waitForSelector('[id="anchor--components-button--primary-dark"] .btn', { timeout: 20000 })
+  await page.goto(`${base.replace('viewMode=story', 'viewMode=docs')}${id}${theme ? `&globals=theme:${theme}` : ''}`)
+  await page.waitForSelector('.sbdocs-content h1', { timeout: 20000 })
+  await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(600)
-  const colours = await page.evaluate(() => {
-    // The accent of each theme, read from the tokens themselves, so tokens.css stays the only source of colour.
-    const accent = (theme) => {
-      const wrapper = document.createElement('div')
-      wrapper.dataset.theme = theme
-      const swatch = document.createElement('span')
-      swatch.style.color = 'var(--cl-color-accent)'
-      wrapper.append(swatch)
-      document.body.append(wrapper)
-      const value = getComputedStyle(swatch).color
-      wrapper.remove()
-      return value
-    }
-    const fill = (story) =>
-      getComputedStyle(document.querySelector(`[id="anchor--components-button--${story}"] .btn`)).backgroundColor
-    return { light: accent('light'), dark: accent('dark'), primary: fill('primary'), primaryDark: fill('primary-dark') }
-  })
-  check('a light story shows the light accent', colours.primary === colours.light, `${colours.primary} vs ${colours.light}`)
-  check('a dark story shows the dark accent', colours.primaryDark === colours.dark, `${colours.primaryDark} vs ${colours.dark}`)
+  return page
+}
+await scenario('Docs pages: font, theme and the component template', async () => {
+  for (const theme of ['light', 'dark']) {
+    const page = await openDocs('components-button--docs', { theme })
+    const seen = await page.evaluate((theme) => {
+      // The tokens of the theme, read from tokens.css itself, so it stays the only source of colour.
+      const token = (name) => {
+        const wrapper = document.createElement('div')
+        wrapper.dataset.theme = theme
+        const swatch = document.createElement('span')
+        swatch.style.color = `var(${name})`
+        wrapper.append(swatch)
+        document.body.append(wrapper)
+        const value = getComputedStyle(swatch).color
+        wrapper.remove()
+        return value
+      }
+      const style = (selector) => getComputedStyle(document.querySelector(selector))
+      return {
+        h1Font: style('.sbdocs-content h1').fontFamily,
+        cellFont: style('.docblock-argstable td').fontFamily,
+        pageBg: style('.sbdocs-wrapper').backgroundColor,
+        bg: token('--cl-color-bg'),
+        h1Colour: style('.sbdocs-content h1').color,
+        text: token('--cl-color-text'),
+        button: style('.docs-story .btn').backgroundColor,
+        accent: token('--cl-color-accent'),
+        headings: [...document.querySelectorAll('.cdocs h2')].map((h) => h.textContent),
+      }
+    }, theme)
+    check(`Button docs (${theme}): headings and props table are Instrument Sans`, /^"?Instrument Sans/.test(seen.h1Font) && /^"?Instrument Sans/.test(seen.cellFont), `${seen.h1Font} / ${seen.cellFont}`)
+    check(`Button docs (${theme}): page background and heading are the ${theme} tokens`, seen.pageBg === seen.bg && seen.h1Colour === seen.text, `bg ${seen.pageBg} vs ${seen.bg}, h1 ${seen.h1Colour} vs ${seen.text}`)
+    check(`Button docs (${theme}): the stories follow the toolbar theme`, seen.button === seen.accent, `${seen.button} vs ${seen.accent}`)
+    check(`Button docs (${theme}): sections in the template's order`, seen.headings.join(' > ') === 'Variants > When to use it > Keyboard > ARIA > Props', seen.headings.join(' > '))
+    await page.context().close()
+  }
+  // Every component docs page at 320 px with 200% text: wide stories and the props table scroll in their own box.
+  const { entries } = await (await fetch(`${origin}/index.json`)).json()
+  for (const entry of Object.values(entries).filter((item) => item.type === 'docs' && item.title.startsWith('Components/'))) {
+    const page = await openDocs(entry.id, { viewport: { width: 320, height: 700 } })
+    await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+    await page.waitForTimeout(200)
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const template = await page.$('.cdocs')
+    check(`${entry.id} uses the template and has no sideways scroll at 320 px with 200% text`, !!template && overflow <= 0, `overflow ${overflow}px`)
+    await page.context().close()
+  }
+})
+
+// The manager at 390 px (a phone): the Palette toolbar shows a short name, and the full name is in the menu.
+await scenario('Palette toolbar at 390 px', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 } })
+  const page = await context.newPage()
+  await page.goto(`${origin}/?path=/story/components-button--primary`)
+  const palette = page.getByRole('button', { name: /palette/i }).first()
+  await palette.waitFor({ timeout: 20000 })
+  const label = (await palette.innerText()).trim()
+  check('the Palette button shows a short name', label === '' || label.length <= 12, JSON.stringify(label))
   await context.close()
+})
+
+// Tabs at 390 px: the list is wider than the screen, so a chevron shows at the edge with more tabs.
+await scenario('Tabs overflow hint at 390 px', async () => {
+  const page = await open('components-tabs--default', { viewport: { width: 390, height: 700 } })
+  const hint = await page.evaluate(() => {
+    const list = document.querySelector('[role="tablist"]')
+    const tabs = list.parentElement
+    const narrow = list.scrollWidth > list.clientWidth
+    return { narrow, end: getComputedStyle(tabs, '::after').content, start: getComputedStyle(tabs, '::before').content }
+  })
+  check('at 390 px a clipped tab list shows the end chevron and no start chevron', !hint.narrow || (hint.end !== 'none' && hint.start === 'none'), JSON.stringify(hint))
+  await page.context().close()
 })
 
 await browser.close()

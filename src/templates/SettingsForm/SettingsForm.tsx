@@ -318,7 +318,7 @@ export function SettingsForm() {
           <Button type="submit">Save settings</Button>
           {/* Reset throws work away, so it asks first. */}
           <Button type="button" variant="secondary" onClick={() => setConfirm('reset')}>
-            Reset
+            Reset all fields
           </Button>
         </div>
         <Alert variant={saves > 0 ? 'success' : 'info'} className="sf__status">
