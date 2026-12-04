@@ -167,6 +167,18 @@ Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), 
 - **Tables.** Every table has a caption (hidden when a heading already names it). Sort buttons are 44px tall, pulled into the cell padding so their text lines up with the column, and show a muted pair of chevrons until sorted, then one arrow. Narrow: the table scrolls inside its own box, or stacks (`narrow="stack"`) with each value under its header's label in `text-muted`.
 - **Hidden text.** One recipe, `visually-hidden` (`VisuallyHidden`): a 1px box clipped to nothing, never `display: none`.
 
+## Form validation (pattern)
+
+Shown in `Templates/Settings form`. No form library: React state and the components' own `error` props.
+
+- **On submit, not while typing.** The form has `noValidate`, so the browser's own bubbles do not stop the submit first. Required fields say "(required)" in their label from the start.
+- **A failed submit** sets each field's `error` (TextField, Select, Textarea and Checkbox show it with an icon and mark the control invalid), and fills an error summary above the form: an `Alert` with `role="alert"`, a title that counts the problems, and one link per field in page order, each with the field's own message. Focus moves to the summary (`tabindex="-1"`, with a focus ring), so it is read and its links are the next Tab stops.
+- **A summary link focuses its field.** A plain `#id` jump only scrolls; the link's click handler focuses the control and scrolls it to the middle.
+- **Fixing removes the error at once;** typing never adds one. After the first submit a field checks itself again when it loses focus. The summary keeps its list until the next submit, so the alert does not speak again on every fix.
+- **A successful submit** empties the summary and fills a polite `Alert` (`role="status"`, "Settings saved."). Focus stays on Save. Both regions are in the page, empty, from the start.
+- **Messages say what to do:** "Enter your name.", "Enter an email address like name@example.com.", "Choose a time zone.".
+- **Only a destructive action asks first** (Reset, Delete account), with the safe action focused. Save does not.
+
 ## Rules for component CSS
 
 1. Use `var(--cl-*)`. No hex colours or raw sizes that a token already covers.

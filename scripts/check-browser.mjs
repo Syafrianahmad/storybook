@@ -590,6 +590,7 @@ await scenario('Card edges survive forced colours: each card has a solid, visibl
     ['components-menubutton--open-light', '.menu-button__menu'],
     ['templates-dashboard--default', '.dash__card'],
     ['templates-dashboard--default', '.dash__band'],
+    ['templates-settings-form--empty', '.sf__card'],
   ]) {
     const page = await open(id, { forcedColors: 'active' })
     const edge = await page.locator(selector).first().evaluate((el) => {
@@ -947,6 +948,92 @@ await scenario('Dashboard Settings (real keys, 320 px with 200% text)', async ()
   })
   check('Settings: a real Enter on Save fills the same Alert with "Settings saved."', saved.same && saved.text === 'Success: Settings saved.', JSON.stringify(saved))
   await page.context().close()
+})
+
+// Stage 9: the Settings form template with real keys. Enter on Save with every field empty moves focus to the error
+// summary (role="alert"); Tab reaches its first link and Enter moves focus into that field; a real click on another link
+// does the same. Fixing each field with keys removes its error, and Enter on Save fills the polite status and leaves focus
+// on Save. Reset asks first. At 320 px with 200% text the failed form neither scrolls sideways nor splits a word.
+await scenario('Settings form: fail, follow the summary, fix, save (real keys and clicks)', async () => {
+  const run = async (label, viewport, rootPx) => {
+    const page = await open('templates-settings-form--empty', { viewport })
+    await page.evaluate((px) => (document.documentElement.style.fontSize = `${px}px`), rootPx)
+    const focusInfo = () =>
+      page.evaluate(() => {
+        const el = document.activeElement
+        return { id: el?.id, cls: el?.className, text: el?.textContent?.trim().slice(0, 60), ring: getComputedStyle(el).outlineStyle }
+      })
+    await page.getByRole('button', { name: 'Save settings' }).focus()
+    await page.keyboard.press('Enter')
+    await settle(page, () => document.activeElement?.classList.contains('sf__summary'))
+    let now = await focusInfo()
+    check(`${label}: Enter on Save with empty fields moves focus to the error summary, with a ring`, /sf__summary/.test(now.cls) && now.text.startsWith('Error: There are 4 problems to fix') && now.ring === 'solid', JSON.stringify(now))
+    const failed = await page.evaluate(() => ({
+      role: document.querySelector('.sf__summary').getAttribute('role'),
+      invalid: [...document.querySelectorAll('[aria-invalid="true"]')].length,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      split: (() => {
+        const words = []
+        const walker = document.createTreeWalker(document.getElementById('storybook-root'), NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const parent = node.parentElement
+          if (!parent?.checkVisibility() || parent.closest('.visually-hidden')) continue
+          for (const match of node.data.matchAll(/\S+/g)) {
+            const range = document.createRange()
+            range.setStart(node, match.index)
+            range.setEnd(node, match.index + match[0].length)
+            if (new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top))).size > 1) words.push(match[0])
+          }
+        }
+        return words
+      })(),
+    }))
+    check(`${label}: the failed form splits no word across lines`, failed.split.length === 0, failed.split.join(', '))
+    check(`${label}: the summary is role="alert" and four fields are marked invalid`, failed.role === 'alert' && failed.invalid === 4, JSON.stringify(failed))
+    check(`${label}: the failed form does not scroll sideways`, failed.overflow <= 0, `overflow ${failed.overflow}px`)
+    await page.keyboard.press('Tab')
+    now = await focusInfo()
+    check(`${label}: Tab from the summary reaches its first link`, now.text === 'Enter your name.', JSON.stringify(now))
+    await page.keyboard.press('Enter')
+    now = await focusInfo()
+    const nameId = await page.getByRole('textbox', { name: 'Name (required)' }).getAttribute('id')
+    check(`${label}: Enter on the link moves focus into the Name field`, now.id === nameId, JSON.stringify(now))
+    await page.keyboard.type('Mira Lestari')
+    check(`${label}: typing a name removes its error`, (await page.getByRole('textbox', { name: 'Name (required)' }).getAttribute('aria-invalid')) === null)
+    await page.locator('.sf__summary').getByRole('link', { name: 'Enter your email address.' }).click()
+    now = await focusInfo()
+    const emailId = await page.getByRole('textbox', { name: 'Email (required)' }).getAttribute('id')
+    check(`${label}: a real click on a summary link moves focus into the Email field`, now.id === emailId, JSON.stringify(now))
+    await page.keyboard.type('mira@example.com')
+    await page.getByRole('combobox', { name: 'Time zone (required)' }).focus()
+    await page.keyboard.type('j')
+    await page.getByRole('checkbox', { name: 'I agree to the terms of service (required)' }).focus()
+    await page.keyboard.press(' ')
+    const left = await page.evaluate(() => document.querySelectorAll('[aria-invalid="true"]').length)
+    check(`${label}: fixing each field with keys removes every error`, left === 0, `${left} invalid`)
+    await page.getByRole('button', { name: 'Save settings' }).focus()
+    await page.keyboard.press('Enter')
+    await settle(page, () => document.querySelector('.sf__status')?.textContent.includes('Settings saved.'))
+    const saved = await page.evaluate(() => ({
+      status: document.querySelector('.sf__status').textContent,
+      role: document.querySelector('.sf__status').getAttribute('role'),
+      summary: document.querySelector('.sf__summary').textContent,
+      focus: document.activeElement?.textContent?.trim(),
+    }))
+    check(`${label}: Enter on Save fills the polite status, empties the summary and leaves focus on Save`, saved.status === 'Success: Settings saved.' && saved.role === 'status' && saved.summary === '' && saved.focus === 'Save settings', JSON.stringify(saved))
+    if (rootPx === 16) {
+      await page.getByRole('button', { name: 'Reset' }).focus()
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('dialog[open]', { timeout: 5000 })
+      check(`${label}: Enter on Reset opens a confirmation with focus on Keep editing`, (await activeText(page)) === 'Keep editing', await activeText(page))
+      await page.keyboard.press('Escape')
+      await settle(page, () => !document.querySelector('dialog[open]'))
+      check(`${label}: Escape keeps the fields and returns focus to Reset`, (await activeText(page)) === 'Reset' && (await page.getByRole('textbox', { name: 'Name (required)' }).inputValue()) === 'Mira Lestari', await activeText(page))
+    }
+    await page.context().close()
+  }
+  await run('1280 px', { width: 1280, height: 800 }, 16)
+  await run('320 px with 200% text', { width: 320, height: 700 }, 32)
 })
 
 // :disabled maps to GrayText in forced colours and aria-disabled does not, so the empty trigger must name it, or it looks live.
