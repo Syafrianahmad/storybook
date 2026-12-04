@@ -44,6 +44,8 @@ const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
 
   // 1. The heading is there, and the project table has a header row plus five project rows. Three projects start Active.
   await expect(canvas.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+  // The response chart says its axis does not start at 0, in visible text after the chart.
+  await expect(canvas.getByText('The axis starts at 200 ms, not at 0.')).toBeVisible()
   const projects = canvas.getByRole('table', { name: 'Projects' })
   await expect(within(projects).getAllByRole('row')).toHaveLength(6)
   // Project is the first column and Actions the last. Each row's trigger is named for its project.
@@ -181,15 +183,17 @@ const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
   await userEvent.keyboard('{ArrowLeft}')
   await expect(canvas.getByRole('tab', { name: 'Projects' })).toHaveAttribute('aria-selected', 'true')
 
-  // 6. The section links mark the one followed last with aria-current; Summary is marked at the start.
+  // 6. The section links mark the section in view with aria-current (a scroll-spy): Summary at the top of the page,
+  // Help once the page is scrolled to its end. The real-key and 320 px cases are in check:browser.
   const sectionLinks = within(canvas.getByRole('navigation', { name: 'Dashboard sections' }))
-  await expect(sectionLinks.getByRole('link', { name: 'Summary' })).toHaveAttribute('aria-current', 'location')
-  // The jump itself is cancelled here: a hash change in the test runner's frame closes its connection. The click handler still runs.
-  const helpLink = sectionLinks.getByRole('link', { name: 'Help' })
-  helpLink.addEventListener('click', (event) => event.preventDefault(), { once: true })
-  await userEvent.click(helpLink)
-  await expect(sectionLinks.getByRole('link', { name: 'Help' })).toHaveAttribute('aria-current', 'location')
+  const view = canvasElement.ownerDocument.defaultView!
+  view.scrollTo(0, 0)
+  await waitFor(() => expect(sectionLinks.getByRole('link', { name: 'Summary' })).toHaveAttribute('aria-current', 'location'))
+  view.scrollTo(0, canvasElement.ownerDocument.documentElement.scrollHeight)
+  await waitFor(() => expect(sectionLinks.getByRole('link', { name: 'Help' })).toHaveAttribute('aria-current', 'location'))
   await expect(sectionLinks.getByRole('link', { name: 'Summary' })).not.toHaveAttribute('aria-current')
+  view.scrollTo(0, 0)
+  await waitFor(() => expect(sectionLinks.getByRole('link', { name: 'Summary' })).toHaveAttribute('aria-current', 'location'))
 
   // Account opens its menu. Escape closes it and returns focus to Account.
   await userEvent.click(canvas.getByRole('button', { name: 'Account' }))

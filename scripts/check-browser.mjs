@@ -47,7 +47,7 @@ async function open(id, { viewport = { width: 1280, height: 800 }, ready, ...con
 }
 
 // Waits for a change the app makes on its own, but never longer than `ms`. The check after it still judges the result.
-const settle = (page, condition, ms = 1000) => page.waitForFunction(condition, null, { timeout: ms }).catch(() => {})
+const settle = (page, condition, ms = 1000, arg = null) => page.waitForFunction(condition, arg, { timeout: ms }).catch(() => {})
 
 // An icon-only button has no text, so its aria-label names it.
 const activeText = (page) =>
@@ -902,6 +902,61 @@ await scenario('Tabs wrap at 320 px with 200% text (real keys, forced colours)',
     }
     await page.context().close()
   }
+})
+
+// Stage 6: the Dashboard's section links follow the scroll (IntersectionObserver), not only a click. Real keys move the
+// page: Enter on "Review paused projects" jumps to Workspace, End goes to the bottom (Help), Home back to the top (Summary).
+// Run at 1280 px, with reduced motion, and at 320 px with 200% text.
+await scenario('Dashboard section links follow the scroll (real keys, reduced motion, 320 px with 200% text)', async () => {
+  const runs = [
+    ['1280 px', { viewport: { width: 1280, height: 800 } }, 16],
+    ['reduced motion', { viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, 16],
+    ['320 px with 200% text', { viewport: { width: 320, height: 700 } }, 32],
+  ]
+  for (const [label, options, rootPx] of runs) {
+    const page = await open('templates-dashboard--overview', options)
+    await page.evaluate((px) => (document.documentElement.style.fontSize = `${px}px`), rootPx)
+    const current = () => page.evaluate(() => document.querySelector('.dash__nav [aria-current]')?.textContent ?? null)
+    const waitFor = (name) => settle(page, (text) => document.querySelector('.dash__nav [aria-current]')?.textContent === text, 2000, name)
+    check(`${label}: Summary is current at the top`, (await current()) === 'Summary', await current())
+    await page.getByRole('link', { name: 'Review paused projects' }).focus()
+    await page.keyboard.press('Enter')
+    await waitFor('Workspace')
+    check(`${label}: Enter on a link to Workspace makes Workspace current`, (await current()) === 'Workspace', await current())
+    // Help turns current while the smooth scroll to the end is still moving, and Chrome drops a Home pressed before that
+    // scroll has ended. So wait for its `scrollend` (or reduced motion's instant jump) before Home, as a person would.
+    await page.evaluate(() => {
+      window.__scrolled = false
+      addEventListener('scrollend', () => (window.__scrolled = true), { once: true })
+    })
+    await page.keyboard.press('End')
+    await waitFor('Help')
+    check(`${label}: End (bottom of the page) makes Help current`, (await current()) === 'Help', await current())
+    await settle(page, () => window.__scrolled, 3000)
+    await page.keyboard.press('Home')
+    await waitFor('Summary')
+    check(`${label}: Home (top of the page) makes Summary current again`, (await current()) === 'Summary', await current())
+    check(`${label}: exactly one link is current`, (await page.locator('.dash__nav [aria-current]').count()) === 1)
+    await page.context().close()
+  }
+})
+
+// Stage 6: the fonts are self-hosted (@fontsource woff2 files bundled into storybook-static), so a story makes no request
+// to another origin (no font CDN), and Instrument Sans and DM Mono load from the same origin as the page.
+await scenario('Fonts are self-hosted: no request leaves the Storybook origin', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await context.newPage()
+  const requests = []
+  page.on('request', (request) => requests.push(request.url()))
+  await page.goto(base + 'templates-dashboard--overview')
+  await page.waitForSelector('#storybook-root *', { timeout: 20000 })
+  await page.evaluate(() => document.fonts.ready)
+  const foreign = requests.filter((url) => !url.startsWith(origin) && !/^(data|blob):/.test(url))
+  check('no request goes to another origin', foreign.length === 0, foreign.slice(0, 3).join(', '))
+  check('the fonts come as woff2 from the same origin', requests.some((url) => url.startsWith(origin) && /instrument-sans.*\.woff2$/.test(url)) && requests.some((url) => url.startsWith(origin) && /dm-mono.*\.woff2$/.test(url)))
+  const loaded = await page.evaluate(() => ({ sans: document.fonts.check('16px "Instrument Sans"'), mono: document.fonts.check('16px "DM Mono"') }))
+  check('Instrument Sans and DM Mono are loaded', loaded.sans && loaded.mono, JSON.stringify(loaded))
+  await context.close()
 })
 
 // Disabled controls in dark: the browser's own grey reached about 3:1, and the labels looked enabled. The border (or the

@@ -213,6 +213,8 @@ function ResponseChart() {
       </div>
       {/* The table below repeats every day, so these labels are hidden from screen readers. */}
       <DayLabels hidden />
+      {/* Visible text, so screen readers read it as well: the cut axis is a choice, and the reader should know it. */}
+      <p className="dash__muted dash__axis-note">The axis starts at 200 ms, not at 0.</p>
       <details className="dash__data">
         <summary>Show data as a table</summary>
         <table>
@@ -333,12 +335,44 @@ export function Dashboard() {
   const needsHeadingFocus = useRef(false)
   // Counts Save presses. Each one mounts a new message node, and a change to the form resets it to 0.
   const [saves, setSaves] = useState(0)
-  // The section link that was followed last. There is no scroll tracking: the mark moves when a link is used.
+  // The section in view: set by the scroll-spy below, and at once by a followed link.
   const [section, setSection] = useState('dash-summary')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const messageId = `${id}-message`
 
   // Child effects run first, so the Dialog has already returned focus (to a row that is now gone) when this runs.
+  // Scroll-spy: the section whose top has passed a line 30% down the viewport is the current one; at the end of the
+  // page it is the last section (Help is too short to reach that line). IntersectionObserver only says when to look
+  // again: a band at that line for section edges, and the whole viewport for the last section coming fully into view.
+  // A smooth scroll (End, Home, a wheel) can cross those edges before it stops, so `scrollend` looks once more where it
+  // stopped (Chrome 114+, Firefox 109+; without it the observers alone decide). Nothing scrolls by itself, so reduced
+  // motion has nothing to stop. A followed link sets the section at once (onClick).
+  useEffect(() => {
+    const targets = sections
+      .map(([target]) => document.getElementById(target))
+      .filter((element): element is HTMLElement => element !== null)
+    if (targets.length === 0 || typeof IntersectionObserver === 'undefined') return
+    const pick = () => {
+      const page = document.documentElement
+      const line = window.innerHeight * 0.3
+      const atEnd = window.scrollY > 0 && window.scrollY + window.innerHeight >= page.scrollHeight - 2
+      let current = targets[0].id
+      if (atEnd) current = targets[targets.length - 1].id
+      else for (const element of targets) if (element.getBoundingClientRect().top <= line) current = element.id
+      setSection(current)
+    }
+    const band = new IntersectionObserver(pick, { rootMargin: '0px 0px -70% 0px' })
+    const whole = new IntersectionObserver(pick, { threshold: [0, 1] })
+    for (const element of targets) band.observe(element)
+    whole.observe(targets[targets.length - 1])
+    window.addEventListener('scrollend', pick)
+    return () => {
+      band.disconnect()
+      whole.disconnect()
+      window.removeEventListener('scrollend', pick)
+    }
+  }, [])
+
   useEffect(() => {
     if (!needsHeadingFocus.current) return
     needsHeadingFocus.current = false
