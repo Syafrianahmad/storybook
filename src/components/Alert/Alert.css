@@ -1,0 +1,93 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). */
+
+/* The live region: always in the page, with no box of its own, so an empty one takes no room. */
+.alert-region {
+  display: block;
+}
+
+.alert {
+  display: flex;
+  /* In a narrow box (320 px with 200% text) the text goes under the icon instead of beside it, so a long word still fits
+     on its line and is not split (the body needs 8em). */
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--cl-space-3);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: var(--cl-space-3) var(--cl-space-4);
+  /* The border is the text colour (4.5:1 on its fill), so the box keeps an edge when forced colours drop the fill. */
+  border: 1px solid currentColor;
+  border-radius: var(--cl-radius-control);
+  font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+  overflow-wrap: anywhere;
+  /* Appearing: a fade and a 4px drop over motion-enter, as a message arrives. Only on arrival; a change of text does not move it. */
+  transition:
+    opacity var(--cl-motion-enter) var(--cl-ease-out),
+    transform var(--cl-motion-enter) var(--cl-ease-out);
+}
+
+@starting-style {
+  .alert {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+/* Each pair is a checked text pairing in src/tokens/pairs.ts (4.5:1 or more, light and dark). */
+.alert--info {
+  background: var(--cl-color-accent-soft);
+  color: var(--cl-color-accent);
+}
+
+.alert--success {
+  background: var(--cl-color-surface);
+  color: var(--cl-color-success);
+}
+
+.alert--warning {
+  background: var(--cl-color-sun);
+  color: var(--cl-color-on-sun);
+}
+
+.alert--error {
+  background: var(--cl-color-danger-soft);
+  color: var(--cl-color-danger);
+}
+
+/* One line of text tall, so the icon sits on the first line however many lines follow. */
+.alert__icon {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.5em;
+}
+
+.alert__body {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
+.alert__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.alert__message > :first-child {
+  margin-block-start: 0;
+}
+
+.alert__message > :last-child {
+  margin-block-end: 0;
+}
+
+/* Reduced motion: a fade only. */
+@media (prefers-reduced-motion: reduce) {
+  .alert {
+    transition: opacity var(--cl-motion-enter) var(--cl-ease-out);
+  }
+
+  @starting-style {
+    .alert {
+      transform: none;
+    }
+  }
+}

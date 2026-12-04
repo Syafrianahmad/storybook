@@ -113,7 +113,7 @@ Status: the token is declared and shown on the Typography page. The Foundations 
 
 ## Focus
 
-`focus-width` 2px and `focus-offset` 2px. The ring is an `outline`, never a `box-shadow`, so forced-colours mode keeps it. It uses `color-accent` and sits outside the control, so it is measured against the page. Exceptions: Tabs, MenuButton items and Accordion headings draw it inside (offset -2px), so it stays within its row or box.
+`focus-width` 2px and `focus-offset` 2px. The ring is an `outline`, never a `box-shadow`, so forced-colours mode keeps it. It uses `color-accent` and sits outside the control, so it is measured against the page. Exceptions: Tabs, MenuButton items and Accordion headings draw it inside (offset -2px), so it stays within its row or box. Table sort buttons draw it at offset 0, so it stays inside the header cell.
 
 ## Motion
 
@@ -136,6 +136,8 @@ Animate only `transform` and `opacity`, CSS only, with no animation library. One
 | MenuButton | `@starting-style` from opacity 0 and `translateY(-0.25rem)`; the menu is removed on close, so there is no exit. No scale, because the menu's edges are measured to pick its side | exit 150ms, ease-out | fade only | Chrome 117+, Safari 17.5+, Firefox 129+; older browsers show it at once |
 | Accordion | `interpolate-size: allow-keywords` and `::details-content` (`block-size` 0 to `auto`, `content-visibility` allow-discrete) inside `@supports`; chevron `rotate` | enter 200ms, ease-out | instant, chevron instant | height: Chrome 131+ and current WebKit (checked in WebKit 27.2); Firefox has `::details-content` but no `interpolate-size`, so it opens at once. A JS fallback would have to stop the native toggle to animate the close, which changes how `details` behaves (keyboard, find-in-page), so there is none (decision 2026-12-04) |
 | Badge | none | — | — | — |
+| Alert | `@starting-style` from opacity 0 and `translateY(-0.25rem)` when the box first appears; a change of text does not move it | enter 200ms, ease-out | fade only | Chrome 117+, Safari 17.5+, Firefox 129+; older browsers show it at once |
+| Table, VisuallyHidden | none | — | — | — |
 
 Focus never waits for motion: showModal() and the menu focus their first control at once (an element at opacity 0 can take focus), and close() returns focus before the fade ends. `check:browser` reads the computed transition or animation of each row, with and without reduced motion.
 
@@ -157,6 +159,9 @@ Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), 
 - **Narrow screens.** Below 30rem the dialog actions take the full width, one per row, safest action first.
 - **Dialogs ask clearly.** Name the thing in the title and repeat the verb on the buttons ("Delete workspace"). Avoid "Are you sure?" with OK and Cancel. Put the safest action first; it gets the focus.
 - **Error text** says what to do, not what the person did wrong.
+- **Messages.** An `Alert` is in the page, empty, before its message, and the box appears only with a message. Its colours are checked pairs: `info` accent on accent-soft, `success` success on surface, `warning` on-sun on sun, `error` danger on danger-soft. No new token. The border is the text colour, so forced colours keep an edge. Use `role="alert"` only for something that stops the person.
+- **Tables.** Every table has a caption (hidden when a heading already names it). Sort buttons are 44px tall, pulled into the cell padding so their text lines up with the column, and show a muted pair of chevrons until sorted, then one arrow. Narrow: the table scrolls inside its own box, or stacks (`narrow="stack"`) with each value under its header's label in `text-muted`.
+- **Hidden text.** One recipe, `visually-hidden` (`VisuallyHidden`): a 1px box clipped to nothing, never `display: none`.
 
 ## Rules for component CSS
 

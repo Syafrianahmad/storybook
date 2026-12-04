@@ -24,8 +24,8 @@ export function Introduction() {
       <TokenSection title="In numbers">
         <dl className="intro__facts">
           <div>
-            <dt>9 components</dt>
-            <dd>Button, TextField, Tabs, Dialog, Checkbox, RadioGroup, Accordion, MenuButton and Badge, on native elements where one exists.</dd>
+            <dt>12 components</dt>
+            <dd>Button, TextField, Tabs, Dialog, Checkbox, RadioGroup, Accordion, MenuButton, Badge, Table, Alert and VisuallyHidden, on native elements where one exists.</dd>
           </div>
           <div>
             <dt>{CONTRAST_CHECKS} contrast checks</dt>

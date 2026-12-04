@@ -10,7 +10,7 @@ It is also a portfolio piece. Every claim (keyboard works, contrast holds, the p
 
 ## Goals
 
-1. Nine components that work by keyboard (interactive controls), screen reader, zoom and reduced motion: Button, TextField, Tabs, Dialog, Checkbox, RadioGroup, Accordion, MenuButton, Badge.
+1. Twelve components that work by keyboard (interactive controls), screen reader, zoom and reduced motion: Button, TextField, Tabs, Dialog, Checkbox, RadioGroup, Accordion, MenuButton, Badge, Table, Alert, VisuallyHidden.
 2. Every claim has a gate: lint, build, publint, token tests, story tests with axe (dark too, for stories with a dark twin), and a real-browser check.
 3. A small typed API a developer can learn from one README section per component.
 4. A package that can be published to npm without surprises.
@@ -60,6 +60,9 @@ It is also a portfolio piece. Every claim (keyboard works, contrast holds, the p
 | **RadioGroup** | Native radios in a `fieldset` with a `legend`. `value` (controlled) or `defaultValue`, `onChange(value)`. One tab stop; arrow keys choose. `name` (generated unless given), `disabled`, `required`, `requiredLabel`, `hint`, `error`, `orientation` (`vertical` default, `horizontal` for a short filter on one row that wraps when narrow). |
 | **Accordion** | Native `details` and `summary`. Each section opens on its own. No state of its own. |
 | **MenuButton** | WAI-ARIA menu button pattern. `aria-haspopup`, `aria-expanded`, `role="menu"` named by the trigger. ArrowDown opens on the first item, ArrowUp on the last; arrows, Home and End move and wrap. Escape and a choice return focus to the trigger. Tab and a press outside close the menu. If the focused item is removed while the menu is open, focus moves to the last item, or to the trigger when the menu closes. `onSelect(id)`. With empty `items` the trigger is `aria-disabled` (not `disabled`): it stays in the Tab order and does not open. Escape stops at the menu, so an enclosing Dialog stays open. |
+| **Table** | Native `<table>` with a required `caption` (`captionHidden` hides it on screen only). Column headers are `<th scope="col">`; a column with `rowHeader` renders `<th scope="row">`. A column with `sortValue` gets a native button in its header; Enter, Space or a click sorts ascending, then descending, and the sorted header has `aria-sort`. Sorting is uncontrolled (`defaultSort`) or controlled (`sort`, `onSortChange`); numbers in text sort as numbers. `empty` fills one row when there are none. Too narrow for its columns, the table scrolls inside its own box (`narrow="scroll"`, default), which is a tab stop and a region named by the caption only while it scrolls; or it stacks each row below 24em (`narrow="stack"`) with the sort buttons kept on screen, and writes out the table roles. The page never scrolls sideways at 320 px with 200% text. `ref` and `div` attributes reach the outer box. |
+| **Alert** | A live region, `role="status"` (default) or `role="alert"`, rendered empty before its message so the message is announced when it is put in. Variants `info` (default, also the runtime fallback), `success`, `warning`, `error`, each with its own `aria-hidden` icon shape, a visually hidden `variantLabel` read first, and a 1px `currentColor` border that forced colours keep. Optional `title`. Does not take focus. Fades in and drops 4px on arrival; only fades with reduced motion. `ref`, `id` and `div` attributes reach the live region. |
+| **VisuallyHidden** | A `<span>` with the `visually-hidden` class (also exported in `index.css` for other elements): a 1px box clipped to nothing, still in the accessibility tree. `ref` and `span` attributes pass through. |
 | **Badge** | Non-interactive `<span>` requiring `children`. Variants `info` (default, also runtime fallback), `success`, `danger`. Each variant renders an `aria-hidden="true"` icon, a visually hidden `variantLabel` (`Info`, `Success`, `Danger` by default; `""` to omit) so status is exposed programmatically and never rests on colour alone, and a 1 px `currentColor` border under forced colours. Native span attributes and `ref` pass through; `aria-label` and `aria-labelledby` require a valid `role`. |
 
 ## Acceptance
@@ -81,6 +84,7 @@ A change is done when CI is green: `npm run lint`, `npm run check:tokens`, `npm 
 | Checkbox, RadioGroup, Accordion, MenuButton; Tabs `value`; Dialog close button | Done (2026-10-12). Checkbox, RadioGroup, Accordion and MenuButton each have light and dark stories. README examples compiled by `check:package` |
 | Dashboard template (Storybook only) | In progress: being restyled under the stone and bottle-green palette (2026-12-04; it replaced the peach and indigo "Arah D"). The 2026-10-17 version was Done, with a dark twin, reflow and a real-key scenario at 320 px in `check:browser`. Screen reader announcements are not yet heard (see `manual-checks.md`) |
 | Foundations/Tokens pages and visual direction (stone and bottle green, 2026-12-04) | Tokens and Foundations pages: Done. Eight component CSS files and the Dashboard template: In progress. Forced-colours checks in `check:browser` cover the focus ring and card edges, but no run on the new palette is recorded here. Colour blindness is not checked |
+| Table, Alert, VisuallyHidden | Done (2026-12-04), with light and dark stories, story tests, real-key and forced-colours checks in `check:browser`, and README examples compiled by `check:package`. The Dashboard uses all three (projects table with sorting, the Projects and Settings status messages). Not yet heard with a screen reader |
 | Palette picker (Storybook only) | Done (code and tests): toolbar in `.storybook/preview.tsx`, palettes in `src/tokens/palettes.ts`, tests in `palettes.test.ts`, and the `Foundations/Palettes` and Colors palette stories. Not yet checked by hand in the UI (see `manual-checks.md`) |
 
 ## Open questions
@@ -92,7 +96,6 @@ A change is done when CI is green: `npm run lint`, `npm run check:tokens`, `npm 
 - Two changesets exist: `first-release.md` (patch) and `more-components-and-controlled-tabs.md` (minor). Which to keep, and which bump?
 - Screen reader pass (Orca): not run yet.
 - Should MenuButton accept `aria-label`? Without it, the Dashboard template names each trigger through its children ("Actions", plus visually hidden text "for Atlas").
-- Should the library export a visually-hidden utility? The Dashboard template uses its own class for that.
 - Should Dialog take a prop for where focus goes on close? Today the app moves focus itself after it deletes the row that opened the dialog.
 - MenuButton's menu lines up with the trigger's end when the start would leave the screen, so the Dashboard template keeps its Actions column last (Project first, 2026-12-04). Should it also open upwards near the bottom edge?
 - Should Tabs' panel padding be a prop? It is fixed (`--cl-space-6`), and an app can change it only by overriding the internal `.tabs__panel` class.
@@ -103,6 +106,10 @@ A change is done when CI is green: `npm run lint`, `npm run check:tokens`, `npm 
 - Palettes change colours only. Should a palette also change radius or shadow? Owner decision.
 - Nothing fails when two files differ only by letter case. Should `check:coverage` scan the disk for such pairs? Proposal, not decided.
 - Is `max-width: 90rem` the right cap for the Dashboard, or should the template be narrower?
+
+## Decided
+
+- 2026-12-04: the library exports a visually-hidden utility (`VisuallyHidden` and the `visually-hidden` class). The Dashboard template uses it instead of its own class. Badge keeps its own internal class for its hidden label, so its markup does not change.
 
 ## Risks
 

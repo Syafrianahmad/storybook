@@ -58,7 +58,7 @@ const prd = readText('docs/PRD.md')
 // name the component in a scenario. That is a name check, not proof that a real key was pressed.
 const browser = stripComments(readText('scripts/check-browser.mjs'))
 // Non-interactive components have no focusable control and are omitted from FIRST_STOP on purpose.
-const NON_INTERACTIVE = new Set(['Badge'])
+const NON_INTERACTIVE = new Set(['Alert', 'Badge', 'VisuallyHidden'])
 const firstStop = browser.match(/const FIRST_STOP = \[[\s\S]*?\n\]/)?.[0] ?? ''
 const firstStopIds = [...firstStop.matchAll(/'(components-[^']+)'/g)].map((match) => match[1])
 const scenarios = browser.replace(firstStop, '')

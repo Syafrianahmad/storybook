@@ -1,13 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { Accordion } from '../../components/Accordion/Accordion'
+import { Alert } from '../../components/Alert/Alert'
 import { Button } from '../../components/Button/Button'
 import { Checkbox } from '../../components/Checkbox/Checkbox'
 import { Dialog } from '../../components/Dialog/Dialog'
 import { MenuButton } from '../../components/MenuButton/MenuButton'
 import { RadioGroup } from '../../components/RadioGroup/RadioGroup'
+import { Table } from '../../components/Table/Table'
+import type { TableColumn } from '../../components/Table/Table'
 import { Tabs } from '../../components/Tabs/Tabs'
 import { TextField } from '../../components/TextField/TextField'
+import { VisuallyHidden } from '../../components/VisuallyHidden/VisuallyHidden'
 import './Dashboard.css'
 
 // Fake data for the demo. Not exported: this template is a Storybook sample, not an API.
@@ -418,6 +422,49 @@ export function Dashboard() {
     setSaves((count) => count + 1)
   }
 
+  // Project and Status sort; Actions does not. The status text carries the status; the dot shape (filled or ring)
+  // repeats it without colour. Stacked, the status and the trigger need no label of their own.
+  const projectColumns: TableColumn<Project>[] = [
+    { id: 'name', header: 'Project', cell: (project) => project.name, rowHeader: true, sortValue: (project) => project.name, className: 'dash__name' },
+    {
+      id: 'status',
+      header: 'Status',
+      sortValue: (project) => project.status,
+      stackedLabel: false,
+      className: 'dash__state',
+      cell: (project) => (
+        <span className={`dash__tag dash__tag--${project.status.toLowerCase()}`}>
+          <span className="dash__dot" aria-hidden="true" />
+          {project.status}
+        </span>
+      ),
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      align: 'end',
+      stackedLabel: false,
+      className: 'dash__actions',
+      cell: (project) => (
+        // A compact trigger: three dots on screen, "Actions for <project>" as its name.
+        <MenuButton
+          items={rowMenu(project.status)}
+          onSelect={(itemId) => {
+            if (itemId === 'delete') setPending(project)
+            else togglePause(project)
+          }}
+        >
+          <svg className="dash__more" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <circle cx="4" cy="10" r="1.75" />
+            <circle cx="10" cy="10" r="1.75" />
+            <circle cx="16" cy="10" r="1.75" />
+          </svg>
+          <VisuallyHidden>Actions for {project.name}</VisuallyHidden>
+        </MenuButton>
+      ),
+    },
+  ]
+
   // Each panel has its own status: a hidden panel's status is not in the accessibility tree.
   const projectsPanel = (
     <section className="dash__section">
@@ -441,79 +488,36 @@ export function Dashboard() {
           orientation="horizontal"
         />
       </div>
-      <p id={messageId} role="status" className="dash__status">
+      {/* In the page from the start, empty until an action: a status added together with its text is often not read. */}
+      <Alert id={messageId} variant="success" className="dash__status">
         {message}
-      </p>
-      <p role="status" className="dash__vh">
-        {`${visible.length} of ${projects.length} projects shown`}
-      </p>
-      {/* Project first, Actions last. In a narrow card each row stacks (name, then status, the trigger beside both), and
-          display: grid drops the table roles in some browsers, so the roles are written out. */}
-      <table className="dash__table" role="table">
-        <caption className="dash__vh">Projects</caption>
-        <thead role="rowgroup">
-          <tr role="row">
-            <th scope="col" role="columnheader">Project</th>
-            <th scope="col" role="columnheader">Status</th>
-            <th scope="col" role="columnheader" className="dash__actions">
-              Actions
-            </th>
-          </tr>
-        </thead>
-        <tbody role="rowgroup">
-          {visible.length === 0 && (
-            <tr role="row">
-              <td colSpan={3} role="cell" className="dash__empty">
-                {projects.length === 0 ? 'No projects.' : 'No projects match.'}
-              </td>
-            </tr>
-          )}
-          {visible.map((project) => (
-            <tr key={project.id} role="row">
-              <th scope="row" role="rowheader" className="dash__name">
-                {project.name}
-              </th>
-              <td role="cell" className="dash__state">
-                {/* The text carries the status; the dot shape (filled or ring) repeats it without colour. */}
-                <span className={`dash__tag dash__tag--${project.status.toLowerCase()}`}>
-                  <span className="dash__dot" aria-hidden="true" />
-                  {project.status}
-                </span>
-              </td>
-              <td role="cell" className="dash__actions">
-                {/* A compact trigger: three dots on screen, "Actions for <project>" as its name. */}
-                <MenuButton
-                  items={rowMenu(project.status)}
-                  onSelect={(itemId) => {
-                    if (itemId === 'delete') setPending(project)
-                    else togglePause(project)
-                  }}
-                >
-                  <svg className="dash__more" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-                    <circle cx="4" cy="10" r="1.75" />
-                    <circle cx="10" cy="10" r="1.75" />
-                    <circle cx="16" cy="10" r="1.75" />
-                  </svg>
-                  <span className="dash__vh">Actions for {project.name}</span>
-                </MenuButton>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      </Alert>
+      <VisuallyHidden role="status">{`${visible.length} of ${projects.length} projects shown`}</VisuallyHidden>
+      {/* Project first, Actions last. Each row's trigger opens a menu, which a scroll area would clip, so a narrow card
+          stacks the rows (name, then status, the trigger beside it) and keeps the sort buttons above them. */}
+      <Table
+        className="dash__table"
+        caption="Projects"
+        captionHidden
+        narrow="stack"
+        columns={projectColumns}
+        rows={visible}
+        rowKey={(project) => project.id}
+        empty={projects.length === 0 ? 'No projects.' : 'No projects match.'}
+      />
     </section>
   )
 
   const settingsPanel = (
     <section className="dash__section">
-      <h3 className="dash__vh">Settings</h3>
+      <h3 className="visually-hidden">Settings</h3>
       <form onSubmit={saveSettings} onChange={() => setSaves(0)}>
         <Checkbox label="Email me a weekly summary" />
         <Checkbox label="Notify me when a project is paused" />
         <Button type="submit">Save settings</Button>
-        <p role="status" className="dash__status">
+        <Alert variant="success" className="dash__status">
           {saves > 0 && <span key={saves}>Settings saved.</span>}
-        </p>
+        </Alert>
       </form>
     </section>
   )
@@ -577,7 +581,7 @@ export function Dashboard() {
               <dd className="dash__value">18</dd>
               <dd>
                 <span className="dash__delta dash__delta--good">
-                  <span className="dash__vh">Down </span>
+                  <VisuallyHidden>Down </VisuallyHidden>
                   <span aria-hidden="true">▼ </span>
                   4 vs last week
                 </span>
@@ -591,7 +595,7 @@ export function Dashboard() {
               <dd className="dash__value">99.9%</dd>
               <dd>
                 <span className="dash__delta dash__delta--good">
-                  <span className="dash__vh">Up </span>
+                  <VisuallyHidden>Up </VisuallyHidden>
                   <span aria-hidden="true">▲ </span>
                   0.1 pt vs last month
                 </span>
@@ -653,7 +657,7 @@ export function Dashboard() {
           </div>
         </section>
         <section id="dash-workspace" className="dash__card" aria-labelledby={`${id}-workspace`}>
-          <h2 id={`${id}-workspace`} className="dash__vh">Workspace</h2>
+          <h2 id={`${id}-workspace`} className="visually-hidden">Workspace</h2>
           <Tabs
             label="Workspace views"
             items={[

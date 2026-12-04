@@ -4,7 +4,7 @@ Accessible React components, tested for keyboard use and ARIA, written in TypeSc
 
 **Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). It opens on an Introduction page (what this is, the numbers behind it, a Dashboard preview and links). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colours with a pass or fail result for each contrast pair, the Palettes page, type, spacing, shape and elevation, and motion. The Palette picker in the Storybook toolbar (Default, Ink, Brick) changes the colours only, next to the Theme picker. It is part of the demo, not the package. The Dashboard page template is in Storybook only, not in the package.
 
-> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton` and `Badge` exist. The npm name is `storybookui` (lower case, as npm requires); it is `private` until a release.
+> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton`, `Badge`, `Table`, `Alert` and `VisuallyHidden` exist. The npm name is `storybookui` (lower case, as npm requires); it is `private` until a release.
 
 ## Run it
 
@@ -290,6 +290,69 @@ export function StatusBadges() {
 
 `children` is required. `variant` is `info` (default), `success` or `danger` (unknown values fall back to `info`). `variantLabel` defaults to `Info`, `Success` or `Danger`; pass `""` when `children` already states the status. Native `<span>` attributes and `ref` pass through (`aria-label` and `aria-labelledby` require an explicit valid `role`).
 
+### Table
+
+A native `<table>` with a `caption` (required; `captionHidden` keeps it for screen readers only), `scope` on every header, and sort buttons in the headers of the columns that have a `sortValue`. The sorted header has `aria-sort`. A table that is too wide scrolls inside its own box, which becomes a named tab stop only while it scrolls. Pass `narrow="stack"` to stack the rows below 24em instead, for cells that hold a menu (a scroll box would clip it).
+
+```tsx
+import { Table } from 'storybookui'
+import type { TableColumn } from 'storybookui'
+
+type Member = { id: string; name: string; projects: number }
+
+const columns: TableColumn<Member>[] = [
+  { id: 'name', header: 'Name', cell: (row) => row.name, rowHeader: true, sortValue: (row) => row.name },
+  { id: 'projects', header: 'Projects', cell: (row) => row.projects, sortValue: (row) => row.projects, align: 'end' },
+]
+
+export function TeamTable({ members }: { members: Member[] }) {
+  return <Table caption="Team members" columns={columns} rows={members} rowKey={(row) => row.id} empty="No team members yet." />
+}
+```
+
+Sorting is the table's own unless you pass `sort` and `onSortChange`; `defaultSort` sets the first order. A click sorts ascending, the next one descending. Numbers in text sort as numbers ("Item 9" before "Item 10"). The `ref` and other `div` attributes go to the outer box.
+
+### Alert
+
+A message in a live region: `role="status"` (default, polite) or `role="alert"` (interrupts; only for something the person must act on now). Variants `info`, `success`, `warning` and `error` each have their own icon and a visually hidden word read first (`variantLabel`, default `Info`, `Success`, `Warning`, `Error`). Render the Alert before there is anything to say, and put the message into it later: a live region added together with its text is often not announced.
+
+```tsx
+import { useState } from 'react'
+import { Alert, Button } from 'storybookui'
+
+export function SaveDraft() {
+  const [saves, setSaves] = useState(0)
+
+  return (
+    <>
+      <Button onClick={() => setSaves((count) => count + 1)}>Save draft</Button>
+      <Alert variant="success">{saves > 0 && <span key={saves}>Draft saved.</span>}</Alert>
+    </>
+  )
+}
+```
+
+The `key` mounts a new node on each save, so the same words are read again. An empty Alert draws nothing. `title` adds a bold first line. `ref`, `id` and other `div` attributes go to the live region, so `aria-describedby` can point at it.
+
+### VisuallyHidden
+
+Text for screen readers only: a name for an icon-only button, a count, a word before a symbol. It renders a `<span>`; for another element (a heading, a caption) use the class `visually-hidden`, which `index.css` includes. Never put a focusable control inside.
+
+```tsx
+import { Button, VisuallyHidden } from 'storybookui'
+
+export function DeleteRowButton({ name }: { name: string }) {
+  return (
+    <Button variant="secondary">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 7h16M6 7l1 13h10l1-13" fill="none" stroke="currentColor" strokeWidth="2" />
+      </svg>
+      <VisuallyHidden>Delete {name}</VisuallyHidden>
+    </Button>
+  )
+}
+```
+
 ## Components
 
 | Component | Status |
@@ -303,6 +366,9 @@ export function StatusBadges() {
 | `Accordion` | Native `<details>` sections. Each opens and closes on its own. |
 | `MenuButton` | A button that opens a menu, following the WAI-ARIA menu button pattern: arrow keys, Home and End, Escape returns focus to the button. With empty `items` the trigger is `aria-disabled` and does not open. Escape stops at the menu, so a Dialog around it stays open. Near the right edge of the screen the menu lines up with the button's end, so it stays on screen. |
 | `Badge` | Non-interactive `<span>` status label (`info`, `success`, `danger`) with an `aria-hidden="true"` variant icon and translatable `variantLabel`. |
+| `Table` | Native `<table>` with a required `caption`, `scope` on headers, sort buttons with `aria-sort`, and a narrow layout: a named, focusable scroll box (default) or stacked rows (`narrow="stack"`). |
+| `Alert` | A live region (`role="status"` or `role="alert"`) in the page before its message, with `info`, `success`, `warning` and `error` variants that each have an icon and a read-out word. |
+| `VisuallyHidden` | Text for screen readers only, as a `<span>` or the `visually-hidden` class. |
 
 ## Known limits
 
@@ -313,6 +379,8 @@ export function StatusBadges() {
 - Escape with focus on the MenuButton trigger does not close an open menu.
 - Dialog's Tab cycle follows DOM order for a positive `tabindex`, not the browser's order. Hidden controls are skipped with `checkVisibility()`; a browser without it (before Chrome 121, Firefox 125, Safari 17.4) does not skip a hidden control placed first.
 - MenuButton picks the side of its menu when it opens; resizing the window while it is open does not move it.
+- Table does not announce a new sort order: the header's `aria-sort` changes, and a screen reader reads it when it reaches the header. The scroll box of a wide table is measured with `ResizeObserver`; without it the box scrolls but is not a tab stop.
+- Alert has no close button and no timeout: the app removes the message (an empty Alert) when it no longer applies.
 
 ## Project docs
 
