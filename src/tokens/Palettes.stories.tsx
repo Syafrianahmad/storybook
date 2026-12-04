@@ -4,9 +4,12 @@ import { expect } from 'storybook/test'
 import { Button } from '../components/Button/Button'
 import { TextField } from '../components/TextField/TextField'
 import { DARK, LIGHT, parseBlock } from './parse'
-import { cssVars, PALETTES, type PaletteName, shownRatio, summarisePairs } from './palettes'
+import { cssVars, PALETTE_TOKENS, PALETTES, type PaletteName, shownRatio, summarisePairs } from './palettes'
 import { TokenPage } from './TokenDocs'
 import tokensCss from './tokens.css?raw'
+
+// The chart series, read from the palette tokens, so a series added or removed there is drawn here too.
+const CHART_TOKENS = PALETTE_TOKENS.filter((token) => token.startsWith('cl-color-chart-'))
 
 type Theme = 'light' | 'dark'
 
@@ -38,8 +41,8 @@ function PaletteCard({ name, theme }: { name: PaletteName; theme: Theme }) {
         </div>
         <p className="palette-card__danger">Error: name is required.</p>
         <div className="palette-card__chart" aria-hidden="true">
-          {[1, 2, 3, 4].map((n) => (
-            <span key={n} style={{ background: `var(--cl-color-chart-${n})` }} />
+          {CHART_TOKENS.map((token) => (
+            <span key={token} style={{ background: `var(--${token})` }} />
           ))}
         </div>
         <p className="palette-card__summary">

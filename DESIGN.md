@@ -58,18 +58,18 @@ Use this table before creating UI or modifying a component/template.
 
 ## 3. Token Contract Summary
 
-All 54 tokens live in `src/tokens/tokens.css`. Never invent ad-hoc `--cl-*` names without adding them to `tokens.css` (and `pairs.ts` + `palettes.ts` if colour, plus `.storybook/manager.ts` if light colour).
+All 52 tokens live in `src/tokens/tokens.css`. Never invent ad-hoc `--cl-*` names without adding them to `tokens.css` (and `pairs.ts` + `palettes.ts` if colour, plus `.storybook/manager.ts` if light colour).
 
 - **Surfaces & text (6):** `bg`, `surface`, `text`, `text-muted`, `divider` (decorative only), `border-control`
 - **Interactive & status (11):** `accent`, `accent-hover`, `accent-soft`, `on-accent`, `danger`, `danger-hover`, `danger-soft`, `on-danger`, `success`, `highlight`/`on-highlight`, `sun`/`on-sun`
-- **Data series (4):** `chart-1`, `chart-2`, `chart-3`, `chart-4` (fills/strokes only; min 3:1 vs `surface`)
+- **Data series (3):** `chart-1`, `chart-2`, `chart-3` (fills/strokes only; min 3:1 vs `surface`)
 - **Elevation (2):** `shadow-panel`, `shadow-overlay` (height only, never semantic meaning)
 - **Type (10):** `font-sans`, `font-mono`, `font-display` (`h1` only; keep numbers in sans), `text-xs`..`text-3xl`
-- **Space (8):** `space-1` (0.25rem) through `space-16` (4rem) on a 4px grid
+- **Space (7):** `space-1` (0.25rem) through `space-12` (3rem) on a 4px grid
 - **Radius (4):** `radius-control` (12px, every control), `radius-panel` (16px), `radius-card` (24px), `radius-pill` (999px, round shapes in templates; `Badge` uses half its one-line height so a wrapped badge does not cut its text)
 - **Focus & motion (7):** `focus-width`, `focus-offset`, `motion-press` (100ms), `motion-exit` (150ms), `motion-enter` (200ms), `ease-out`, `ease-in`
 
-*Note:* 5 exported scale tokens (`chart-4`, `text-3xl`, `space-16`, `motion-exit`, `ease-in`) are part of the public CSS API (`dist/tokens.css`) and Foundations docs even when not yet used inside a primitive component; do not remove them as "dead tokens".
+*Note:* the exported scale tokens are part of the public CSS API (`dist/tokens.css`) and the Foundations docs even when only a template uses them (`text-3xl`, for one); do not remove one as a "dead token" without the owner's decision. `npm test` fails when a token is used by no component or template (`scripts/token-usage.mjs`). The owner removed the two unused ones, the fourth chart colour and the top spacing step (4rem), on 2026-12-05.
 
 ---
 

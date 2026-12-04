@@ -14,7 +14,6 @@ export const PALETTE_TOKENS = [
   'cl-color-on-accent', 'cl-color-danger', 'cl-color-danger-hover', 'cl-color-danger-soft',
   'cl-color-on-danger', 'cl-color-success', 'cl-color-highlight', 'cl-color-on-highlight',
   'cl-color-sun', 'cl-color-on-sun', 'cl-color-chart-1', 'cl-color-chart-2', 'cl-color-chart-3',
-  'cl-color-chart-4',
 ] as const
 
 export const PALETTES = {
@@ -29,7 +28,7 @@ export const PALETTES = {
       'cl-color-danger-soft': '#FBE4E1', 'cl-color-on-danger': '#FFFFFF', 'cl-color-success': '#1E6B3A',
       'cl-color-highlight': '#D5ECE6', 'cl-color-on-highlight': '#0F3D35', 'cl-color-sun': '#F2D27A',
       'cl-color-on-sun': '#2E2200', 'cl-color-chart-1': '#19437C', 'cl-color-chart-2': '#25A483',
-      'cl-color-chart-3': '#D77A35', 'cl-color-chart-4': '#748499',
+      'cl-color-chart-3': '#D77A35',
     },
     dark: {
       'cl-color-bg': '#0C1016', 'cl-color-surface': '#161C25', 'cl-color-text': '#E6EAF0',
@@ -39,7 +38,7 @@ export const PALETTES = {
       'cl-color-danger-soft': '#3A1714', 'cl-color-on-danger': '#2A0A07', 'cl-color-success': '#8AD9A2',
       'cl-color-highlight': '#16443C', 'cl-color-on-highlight': '#D5ECE6', 'cl-color-sun': '#5E4A16',
       'cl-color-on-sun': '#FFEBC0', 'cl-color-chart-1': '#A9C7EE', 'cl-color-chart-2': '#1B775E',
-      'cl-color-chart-3': '#9F5720', 'cl-color-chart-4': '#738398',
+      'cl-color-chart-3': '#9F5720',
     },
   },
   brick: {
@@ -52,7 +51,7 @@ export const PALETTES = {
       'cl-color-danger-soft': '#F7E0E6', 'cl-color-on-danger': '#FFFFFF', 'cl-color-success': '#1E6B3A',
       'cl-color-highlight': '#F5D547', 'cl-color-on-highlight': '#2A2100', 'cl-color-sun': '#D9A62E',
       'cl-color-on-sun': '#241A00', 'cl-color-chart-1': '#702E11', 'cl-color-chart-2': '#35A085',
-      'cl-color-chart-3': '#C0841B', 'cl-color-chart-4': '#6B839D',
+      'cl-color-chart-3': '#C0841B',
     },
     dark: {
       'cl-color-bg': '#171411', 'cl-color-surface': '#211D18', 'cl-color-text': '#EFE9DE',
@@ -62,7 +61,7 @@ export const PALETTES = {
       'cl-color-danger-soft': '#3A1822', 'cl-color-on-danger': '#24070F', 'cl-color-success': '#8AD9A2',
       'cl-color-highlight': '#5C4C0C', 'cl-color-on-highlight': '#FFF1B0', 'cl-color-sun': '#7E5E14',
       'cl-color-on-sun': '#FFF0CC', 'cl-color-chart-1': '#F1BBA2', 'cl-color-chart-2': '#287863',
-      'cl-color-chart-3': '#8F6214', 'cl-color-chart-4': '#6D869F',
+      'cl-color-chart-3': '#8F6214',
     },
   },
 } satisfies Record<string, Palette>

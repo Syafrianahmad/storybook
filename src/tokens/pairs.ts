@@ -32,7 +32,6 @@ export const pairs: Pair[] = [
   ['color-chart-1', 'color-surface', NON_TEXT], // chart series sit on the card
   ['color-chart-2', 'color-surface', NON_TEXT],
   ['color-chart-3', 'color-surface', NON_TEXT],
-  ['color-chart-4', 'color-surface', NON_TEXT],
   // Series that touch in the Dashboard: bars put 1 beside 2, the donut puts 1 beside 3. They must differ by more than hue.
   ['color-chart-1', 'color-chart-2', NON_TEXT],
   ['color-chart-1', 'color-chart-3', NON_TEXT],

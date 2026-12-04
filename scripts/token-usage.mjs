@@ -13,12 +13,10 @@ import { dirname, join, relative, resolve } from 'node:path'
 
 const OUT = 'src/tokens/token-usage.json'
 
-// Tokens that nothing uses yet, kept on purpose. Each needs a reason; the check fails for any other unused token, and
-// for an entry here that something has started to use (then the entry is stale). Reported, never deleted by a script.
-const KEPT_UNUSED = {
-  '--cl-color-chart-4': 'A fourth chart series, checked for contrast and ready for a chart with four series. No chart has four yet.',
-  '--cl-space-16': 'The top step of the spacing scale (64px), for page-level gaps. No component or template needs it yet.',
-}
+// Tokens that nothing uses yet, kept on purpose, as `'--cl-name': 'reason'`. Each needs a reason; the check fails for
+// any other unused token, and for an entry here that something has started to use (then the entry is stale). Reported,
+// never deleted by a script. Empty since 2026-12-05: the two unused tokens were removed by the owner's decision.
+const KEPT_UNUSED = {}
 
 const read = (path) => readFileSync(path, 'utf8')
 const tokensIn = (text) => [...text.matchAll(/var\((--cl-[\w-]+)/g)].map((match) => match[1])
