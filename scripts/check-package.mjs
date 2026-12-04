@@ -75,7 +75,8 @@ try {
         writeFileSync(
           join(consumer, 'consumer.tsx'),
           `import { createRef } from 'react'
-import { Accordion, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
+import { Accordion, Alert, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Table, Tabs, TextField, VisuallyHidden } from '${pkg.name}'
+import type { AlertProps, TableColumn, TableProps, TableSort, VisuallyHiddenProps } from '${pkg.name}'
 import type { AccordionItem, BadgeProps, ButtonProps, CheckboxProps, DialogProps, MenuItem, RadioGroupProps, RadioItem, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
 
 const items: TabItem[] = [{ id: 'a', label: 'A', content: 'Tab A' }]
@@ -89,6 +90,12 @@ const radios: RadioItem[] = [{ value: 'x', label: 'X' }]
 const group: RadioGroupProps = { label: 'Pick', items: radios, name: 'pick', disabled: false, required: true, requiredLabel: '(mandatory)', hint: 'hint', error: 'error' }
 const sections: AccordionItem[] = [{ id: 'a', title: 'A', content: 'Body' }]
 const menu: MenuItem[] = [{ id: 'a', label: 'A' }]
+type Row = { id: string; name: string; size: number }
+const rowColumns: TableColumn<Row>[] = [{ id: 'name', header: 'Name', cell: (row) => row.name, rowHeader: true, sortValue: (row) => row.name }]
+const sortBy: TableSort = { column: 'name', direction: 'descending' }
+const table: TableProps<Row> = { caption: 'Files', columns: rowColumns, rows: [{ id: 'a', name: 'A', size: 1 }], rowKey: (row) => row.id, sort: sortBy, narrow: 'stack' }
+const alert: AlertProps = { role: 'alert', variant: 'warning', title: 'Low storage', variantLabel: 'Peringatan' }
+const hidden: VisuallyHiddenProps = { children: 'Close' }
 // ref is a plain prop in React 19. If the typings dropped it, these lines would stop compiling.
 const badgeRef = createRef<HTMLSpanElement>()
 const buttonRef = createRef<HTMLButtonElement>()
@@ -107,6 +114,9 @@ export const tree = (
     <RadioGroup {...group} onChange={(value: string) => value} />
     <Accordion items={sections} />
     <MenuButton items={menu} onSelect={(id: string) => id}>Actions</MenuButton>
+    <Table {...table} onSortChange={(next: TableSort) => next} />
+    <Alert {...alert}>92% used</Alert>
+    <VisuallyHidden {...hidden} ref={createRef<HTMLSpanElement>()} />
   </>
 )
 
@@ -122,6 +132,10 @@ export const bad = <Button variant="nope">x</Button>
 // closeLabel is a string, so a number must not compile: the prop is typed, not any.
 // @ts-expect-error closeLabel is a string
 export const badLabel = <Dialog open onClose={() => {}} title="T" closeLabel={1} />
+// @ts-expect-error caption is required, so a table cannot be left without a name
+export const badTable = <Table columns={rowColumns} rows={[]} rowKey={(row: Row) => row.id} />
+// @ts-expect-error role is status or alert only
+export const badAlert = <Alert role="banner">x</Alert>
 `,
         )
         writeFileSync(
@@ -160,7 +174,7 @@ export const badLabel = <Dialog open onClose={() => {}} title="T" closeLabel={1}
 import { fileURLToPath } from 'node:url'
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Accordion, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
+import { Accordion, Alert, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Table, Tabs, TextField, VisuallyHidden } from '${pkg.name}'
 
 const css = (path) => readFileSync(fileURLToPath(import.meta.resolve('${pkg.name}/' + path)), 'utf8')
 let hidden = false
@@ -180,6 +194,9 @@ console.log(JSON.stringify({
   radios: renderToString(h(RadioGroup, { label: 'Pick', items: [{ value: 'x', label: 'X' }] })),
   accordion: renderToString(h(Accordion, { items: [{ id: 'a', title: 'A', content: 'Body' }] })),
   menu: renderToString(h(MenuButton, { items: [{ id: 'a', label: 'A' }], onSelect() {} }, 'Actions')),
+  table: renderToString(h(Table, { caption: 'Files', columns: [{ id: 'n', header: 'Name', cell: (row) => row.n, rowHeader: true, sortValue: (row) => row.n }], rows: [{ n: 'b' }, { n: 'a' }], rowKey: (row) => row.n, defaultSort: { column: 'n', direction: 'ascending' } })),
+  alert: renderToString(h(Alert, { role: 'alert', variant: 'error' })),
+  vh: renderToString(h(VisuallyHidden, null, 'Close')),
   tokens: css('tokens.css'),
   styles: css('index.css'),
   hidden,
@@ -196,6 +213,10 @@ console.log(JSON.stringify({
         check('RadioGroup renders a fieldset of native radios', out.radios.includes('<fieldset') && out.radios.includes('type="radio"'))
         check('Accordion renders native details', out.accordion.includes('<details'))
         check('MenuButton renders a trigger that says it opens a menu', out.menu.includes('aria-haspopup="menu"'))
+        check('Table renders a native table with a caption, scoped headers and a sorted column', out.table.includes('<table') && out.table.includes('<caption') && out.table.includes('scope="col"') && out.table.includes('aria-sort="ascending"') && out.table.indexOf('>a<') < out.table.indexOf('>b<'))
+        check('Alert renders its live region even with no message', out.alert.includes('role="alert"') && !out.alert.includes('class="alert '))
+        check('VisuallyHidden renders a span with the visually-hidden class', out.vh.includes('<span class="visually-hidden">Close</span>'))
+        check('index.css holds the visually-hidden class', out.styles.includes('.visually-hidden'))
         check('tokens.css resolves through exports and holds the tokens', out.tokens.includes('--cl-color-accent'))
         check('index.css resolves through exports and holds the component styles', out.styles.includes('.btn'))
         check('files outside exports cannot be imported', out.hidden === true)

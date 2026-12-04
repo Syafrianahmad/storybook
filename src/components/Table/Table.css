@@ -1,0 +1,170 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). */
+.table {
+  /* The stacked layout below asks how wide the table's own box is, not the screen: a table in a narrow card stacks too.
+     Measured in em, so 200% text stacks it sooner. */
+  container: cl-table / inline-size;
+  max-width: 100%;
+}
+
+/* Too many columns for the width: the table scrolls sideways inside its own box, never the page. */
+.table--scroll {
+  overflow-x: auto;
+}
+
+/* The scroll area is a tab stop only while it scrolls (Table sets tabindex then), so it needs a ring. */
+.table:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--cl-color-text);
+  font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+}
+
+.table__caption {
+  padding-block-end: var(--cl-space-2);
+  font-weight: 600;
+  text-align: start;
+}
+
+/* A word breaks only when it is longer than its column can hold; break-word does not shrink the column to do it
+   (anywhere would, and an ancestor such as a Tabs panel may set it). */
+.table th,
+.table td {
+  padding: var(--cl-space-3) var(--cl-space-2);
+  border-bottom: 1px solid var(--cl-color-divider);
+  overflow-wrap: break-word;
+  text-align: start;
+  vertical-align: middle;
+}
+
+.table thead th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table [data-align='end'] {
+  text-align: end;
+}
+
+/* The sort button fills its header's text line and keeps the 44px touch target. Pulled into the cell padding, so its text
+   lines up with the column's values. */
+.table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-1);
+  min-height: 2.75rem;
+  margin-inline: calc(-1 * var(--cl-space-2));
+  padding: var(--cl-space-1) var(--cl-space-2);
+  border: 0;
+  border-radius: var(--cl-radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.table__sort:hover {
+  background: var(--cl-color-accent-soft);
+}
+
+.table__sort:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: 0;
+}
+
+.table__sort-icon {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Unsorted columns show a quieter pair of chevrons; the sorted column shows one arrow in the text colour. */
+.table__sort-icon[data-state='none'] {
+  color: var(--cl-color-text-muted);
+}
+
+.table__empty {
+  color: var(--cl-color-text-muted);
+}
+
+/* The header label inside a stacked cell; only drawn when the rows stack. */
+.table__label {
+  display: none;
+}
+
+/* Stacked: each row on lines of its own. The row header takes the full width, the other cells follow on one line and
+   wrap, an end-aligned cell sits at the end. The sort buttons stay on screen in a row above; plain headers are left to
+   screen readers (the table roles are written out in Table.tsx, so cells keep their headers). */
+@container cl-table (width < 24em) {
+  .table--stack table,
+  .table--stack thead,
+  .table--stack tbody {
+    display: block;
+  }
+
+  .table--stack caption {
+    display: block;
+  }
+
+  .table--stack tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--cl-space-1) var(--cl-space-3);
+    padding-block: var(--cl-space-3);
+    border-bottom: 1px solid var(--cl-color-divider);
+  }
+
+  /* The first button's text lines up with the values below it; its padding reaches into the margin. */
+  .table--stack thead tr {
+    margin-inline-start: calc(-1 * var(--cl-space-2));
+    padding-block: var(--cl-space-1);
+  }
+
+  .table--stack thead tr:not(:has([data-sortable])) {
+    padding: 0;
+    border: 0;
+  }
+
+  .table--stack th,
+  .table--stack td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .table--stack thead th:not([data-sortable]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* In the stacked header row the buttons sit side by side, so they no longer reach into cell padding. */
+  .table--stack .table__sort {
+    margin-inline: 0;
+  }
+
+  .table--stack [data-row-header],
+  .table--stack .table__empty {
+    flex-basis: 100%;
+  }
+
+  .table--stack td[data-align='end'] {
+    margin-inline-start: auto;
+  }
+
+  .table--stack .table__label {
+    display: block;
+    color: var(--cl-color-text-muted);
+    font-size: var(--cl-text-sm);
+  }
+}

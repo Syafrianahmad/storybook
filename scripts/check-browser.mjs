@@ -251,6 +251,8 @@ const FIRST_STOP = [
   ['components-textfield--default', 'Tab'],
   ['components-dialog--default', null],
   ['components-menubutton--default', 'Escape'],
+  // Empty: its play leaves focus alone, so the first real Tab lands on the first sort button.
+  ['components-table--empty', 'Tab'],
 ]
 // Each story has its own page, so they run 8 at a time; the results are printed in list order.
 for (const forcedColors of ['none', 'active']) {
@@ -651,6 +653,177 @@ await scenario('Badge (non-interactive and forced colours)', async () => {
   await tabPage.context().close()
 })
 
+// Puts focus just before the story, so the next real Tab reaches its first control whatever the play left focused.
+const focusBeforeStory = (page) =>
+  page.evaluate(() => {
+    const start = document.createElement('button')
+    start.textContent = 'start'
+    document.body.prepend(start)
+    start.focus()
+  })
+const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+
+// Stage 7: Table. Real Tab, Enter and Space on the sort buttons set aria-sort and reorder the rows; a table too wide for
+// 320 px scrolls inside a named, focusable box that real arrow keys scroll; a stacked table at 320 px with 200% text keeps
+// every sort button on screen and the page from scrolling sideways.
+await scenario('Table (real keys, scroll area, stacked at 320 px with 200% text)', async () => {
+  let page = await open('components-table--default')
+  const state = () =>
+    page.evaluate(() => ({
+      sort: [...document.querySelectorAll('th[aria-sort]')].map((th) => `${th.textContent.trim()} ${th.getAttribute('aria-sort')}`),
+      first: document.querySelector('tbody th')?.textContent,
+      focus: document.activeElement?.textContent?.trim(),
+    }))
+  // The story's play has sorted by Projects; reload the order the way a person would, from the Name button.
+  await page.getByRole('button', { name: 'Name' }).focus()
+  await page.keyboard.press('Enter')
+  let now = await state()
+  check('Table: Enter on Name sorts ascending, and only that header has aria-sort', now.sort.join() === 'Name ascending' && now.first === 'Arjun Rao', JSON.stringify(now))
+  await page.keyboard.press(' ')
+  now = await state()
+  check('Table: Space sorts the same column descending, and focus stays on the button', now.sort.join() === 'Name descending' && now.first === 'Mei Tanaka' && now.focus === 'Name', JSON.stringify(now))
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  now = await state()
+  check('Table: Projects sorts numbers as numbers (4 first)', now.sort.join() === 'Projects ascending' && now.first === 'Bayu Pratama', JSON.stringify(now))
+  await page.context().close()
+
+  page = await open('components-table--wide', { viewport: { width: 320, height: 700 }, ready: '.table[tabindex]' })
+  const pageOverflow = await sideways(page)
+  check('Table wide at 320 px: the page does not scroll sideways', pageOverflow <= 0, `overflow ${pageOverflow}px`)
+  await focusBeforeStory(page)
+  await page.keyboard.press('Tab')
+  const area = await page.evaluate(() => {
+    const el = document.activeElement
+    return { role: el?.getAttribute('role'), name: document.getElementById(el?.getAttribute('aria-labelledby') ?? '')?.textContent, ring: getComputedStyle(el).outlineStyle, width: parseFloat(getComputedStyle(el).outlineWidth) }
+  })
+  check('Table wide: Tab reaches the scroll area, a region named by the caption, with a ring', area.role === 'region' && area.name === 'Releases' && area.ring === 'solid' && area.width >= 2, JSON.stringify(area))
+  await page.keyboard.press('ArrowRight')
+  await settle(page, () => document.activeElement.scrollLeft > 0)
+  const scrolled = await page.evaluate(() => document.activeElement.scrollLeft)
+  check('Table wide: a real ArrowRight scrolls the table, not the page', scrolled > 0 && (await sideways(page)) <= 0, `scrollLeft ${scrolled}`)
+  await page.context().close()
+
+  page = await open('components-table--stacked', { viewport: { width: 320, height: 700 } })
+  await page.evaluate(() => (document.documentElement.style.fontSize = '32px'))
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  const stacked = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    buttons: [...document.querySelectorAll('.table__sort')].map((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.width > 1 }),
+    display: getComputedStyle(document.querySelector('.table table')).display,
+  }))
+  check('Table stacked at 320 px with 200% text: rows stack, no sideways scroll', stacked.display === 'block' && stacked.overflow <= 0, JSON.stringify(stacked))
+  check('Table stacked: every sort button is on screen', stacked.buttons.length === 3 && stacked.buttons.every(Boolean), JSON.stringify(stacked.buttons))
+  await page.getByRole('button', { name: 'Role' }).focus()
+  await page.keyboard.press('Enter')
+  check('Table stacked: Enter on Role sorts by role', (await page.evaluate(() => document.querySelector('th[aria-sort]')?.textContent.trim())) === 'Role')
+  await page.context().close()
+})
+
+// Stage 7: Alert. The live region is in the page, empty, before anything happens, and a real key fills that same node
+// (a region added with its text is often not read). The box moves in by default and only fades with reduced motion.
+// Under forced colours each variant keeps a solid border and its own icon shape.
+await scenario('Alert (live region filled in place, motion, forced colours)', async () => {
+  for (const [id, role, button] of [
+    ['components-alert--status-live', 'status', 'Save draft'],
+    ['components-alert--urgent-live', 'alert', 'Pay now'],
+  ]) {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const page = await open(id, { reducedMotion })
+      // These stories have no play, so the page is as a person meets it: nothing pressed yet.
+      const before = await page.evaluate((r) => {
+        const region = document.querySelector(`[role="${r}"]`)
+        window.__region = region
+        return { empty: region.childElementCount === 0 && region.textContent === '', height: region.getBoundingClientRect().height }
+      }, role)
+      if (reducedMotion === 'no-preference') check(`${id}: the ${role} region is in the page and empty before the message`, before.empty && before.height === 0, JSON.stringify(before))
+      await page.getByRole('button', { name: button }).focus()
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('.alert', { timeout: 5000 })
+      const after = await page.evaluate((r) => {
+        const region = document.querySelector(`[role="${r}"]`)
+        const style = getComputedStyle(region.querySelector('.alert'))
+        const seconds = Math.max(...style.transitionDuration.split(',').map(parseFloat))
+        return { same: region === window.__region, text: region.textContent, property: style.transitionProperty, seconds, focus: document.activeElement?.textContent?.trim() }
+      }, role)
+      if (reducedMotion === 'no-preference') {
+        check(`${id}: a real Enter fills the same region (not a new one), and focus stays on the button`, after.same && after.text.length > 0 && after.focus === button, JSON.stringify(after))
+        check(`${id}: the message moves in by default`, /transform/.test(after.property) && after.seconds > 0, after.property)
+      } else {
+        check(`${id}: with reduced motion the message only fades`, !/transform|all/.test(after.property), after.property)
+      }
+      await page.context().close()
+    }
+  }
+  const page = await open('components-alert--variants', { forcedColors: 'active', ready: '.alert' })
+  const boxes = await page.evaluate(() =>
+    [...document.querySelectorAll('.alert')].map((box) => {
+      const style = getComputedStyle(box)
+      return { forced: matchMedia('(forced-colors: active)').matches, width: parseFloat(style.borderTopWidth), line: style.borderTopStyle, colour: style.borderTopColor, background: style.backgroundColor, icon: box.querySelector('svg').innerHTML }
+    }),
+  )
+  check('Alert variants under forced colours: forced colours are on', boxes.length === 4 && boxes.every((box) => box.forced))
+  check('Alert variants keep a visible 1px solid border under forced colours', boxes.every((box) => box.width === 1 && box.line === 'solid' && !transparent(box.colour) && box.colour !== box.background), JSON.stringify(boxes.map((box) => box.colour)))
+  check('Alert variants have four different icon shapes', new Set(boxes.map((box) => box.icon)).size === 4)
+  await page.context().close()
+})
+
+// Stage 7: VisuallyHidden. The hidden text names the icon-only button for a real Tab, and takes up a 1px box only.
+await scenario('VisuallyHidden (names a control, takes no room)', async () => {
+  const page = await open('components-visuallyhidden--default')
+  await focusBeforeStory(page)
+  await page.keyboard.press('Tab')
+  const named = await page.getByRole('button', { name: 'Delete row' }).evaluate((el) => el === document.activeElement)
+  check('a real Tab reaches the icon-only button named by the hidden text', named)
+  const box = await page.locator('.visually-hidden').evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return { w: r.width, h: r.height, clip: getComputedStyle(el).clipPath }
+  })
+  check('the hidden text is a 1px box clipped to nothing', box.w <= 1 && box.h <= 1 && box.clip === 'inset(50%)', JSON.stringify(box))
+  await page.context().close()
+})
+
+// Stage 7: the Dashboard's project table uses Table and its status uses Alert. At 320 px with 200% text, real keys sort
+// the stacked rows; a real delete fills the status region that was in the page, empty, from the start.
+await scenario('Dashboard table sorts and its status is filled in place (real keys, 320 px with 200% text)', async () => {
+  const page = await open('templates-dashboard--overview', { viewport: { width: 320, height: 700 } })
+  await page.evaluate(() => (document.documentElement.style.fontSize = '32px'))
+  const region = await page.evaluate(() => {
+    const heading = [...document.querySelectorAll('h3')].find((h) => h.textContent === 'Projects')
+    const status = document.getElementById(heading.getAttribute('aria-describedby'))
+    window.__status = status
+    return { role: status?.getAttribute('role'), empty: status?.textContent === '' }
+  })
+  check('the Projects status is a status region, empty at first', region.role === 'status' && region.empty, JSON.stringify(region))
+  await page.getByRole('button', { name: 'Project', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  const sorted = await page.evaluate(() => ({
+    sort: document.querySelector('.dash__table th[aria-sort]')?.textContent.trim() + ' ' + document.querySelector('.dash__table th[aria-sort]')?.getAttribute('aria-sort'),
+    first: document.querySelector('.dash__table tbody th')?.textContent,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  }))
+  check('Enter twice on Project sorts the projects Z to A', sorted.sort === 'Project descending' && sorted.first === 'Delta', JSON.stringify(sorted))
+  check('the sorted, stacked table does not scroll the page sideways', sorted.overflow <= 0, `overflow ${sorted.overflow}px`)
+  await page.getByRole('button', { name: 'Actions for Cobalt' }).focus()
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[role="menu"]', { timeout: 5000 })
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('dialog[open]', { timeout: 5000 })
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await settle(page, () => window.__status.textContent.includes('deleted'), 3000)
+  const after = await page.evaluate(() => {
+    const heading = [...document.querySelectorAll('h3')].find((h) => h.textContent === 'Projects')
+    const status = document.getElementById(heading.getAttribute('aria-describedby'))
+    return { same: status === window.__status, text: status.textContent, box: !!status.querySelector('.alert--success') }
+  })
+  check('a real delete fills the same status region with a success message', after.same && after.text === 'Success: Cobalt deleted.' && after.box, JSON.stringify(after))
+  await page.context().close()
+})
+
 // :disabled maps to GrayText in forced colours and aria-disabled does not, so the empty trigger must name it, or it looks live.
 await scenario('MenuButton with no items under forced colours looks disabled', async () => {
   const page = await open('components-menubutton--no-items', { forcedColors: 'active', ready: '.menu-button__trigger' })
@@ -841,7 +1014,7 @@ await scenario('Dashboard at 320 px with 200% text (root font 32 px): no sideway
       const walker = document.createTreeWalker(document.getElementById('storybook-root'), NodeFilter.SHOW_TEXT)
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const parent = node.parentElement
-        if (!parent?.checkVisibility() || parent.closest('.dash__vh')) continue
+        if (!parent?.checkVisibility() || parent.closest('.visually-hidden')) continue
         for (const match of node.data.matchAll(/\S+/g)) {
           const range = document.createRange()
           range.setStart(node, match.index)
