@@ -3,13 +3,15 @@ import type { CSSProperties, FormEvent } from 'react'
 import { Accordion } from '../../components/Accordion/Accordion'
 import { Alert } from '../../components/Alert/Alert'
 import { Button } from '../../components/Button/Button'
-import { Checkbox } from '../../components/Checkbox/Checkbox'
 import { Dialog } from '../../components/Dialog/Dialog'
 import { MenuButton } from '../../components/MenuButton/MenuButton'
 import { RadioGroup } from '../../components/RadioGroup/RadioGroup'
+import { Select } from '../../components/Select/Select'
+import { Switch } from '../../components/Switch/Switch'
 import { Table } from '../../components/Table/Table'
 import type { TableColumn } from '../../components/Table/Table'
 import { Tabs } from '../../components/Tabs/Tabs'
+import { Textarea } from '../../components/Textarea/Textarea'
 import { TextField } from '../../components/TextField/TextField'
 import { VisuallyHidden } from '../../components/VisuallyHidden/VisuallyHidden'
 import './Dashboard.css'
@@ -512,8 +514,27 @@ export function Dashboard() {
     <section className="dash__section">
       <h3 className="visually-hidden">Settings</h3>
       <form onSubmit={saveSettings} onChange={() => setSaves(0)}>
-        <Checkbox label="Email me a weekly summary" />
-        <Checkbox label="Notify me when a project is paused" />
+        {/* On/off settings are switches; one choice from a short fixed list is a native select; free text is a textarea
+            with a visible count. All of them are saved together by the button, so the form still has one Save. */}
+        <Switch label="Email me a weekly summary" defaultChecked />
+        <div className="dash__field">
+          <Select label="Summary day" name="summary-day" defaultValue="monday">
+            <option value="monday">Monday</option>
+            <option value="wednesday">Wednesday</option>
+            <option value="friday">Friday</option>
+          </Select>
+        </div>
+        <Switch label="Notify me when a project is paused" />
+        <div className="dash__field">
+          <Textarea
+            label="Status page message"
+            hint="Shown to visitors while a project is paused."
+            name="status-message"
+            rows={3}
+            maxLength={160}
+            showCount
+          />
+        </div>
         <Button type="submit">Save settings</Button>
         <Alert variant="success" className="dash__status">
           {saves > 0 && <span key={saves}>Settings saved.</span>}

@@ -75,7 +75,8 @@ try {
         writeFileSync(
           join(consumer, 'consumer.tsx'),
           `import { createRef } from 'react'
-import { Accordion, Alert, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Table, Tabs, TextField, VisuallyHidden } from '${pkg.name}'
+import { Accordion, Alert, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Select, Switch, Table, Tabs, Textarea, TextField, VisuallyHidden } from '${pkg.name}'
+import type { SelectProps, SwitchProps, TextareaProps } from '${pkg.name}'
 import type { AlertProps, TableColumn, TableProps, TableSort, VisuallyHiddenProps } from '${pkg.name}'
 import type { AccordionItem, BadgeProps, ButtonProps, CheckboxProps, DialogProps, MenuItem, RadioGroupProps, RadioItem, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
 
@@ -96,6 +97,9 @@ const sortBy: TableSort = { column: 'name', direction: 'descending' }
 const table: TableProps<Row> = { caption: 'Files', columns: rowColumns, rows: [{ id: 'a', name: 'A', size: 1 }], rowKey: (row) => row.id, sort: sortBy, narrow: 'stack' }
 const alert: AlertProps = { role: 'alert', variant: 'warning', title: 'Low storage', variantLabel: 'Peringatan' }
 const hidden: VisuallyHiddenProps = { children: 'Close' }
+const select: SelectProps = { label: 'Day', hint: 'hint', error: 'error', required: true, requiredLabel: '(wajib)', defaultValue: 'mon' }
+const textarea: TextareaProps = { label: 'Note', rows: 3, maxLength: 80, showCount: true, countLabel: (n: number) => n + ' left', error: 'error' }
+const toggle: SwitchProps = { label: 'Weekly summary', hint: 'hint', defaultChecked: true }
 // ref is a plain prop in React 19. If the typings dropped it, these lines would stop compiling.
 const badgeRef = createRef<HTMLSpanElement>()
 const buttonRef = createRef<HTMLButtonElement>()
@@ -117,6 +121,9 @@ export const tree = (
     <Table {...table} onSortChange={(next: TableSort) => next} />
     <Alert {...alert}>92% used</Alert>
     <VisuallyHidden {...hidden} ref={createRef<HTMLSpanElement>()} />
+    <Select {...select} ref={createRef<HTMLSelectElement>()}><option value="mon">Monday</option></Select>
+    <Textarea {...textarea} ref={createRef<HTMLTextAreaElement>()} />
+    <Switch {...toggle} ref={createRef<HTMLInputElement>()} />
   </>
 )
 
@@ -134,6 +141,12 @@ export const bad = <Button variant="nope">x</Button>
 export const badLabel = <Dialog open onClose={() => {}} title="T" closeLabel={1} />
 // @ts-expect-error caption is required, so a table cannot be left without a name
 export const badTable = <Table columns={rowColumns} rows={[]} rowKey={(row: Row) => row.id} />
+// @ts-expect-error a Switch is always a switch: its role cannot be changed
+export const badSwitch = <Switch label="x" role="checkbox" />
+// @ts-expect-error Select needs a visible label
+export const badSelect = <Select><option>x</option></Select>
+// @ts-expect-error countLabel takes the number left and returns text
+export const badCount = <Textarea label="x" countLabel="left" />
 // @ts-expect-error role is status or alert only
 export const badAlert = <Alert role="banner">x</Alert>
 `,
@@ -174,7 +187,7 @@ export const badAlert = <Alert role="banner">x</Alert>
 import { fileURLToPath } from 'node:url'
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Accordion, Alert, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Table, Tabs, TextField, VisuallyHidden } from '${pkg.name}'
+import { Accordion, Alert, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Select, Switch, Table, Tabs, Textarea, TextField, VisuallyHidden } from '${pkg.name}'
 
 const css = (path) => readFileSync(fileURLToPath(import.meta.resolve('${pkg.name}/' + path)), 'utf8')
 let hidden = false
@@ -197,6 +210,9 @@ console.log(JSON.stringify({
   table: renderToString(h(Table, { caption: 'Files', columns: [{ id: 'n', header: 'Name', cell: (row) => row.n, rowHeader: true, sortValue: (row) => row.n }], rows: [{ n: 'b' }, { n: 'a' }], rowKey: (row) => row.n, defaultSort: { column: 'n', direction: 'ascending' } })),
   alert: renderToString(h(Alert, { role: 'alert', variant: 'error' })),
   vh: renderToString(h(VisuallyHidden, null, 'Close')),
+  select: renderToString(h(Select, { label: 'Day', error: 'Pick one', defaultValue: 'b' }, h('option', { value: 'a' }, 'A'), h('option', { value: 'b' }, 'B'))),
+  textarea: renderToString(h(Textarea, { label: 'Note', maxLength: 20, showCount: true, defaultValue: 'Hello' })),
+  toggle: renderToString(h(Switch, { label: 'Weekly summary', defaultChecked: true })),
   tokens: css('tokens.css'),
   styles: css('index.css'),
   hidden,
@@ -216,6 +232,9 @@ console.log(JSON.stringify({
         check('Table renders a native table with a caption, scoped headers and a sorted column', out.table.includes('<table') && out.table.includes('<caption') && out.table.includes('scope="col"') && out.table.includes('aria-sort="ascending"') && out.table.indexOf('>a<') < out.table.indexOf('>b<'))
         check('Alert renders its live region even with no message', out.alert.includes('role="alert"') && !out.alert.includes('class="alert '))
         check('VisuallyHidden renders a span with the visually-hidden class', out.vh.includes('<span class="visually-hidden">Close</span>'))
+        check('Select renders a labelled native select, marked invalid, with its options', out.select.includes('<select') && out.select.includes('<label') && out.select.includes('aria-invalid="true"') && out.select.includes('<option value="b" selected=""'))
+        check('Textarea renders a native textarea with maxlength, its count and an empty polite status', out.textarea.includes('<textarea') && out.textarea.includes('maxLength="20"') && out.textarea.includes('15 characters left') && out.textarea.includes('role="status"></span>'))
+        check('Switch renders a native checkbox with role switch, checked, named by its label', out.toggle.includes('type="checkbox"') && out.toggle.includes('role="switch"') && out.toggle.includes('checked=""') && out.toggle.includes('Weekly summary') && !/>\s*(On|Off)\s*</.test(out.toggle))
         check('index.css holds the visually-hidden class', out.styles.includes('.visually-hidden'))
         check('tokens.css resolves through exports and holds the tokens', out.tokens.includes('--cl-color-accent'))
         check('index.css resolves through exports and holds the component styles', out.styles.includes('.btn'))

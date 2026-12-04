@@ -1,0 +1,44 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). The box, focus ring, invalid border and dashed disabled look
+   come from .tf__input in TextField.css; this file only swaps the browser's arrow for one drawn in the text colour. */
+.select__box {
+  position: relative;
+  display: flex;
+}
+
+.select__control {
+  appearance: none;
+  /* Room for the arrow, so a long option's text never runs under it. */
+  padding-inline-end: calc(var(--cl-space-4) + 1rem + var(--cl-space-2));
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.select__control:disabled {
+  cursor: not-allowed;
+}
+
+.select__arrow {
+  position: absolute;
+  inset-inline-end: var(--cl-space-4);
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  color: var(--cl-color-text);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.select__control:disabled + .select__arrow {
+  color: var(--cl-color-text-muted);
+}
+
+/* Forced colours: the arrow takes the system text colour, or GrayText when the select is disabled. */
+@media (forced-colors: active) {
+  .select__arrow {
+    color: CanvasText;
+  }
+
+  .select__control:disabled + .select__arrow {
+    color: GrayText;
+  }
+}

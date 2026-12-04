@@ -137,20 +137,24 @@ Animate only `transform` and `opacity`, CSS only, with no animation library. One
 | Accordion | `interpolate-size: allow-keywords` and `::details-content` (`block-size` 0 to `auto`, `content-visibility` allow-discrete) inside `@supports`; chevron `rotate` | enter 200ms, ease-out | instant, chevron instant | height: Chrome 131+ and current WebKit (checked in WebKit 27.2); Firefox has `::details-content` but no `interpolate-size`, so it opens at once. A JS fallback would have to stop the native toggle to animate the close, which changes how `details` behaves (keyboard, find-in-page), so there is none (decision 2026-12-04) |
 | Badge | none | — | — | — |
 | Alert | `@starting-style` from opacity 0 and `translateY(-0.25rem)` when the box first appears; a change of text does not move it | enter 200ms, ease-out | fade only | Chrome 117+, Safari 17.5+, Firefox 129+; older browsers show it at once |
-| Table, VisuallyHidden | none | — | — | — |
+| Table, VisuallyHidden, Select, Textarea | none | — | — | — |
+| Switch | the knob `transform: translateX(1rem)` on `:checked` | exit 150ms, ease-out | none (the knob jumps) | all |
 
 Focus never waits for motion: showModal() and the menu focus their first control at once (an element at opacity 0 can take focus), and close() returns focus before the fade ends. `check:browser` reads the computed transition or animation of each row, with and without reduced motion.
 
 ## Sizes
 
-Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), Button `lg` is 3.25rem, Tabs 3rem. Checkbox and RadioGroup rows, MenuButton items and the Dialog close button are 2.75rem. WCAG 2.2 asks for 24px at least; 44px is the house guideline for touch.
+Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), Button `lg` is 3.25rem, Tabs 3rem. Checkbox, Switch and RadioGroup rows, MenuButton items and the Dialog close button are 2.75rem. Select is 2.75rem like TextField; the Switch track is 2.5rem by 1.5rem inside its 2.75rem row. WCAG 2.2 asks for 24px at least; 44px is the house guideline for touch.
 
 ## Component patterns
 
 - **States.** Stories show the states that matter for each component (for example default, error, disabled, loading, checked). Some states have a `...Dark` twin story, so axe checks their colours in dark too. Hover has no story of its own: its colours are token pairings in `src/tokens/pairs.ts`. The focus ring is checked by `check:browser`.
 - **Disabled is a dashed outline.** A disabled Button, MenuButton trigger and TextField have a dashed `border-control` border on `bg`, with `text-muted` text; the TextField label turns `text-muted` too. Checkbox and RadioGroup draw their own disabled box and circle (dashed `border-control`, no fill, with the check or dot in `text-muted`), because the browser's grey reaches only about 3:1 against the dark page and leaves the label looking enabled. Under forced colours they fall back to the browser's control, which uses `GrayText`. All of these are token pairs already checked: `border-control` on `bg` and `surface` (3:1), `text-muted` on `bg` and `surface` (4.5:1). `check:browser` measures them in the dark Disabled stories.
 - **Loading is not disabled.** The button keeps focus, ignores activation, hides the label (still the accessible name) and shows a spinner, so its width never changes.
-- **Error slot.** TextField reserves one line for its error (`min-height: 1.5rem`), so a one-line error moves nothing. A two-line error moves the content below by 36.9 px at 320 px. Checkbox and RadioGroup reserve no room, so showing an error moves what follows.
+- **One field frame.** TextField, Select and Textarea share `Field` (label, hint, error slot, `aria-describedby`), so they look and behave the same. Select only swaps the browser's arrow for one in the text colour; its open list stays the browser's.
+- **Counts speak rarely.** Textarea's count is plain text under the field (muted, then text colour and bold in the last 10%). It is read with the description on focus; a polite status says it only when the text comes near the limit and when it reaches it.
+- **Switches show their state twice.** The knob sits at the start (a solid `border-control` disc) when off and at the end (an `on-accent` disc with an accent check) when on, on an accent track. No On/Off words: the label names the setting and the screen reader says the state. The track uses `radius-control`; at 1.5rem tall that rounds its ends.
+- **Error slot.** TextField, Select and Textarea reserve one line for their error (`min-height: 1.5rem`), so a one-line error moves nothing. A two-line error moves the content below by 36.9 px at 320 px. Checkbox and RadioGroup reserve no room, so showing an error moves what follows.
 - **No wrapper.** Checkbox renders a fragment, so the label keeps its place when a hint or error appears. A changed root remounts the input and drops focus to `body`.
 - **Required text.** `required` adds `requiredLabel` (default `(required)`) after the label, with one space. The brackets are part of the text, so a translation includes them.
 - **Placeholder.** Placeholder text uses `--cl-color-text-muted`, the token hints use. The browser's default placeholder failed 4.5:1 on the dark surface.
@@ -159,7 +163,7 @@ Controls are at least 44px tall (Button `md` 2.75rem, TextField input 2.75rem), 
 - **Narrow screens.** Below 30rem the dialog actions take the full width, one per row, safest action first.
 - **Dialogs ask clearly.** Name the thing in the title and repeat the verb on the buttons ("Delete workspace"). Avoid "Are you sure?" with OK and Cancel. Put the safest action first; it gets the focus.
 - **Error text** says what to do, not what the person did wrong.
-- **Messages.** An `Alert` is in the page, empty, before its message, and the box appears only with a message. Its colours are checked pairs: `info` accent on accent-soft, `success` success on surface, `warning` on-sun on sun, `error` danger on danger-soft. No new token. The border is the text colour, so forced colours keep an edge. Use `role="alert"` only for something that stops the person.
+- **Messages.** An `Alert` is in the page, empty, before its message, and the box appears only with a message. Its colours are checked pairs: `info` accent on accent-soft, `success` success on surface, `warning` on-sun on sun, `error` danger on danger-soft. No new token. The border is the text colour, so forced colours keep an edge. The icon is the first inline item of the first line of text (the title, or the message), so later lines start under it and a word that does not fit beside it moves to the next line whole; a box sized to its content still fits a short message on one line. Use `role="alert"` only for something that stops the person.
 - **Tables.** Every table has a caption (hidden when a heading already names it). Sort buttons are 44px tall, pulled into the cell padding so their text lines up with the column, and show a muted pair of chevrons until sorted, then one arrow. Narrow: the table scrolls inside its own box, or stacks (`narrow="stack"`) with each value under its header's label in `text-muted`.
 - **Hidden text.** One recipe, `visually-hidden` (`VisuallyHidden`): a 1px box clipped to nothing, never `display: none`.
 

@@ -253,6 +253,10 @@ const FIRST_STOP = [
   ['components-menubutton--default', 'Escape'],
   // Empty: its play leaves focus alone, so the first real Tab lands on the first sort button.
   ['components-table--empty', 'Tab'],
+  // Stories whose play leaves focus alone, so the first real Tab lands on the control.
+  ['components-select--with-error', 'Tab'],
+  ['components-textarea--with-error', 'Tab'],
+  ['components-switch--on', 'Tab'],
 ]
 // Each story has its own page, so they run 8 at a time; the results are printed in list order.
 for (const forcedColors of ['none', 'active']) {
@@ -473,6 +477,7 @@ await scenario('Motion per component: transform moves by default, not under redu
     ['Tabs underline', 'components-tabs--default', null, '.tabs__list', '::after', 'transition'],
     ['Dialog', 'components-dialog--open-light', null, 'dialog', null, 'transition'],
     ['MenuButton menu', 'components-menubutton--open-light', null, '.menu-button__menu', null, 'transition'],
+    ['Switch knob', 'components-switch--default', (page) => page.locator('.switch__input').click(), '.switch__knob', null, 'transition'],
   ]
   for (const [name, id, act, selector, pseudo, kind] of cases) {
     for (const reducedMotion of ['no-preference', 'reduce']) {
@@ -824,6 +829,126 @@ await scenario('Dashboard table sorts and its status is filled in place (real ke
   await page.context().close()
 })
 
+// Stage 8: Select, Textarea and Switch with real keys. Select stays the browser's own (type-ahead chooses), Textarea's
+// count speaks only near the limit, Switch turns with Space (not Enter) and shows its state by the knob's side and a check,
+// also under forced colours. Each fits a 320 px screen with 200% text.
+await scenario('Select, Textarea, Switch (real keys, forced colours, 320 px with 200% text)', async () => {
+  let page = await open('components-select--with-error')
+  await focusBeforeStory(page)
+  await page.keyboard.press('Tab')
+  const select = page.getByRole('combobox', { name: 'Region (required)' })
+  check('Select: a real Tab reaches the native select', await select.evaluate((el) => el === document.activeElement && el.tagName === 'SELECT'))
+  await page.keyboard.type('a')
+  check('Select: typing a letter chooses the matching option (the browser\'s type-ahead)', (await select.inputValue()) === 'asia', await select.inputValue())
+  const described = await select.evaluate((el) => el.getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id)?.textContent).join(' | '))
+  check('Select: described by the hint, then the error', described === 'Where your data is stored. | Choose a region to continue.', described)
+  await page.context().close()
+
+  page = await open('components-textarea--with-count', { ready: 'textarea' })
+  const field = page.getByRole('textbox', { name: 'Status page message' })
+  await field.focus()
+  await page.keyboard.press('Control+A')
+  await page.keyboard.press('Delete')
+  const heard = []
+  await page.exposeFunction('__heard', (text) => heard.push(text))
+  await page.evaluate(() => new MutationObserver(() => window.__heard(document.querySelector('[role="status"]').textContent)).observe(document.querySelector('[role="status"]'), { childList: true, characterData: true, subtree: true }))
+  await page.keyboard.type('We are moving to a new data centre today')
+  await settle(page, () => document.querySelector('[role="status"]').textContent === '0 characters left')
+  const said = heard.filter((text, i) => text && text !== heard[i - 1])
+  check('Textarea: 40 real key presses change the polite status only twice (near the limit, at it)', said.join(' / ') === '10 characters left / 0 characters left', said.join(' / '))
+  await page.keyboard.type('x')
+  check('Textarea: the browser stops typing at maxLength', (await field.inputValue()).length === 40)
+  const resize = await field.evaluate((el) => getComputedStyle(el).resize)
+  check('Textarea: resizes vertically only', resize === 'vertical', resize)
+  await page.context().close()
+
+  page = await open('components-switch--on', { reducedMotion: 'reduce' })
+  await focusBeforeStory(page)
+  await page.keyboard.press('Tab')
+  const toggle = page.getByRole('switch', { name: 'Email me a weekly summary' })
+  const knob = () => page.evaluate(() => {
+    const input = document.querySelector('.switch__input')
+    const k = input.nextElementSibling
+    return { x: Math.round(k.getBoundingClientRect().left - input.getBoundingClientRect().left), check: getComputedStyle(k).color }
+  })
+  const on = await knob()
+  await page.keyboard.press('Enter')
+  check('Switch: Enter does not change it (a native checkbox)', await toggle.isChecked())
+  await page.keyboard.press(' ')
+  const off = await knob()
+  check('Switch: a real Space turns it off', !(await toggle.isChecked()))
+  check('Switch: off moves the knob to the start and hides the check', on.x - off.x >= 10 && transparent(off.check) && !transparent(on.check), JSON.stringify({ on, off }))
+  await page.context().close()
+
+  page = await open('components-switch--default', { forcedColors: 'active' })
+  const forced = await page.evaluate(() => {
+    const input = document.querySelector('.switch__input')
+    const look = () => ({ track: getComputedStyle(input).backgroundColor, knob: getComputedStyle(input.nextElementSibling).backgroundColor, check: getComputedStyle(input.nextElementSibling).color, edge: getComputedStyle(input).borderTopColor })
+    input.checked = false
+    const offLook = look()
+    input.checked = true
+    const onLook = look()
+    return { forced: matchMedia('(forced-colors: active)').matches, offLook, onLook }
+  })
+  check('Switch under forced colours: forced colours are on', forced.forced)
+  check('Switch under forced colours: on and off differ in track and knob, the edge and knob are visible, and on shows its check', forced.offLook.track !== forced.onLook.track && forced.offLook.knob !== forced.offLook.track && !transparent(forced.offLook.edge) && !transparent(forced.onLook.check) && transparent(forced.offLook.check), JSON.stringify(forced))
+  await page.context().close()
+
+  for (const id of ['components-select--default', 'components-textarea--with-count', 'components-switch--long-label']) {
+    page = await open(id, { viewport: { width: 320, height: 700 } })
+    await page.evaluate(() => (document.documentElement.style.fontSize = '32px'))
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    const overflow = await sideways(page)
+    check(`${id} at 320 px with 200% text has no sideways scroll`, overflow <= 0, `overflow ${overflow}px`)
+    await page.context().close()
+  }
+})
+
+// Stage 8: the Dashboard's Settings tab uses Switch, Select and Textarea and keeps its "Settings saved." Alert. At 320 px
+// with 200% text: no sideways scroll and no word split in the panel; a real Space turns a switch on, a real Enter on
+// Save fills the Alert that was in the page, empty, from the start.
+await scenario('Dashboard Settings (real keys, 320 px with 200% text)', async () => {
+  const page = await open('templates-dashboard--overview', { viewport: { width: 320, height: 700 } })
+  await page.evaluate(() => (document.documentElement.style.fontSize = '32px'))
+  await page.getByRole('tab', { name: 'Projects' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await page.waitForSelector('.switch__input', { state: 'visible', timeout: 5000 })
+  const layout = await page.evaluate(() => {
+    const panel = [...document.querySelectorAll('[role="tabpanel"]')].find((el) => !el.hidden)
+    const words = []
+    const walker = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement
+      if (!parent?.checkVisibility() || parent.closest('.visually-hidden')) continue
+      for (const match of node.data.matchAll(/\S+/g)) {
+        const range = document.createRange()
+        range.setStart(node, match.index)
+        range.setEnd(node, match.index + match[0].length)
+        if (new Set([...range.getClientRects()].filter((box) => box.width > 0).map((box) => Math.round(box.top))).size > 1) words.push(match[0])
+      }
+    }
+    const status = panel.querySelector('.alert-region')
+    window.__saved = status
+    return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, words, empty: status?.textContent === '' && status?.getAttribute('role') === 'status' }
+  })
+  check('Settings at 320 px with 200% text: no sideways scroll', layout.overflow <= 0, `overflow ${layout.overflow}px`)
+  check('Settings at 320 px with 200% text: no word split across lines', layout.words.length === 0, layout.words.join(', '))
+  check('Settings: the "Settings saved." status is in the page and empty before Save', layout.empty)
+  const notify = page.getByRole('switch', { name: 'Notify me when a project is paused' })
+  await notify.focus()
+  await page.keyboard.press(' ')
+  check('Settings: a real Space turns "Notify me when a project is paused" on', await notify.isChecked())
+  await page.getByRole('button', { name: 'Save settings' }).focus()
+  await page.keyboard.press('Enter')
+  await settle(page, () => window.__saved.textContent.includes('Settings saved.'))
+  const saved = await page.evaluate(() => {
+    const panel = [...document.querySelectorAll('[role="tabpanel"]')].find((el) => !el.hidden)
+    return { same: panel.querySelector('.alert-region') === window.__saved, text: window.__saved.textContent }
+  })
+  check('Settings: a real Enter on Save fills the same Alert with "Settings saved."', saved.same && saved.text === 'Success: Settings saved.', JSON.stringify(saved))
+  await page.context().close()
+})
+
 // :disabled maps to GrayText in forced colours and aria-disabled does not, so the empty trigger must name it, or it looks live.
 await scenario('MenuButton with no items under forced colours looks disabled', async () => {
   const page = await open('components-menubutton--no-items', { forcedColors: 'active', ready: '.menu-button__trigger' })
@@ -1141,6 +1266,10 @@ await scenario('Disabled controls in dark: border and label 3:1 or more against 
     ['components-checkbox--disabled-dark', 'input[type="checkbox"]', '.checkbox'],
     ['components-checkbox--disabled-checked-dark', 'input[type="checkbox"]', '.checkbox'],
     ['components-radiogroup--disabled-dark', 'input[type="radio"]', '.radio-group__option'],
+    ['components-select--disabled-dark', 'select', '.tf__label'],
+    ['components-textarea--disabled-dark', 'textarea', '.tf__label'],
+    ['components-switch--disabled-dark', 'input[role="switch"]', '.switch__row'],
+    ['components-switch--disabled-on-dark', 'input[role="switch"]', '.switch__row'],
   ]
   for (const [id, control, label] of cases) {
     const page = await open(id, { ready: control })
