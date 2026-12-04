@@ -6,6 +6,8 @@ import type { CheckboxProps } from './Checkbox'
 
 const label = 'Send me release notes'
 
+// Stories tagged ['!dev', '!autodocs'] test a regression or an internal detail. They are hidden from the sidebar and the
+// docs page but keep the 'test' tag, so npm test runs them, and they stay in index.json for check:browser and check:coverage.
 const meta = {
   title: 'Components/Checkbox',
   component: Checkbox,
@@ -25,6 +27,7 @@ export const Default: Story = {
 
 // Tab reaches the box and Space checks it; a click on the label unchecks it. Each change reaches the app.
 export const Toggle: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { onChange: fn() },
   play: async ({ args, canvas }) => {
     const box = canvas.getByRole('checkbox', { name: label })
@@ -40,6 +43,7 @@ export const Toggle: Story = {
 
 // With `checked` the app owns the box: a click asks through onChange, and the box stays as `checked` says.
 export const Controlled: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { checked: true, onChange: fn() },
   play: async ({ args, canvas }) => {
     const box = canvas.getByRole('checkbox', { name: label })
@@ -52,6 +56,7 @@ export const Controlled: Story = {
 // A ref reaches the input itself, not the label: a consumer can focus or measure the box.
 const refSeen = fn()
 export const RefReachesInput: Story = {
+  tags: ['!dev', '!autodocs'],
   render: () => <Checkbox label={label} ref={refSeen} />,
   play: async () => {
     await expect(refSeen).toHaveBeenCalledWith(expect.any(HTMLInputElement))
@@ -63,7 +68,7 @@ export const Checked: Story = { args: { defaultChecked: true } }
 
 export const DefaultDark: Story = { globals: { theme: 'dark' } }
 
-export const CheckedDark: Story = { args: { defaultChecked: true }, globals: { theme: 'dark' } }
+export const CheckedDark: Story = { args: { defaultChecked: true }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // A disabled box is skipped by Tab and ignores clicks; the browser draws it greyed out.
 export const Disabled: Story = {
@@ -78,7 +83,7 @@ export const Disabled: Story = {
   },
 }
 
-export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' } }
+export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // The word is added to the accessible name, so it is read with the label.
 export const Required: Story = {
@@ -88,18 +93,19 @@ export const Required: Story = {
   },
 }
 
-export const RequiredDark: Story = { ...Required, globals: { theme: 'dark' } }
+export const RequiredDark: Story = { ...Required, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // requiredLabel replaces "(required)" in the name, for another language or wording.
 export const RequiredLabel: Story = {
-  args: { required: true, requiredLabel: '(wajib)' },
+  tags: ['!dev', '!autodocs'],
+  args: { required: true, requiredLabel: '(mandatory)' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('checkbox', { name: `${label} (wajib)` })).toBeRequired()
+    await expect(canvas.getByRole('checkbox', { name: `${label} (mandatory)` })).toBeRequired()
     await expect(canvas.queryByRole('checkbox', { name: /\(required\)/ })).toBeNull()
   },
 }
 
-export const RequiredLabelDark: Story = { ...RequiredLabel, globals: { theme: 'dark' } }
+export const RequiredLabelDark: Story = { ...RequiredLabel, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // The hint sits outside the label, so it is the description and not part of the name.
 export const WithHint: Story = {
@@ -111,7 +117,7 @@ export const WithHint: Story = {
   },
 }
 
-export const WithHintDark: Story = { ...WithHint, globals: { theme: 'dark' } }
+export const WithHintDark: Story = { ...WithHint, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // The error follows the hint in the description. It leads with the fix, and the alert announces it.
 export const WithError: Story = {
@@ -124,10 +130,11 @@ export const WithError: Story = {
   },
 }
 
-export const WithErrorDark: Story = { ...WithError, globals: { theme: 'dark' } }
+export const WithErrorDark: Story = { ...WithError, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // A consumer's aria-describedby is added to the hint and error, not swapped for them.
 export const DescribedByMerged: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { hint: 'One email a month at most.', error: 'Tick this box to continue.', 'aria-describedby': 'extra' },
   render: (args) => (
     <>
@@ -144,6 +151,7 @@ export const DescribedByMerged: Story = {
 
 // An aria-invalid from the consumer cannot undo the error: with an error the box is always invalid.
 export const AriaInvalidWins: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { error: 'Tick this box to continue.', 'aria-invalid': 'false' },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole('checkbox', { name: label })).toHaveAttribute('aria-invalid', 'true')
@@ -157,6 +165,7 @@ function ErrorOnBlur(args: CheckboxProps) {
 }
 
 export const ErrorClearsOnFocus: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => (
     <>
       <ErrorOnBlur {...args} label={label} />
@@ -192,10 +201,11 @@ export const LongText: Story = {
   },
 }
 
-export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' } }
+export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // A hint and an error of 60 letters with no space, in a 320 px box: both wrap instead of widening the page.
 export const LongHintAndError: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { hint: unbroken, error: unbroken },
   render: (args) => (
     <div data-testid="narrow" style={{ width: 'min(20rem, 100%)' }}>
@@ -209,4 +219,4 @@ export const LongHintAndError: Story = {
   },
 }
 
-export const LongHintAndErrorDark: Story = { ...LongHintAndError, globals: { theme: 'dark' } }
+export const LongHintAndErrorDark: Story = { ...LongHintAndError, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

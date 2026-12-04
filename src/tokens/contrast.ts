@@ -2,7 +2,7 @@
 
 // #RGB or #RRGGBB, any case, surrounding spaces ignored; returns #RRGGBB in upper case. A minifier shortens #FFFFFF to #fff
 // and getComputedStyle returns that text, so the built Colors page reads short hex. Anything else throws instead of
-// becoming NaN (the page once showed "NaN:1 · Gagal").
+// becoming NaN (the page once showed "NaN:1" and a fail badge).
 export function normalizeHex(value: string): string {
   const hex = value.trim().toUpperCase()
   if (/^#[0-9A-F]{6}$/.test(hex)) return hex

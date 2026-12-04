@@ -18,7 +18,7 @@ describe('contrastRatio', () => {
   })
 
   // A minifier shortens #FFFFFF to #fff, and getComputedStyle returns the minified text: the built Colors page read
-  // #fff and showed "NaN:1 · Gagal". Three-digit hex, any case and surrounding spaces must give the same ratio.
+  // #fff and showed "NaN:1" and a fail badge. Three-digit hex, any case and surrounding spaces must give the same ratio.
   it.each([
     ['#fff', '#000', 21],
     ['#777', '#FFFFFF', 4.48],

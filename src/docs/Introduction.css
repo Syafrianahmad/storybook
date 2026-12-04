@@ -1,0 +1,59 @@
+/* The Introduction page. Only var(--cl-*) for colour and size. Imported by Introduction.tsx, never by src/index.ts. */
+.intro__facts {
+  display: grid;
+  /* Four facts: two columns on a wide page (2 by 2), one on a narrow one. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--cl-space-4);
+  margin: 0;
+}
+
+.intro__facts > div {
+  padding: var(--cl-space-6);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-panel);
+}
+
+.intro__facts dt {
+  font-size: var(--cl-text-lg);
+  font-weight: 600;
+}
+
+.intro__facts dd {
+  margin: var(--cl-space-2) 0 0;
+  color: var(--cl-color-text-muted);
+}
+
+.tokdoc .intro__note {
+  max-inline-size: 60ch;
+  margin-block-start: var(--cl-space-4); /* .tokdoc p sets margin 0 */
+}
+
+.intro__shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--cl-space-4);
+  margin-block-start: var(--cl-space-4);
+}
+
+.intro__shots img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--cl-radius-panel);
+  box-shadow: var(--cl-shadow-panel);
+}
+
+.intro__links {
+  margin: 0;
+  padding-inline-start: var(--cl-space-6);
+}
+
+.intro__links li + li {
+  margin-block-start: var(--cl-space-2);
+}
+
+.intro__note a,
+.intro__links a {
+  color: var(--cl-color-accent);
+}

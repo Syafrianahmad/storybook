@@ -43,7 +43,7 @@ function PaletteCard({ name, theme }: { name: PaletteName; theme: Theme }) {
           ))}
         </div>
         <p className="palette-card__summary">
-          Lulus {passed} dari {total} pasangan terdaftar di pairs.ts, bukan semua kombinasi UI. Tertipis (paling dekat ke batasnya): <code>--cl-{thinnest.fg}</code> on <code>--cl-{thinnest.bg}</code>, {shownRatio(thinnest.ratio)}:1.
+          {passed} of {total} pairs pass (the pairs listed in pairs.ts, not every colour combination in the UI). Thinnest (closest to its floor): <code>--cl-{thinnest.fg}</code> on <code>--cl-{thinnest.bg}</code>, {shownRatio(thinnest.ratio)}:1.
         </p>
       </section>
     </li>
@@ -84,9 +84,9 @@ const cardsShowTheirPalette = (theme: Theme): NonNullable<Story['play']> => asyn
   }
 }
 
-export const Default: Story = { render, globals: { theme: 'light' }, play: cardsShowTheirPalette('light') }
+export const Default: Story = { render, globals: { theme: 'light' }, play: cardsShowTheirPalette('light'), tags: ['!dev', '!autodocs'] } // test only: hidden from the sidebar
 
 export const DefaultDark: Story = { render, globals: { theme: 'dark' }, play: cardsShowTheirPalette('dark') }
 
 // The toolbar palette is Brick. The default card must still show tokens.css, not the Brick on <html>.
-export const UnderBrick: Story = { render, globals: { palette: 'brick', theme: 'light' }, play: cardsShowTheirPalette('light') }
+export const UnderBrick: Story = { render, globals: { palette: 'brick', theme: 'light' }, play: cardsShowTheirPalette('light'), tags: ['!dev', '!autodocs'] } // test only: hidden from the sidebar

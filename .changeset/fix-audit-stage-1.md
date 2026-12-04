@@ -1,5 +1,5 @@
 ---
-'@your-scope/ui': patch
+'storybookui': patch
 ---
 
 Fixes from the December audit:

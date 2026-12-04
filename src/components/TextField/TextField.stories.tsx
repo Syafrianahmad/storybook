@@ -3,6 +3,8 @@ import { expect, fn, userEvent } from 'storybook/test'
 import { contrastRatio } from '../../tokens/contrast'
 import { TextField } from './TextField'
 
+// Stories tagged ['!dev', '!autodocs'] test a regression or an internal detail. They are hidden from the sidebar and the
+// docs page but keep the 'test' tag, so npm test runs them, and they stay in index.json for check:browser and check:coverage.
 const meta = {
   title: 'Components/TextField',
   component: TextField,
@@ -39,6 +41,7 @@ export const WithError: Story = {
 
 // A consumer's aria-describedby is added to the hint and error ids, not swapped for them.
 export const DescribedByMerged: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { error: 'Enter an email like name@domain.com', defaultValue: 'mira@' },
   render: (args) => (
     <>
@@ -55,6 +58,7 @@ export const DescribedByMerged: Story = {
 
 // An aria-invalid from the consumer cannot undo the error: with an error the input is always invalid.
 export const AriaInvalidWins: Story = {
+  tags: ['!dev', '!autodocs'],
   render: () => (
     <>
       <TextField label="Forced" error="Enter an email like name@domain.com" aria-invalid="false" />
@@ -70,6 +74,7 @@ export const AriaInvalidWins: Story = {
 // A ref reaches the input itself, not the wrapper: consumers can focus or measure the field.
 const refSeen = fn()
 export const RefReachesInput: Story = {
+  tags: ['!dev', '!autodocs'],
   render: () => <TextField label="Email" ref={refSeen} />,
   play: async () => {
     await expect(refSeen).toHaveBeenCalledWith(expect.any(HTMLInputElement))
@@ -78,6 +83,7 @@ export const RefReachesInput: Story = {
 
 // Showing an error moves nothing: the field is as tall with an error as without.
 export const ErrorKeepsLayout: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => (
     <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start' }}>
       <div data-testid="plain">
@@ -110,6 +116,7 @@ export const LongText: Story = {
 
 // Reachable with Tab, typing works, and onChange hears every key.
 export const Typing: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { onChange: fn() },
   play: async ({ args, canvas }) => {
     await userEvent.tab()
@@ -131,9 +138,10 @@ export const Required: Story = {
 
 // requiredLabel replaces "(required)" in the accessible name, for another language or wording.
 export const RequiredLabel: Story = {
-  args: { required: true, requiredLabel: '(wajib)' },
+  tags: ['!dev', '!autodocs'],
+  args: { required: true, requiredLabel: '(mandatory)' },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole('textbox', { name: 'Email (wajib)' })).toBeRequired()
+    await expect(canvas.getByRole('textbox', { name: 'Email (mandatory)' })).toBeRequired()
   },
 }
 
@@ -162,19 +170,20 @@ export const Filled: Story = { args: { defaultValue: 'mira@example.com' } }
 
 export const DefaultDark: Story = { globals: { theme: 'dark' } }
 
-export const FilledDark: Story = { args: { defaultValue: 'mira@example.com' }, globals: { theme: 'dark' } }
+export const FilledDark: Story = { args: { defaultValue: 'mira@example.com' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 export const WithErrorDark: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { error: 'Enter an email like name@domain.com', defaultValue: 'mira@' },
   globals: { theme: 'dark' },
 }
 
-export const DescribedByMergedDark: Story = { ...DescribedByMerged, globals: { theme: 'dark' } }
+export const DescribedByMergedDark: Story = { ...DescribedByMerged, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
-export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' } }
+export const LongTextDark: Story = { ...LongText, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
-export const RequiredLabelDark: Story = { ...RequiredLabel, globals: { theme: 'dark' } }
+export const RequiredLabelDark: Story = { ...RequiredLabel, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
-export const PlaceholderDark: Story = { ...Placeholder, globals: { theme: 'dark' } }
+export const PlaceholderDark: Story = { ...Placeholder, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
-export const DisabledDark: Story = { args: { disabled: true }, globals: { theme: 'dark' } }
+export const DisabledDark: Story = { args: { disabled: true }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

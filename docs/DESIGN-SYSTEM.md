@@ -13,11 +13,11 @@ The source of truth for the package is [`src/tokens/tokens.css`](../src/tokens/t
 ## Using the tokens
 
 ```tsx
-import '@your-scope/ui/tokens.css' // the --cl-* tokens
-import '@your-scope/ui/index.css' // component styles
+import 'storybookui/tokens.css' // the --cl-* tokens
+import 'storybookui/index.css' // component styles
 ```
 
-`@your-scope` is a placeholder until the package is published. The two files are separate so the library never touches your `:root` unasked. Dark theme: `data-theme="dark"` on any ancestor. There is no automatic `prefers-color-scheme`. Each theme block also sets `color-scheme` (`light` or `dark`), so native controls (checkboxes, radios, scrollbars) follow the theme. Without it an unchecked checkbox stays white on a dark page.
+The package is `storybookui`, not published yet (`private`). The two files are separate so the library never touches your `:root` unasked. Dark theme: `data-theme="dark"` on any ancestor. There is no automatic `prefers-color-scheme`. Each theme block also sets `color-scheme` (`light` or `dark`), so native controls (checkboxes, radios, scrollbars) follow the theme. Without it an unchecked checkbox stays white on a dark page.
 
 All tokens start with `--cl-`. Names are semantic (`--cl-color-accent`, not `--cl-blue-600`), so values can change without renaming.
 

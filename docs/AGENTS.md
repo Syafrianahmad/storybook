@@ -31,6 +31,7 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
 6. **New component:** a checklist:
    - Folder `src/components/<Name>/` with `.tsx`, `.css`, `.stories.tsx`; export the component and its props type from `src/index.ts`.
    - Stories for each state, with a `...Dark` twin for the states that show colour (not every story has one; see TESTING).
+   - Keep 5 to 8 stories visible: the states a reader needs (default, variants, sizes, disabled, loading, error, long text, one dark). A story that tests a regression or an internal detail gets `tags: ['!dev', '!autodocs']`: hidden from the sidebar and the docs page, still run by `npm test`, still in `index.json` for `check:browser` and `check:coverage`. Write the array literally: Storybook's indexer reads tags statically and fails the build on a variable ("CSF: Expected tags array").
    - README: a section with a compiled `tsx` example, and a row in the Components table.
    - `docs/PRD.md`: a row in the Components table, and the count in Goal 1.
    - `docs/manual-checks.md`: a row in the screen reader table.
@@ -54,6 +55,8 @@ There is no `dev` or `preview` script. Storybook is the dev loop, and page templ
 - Ask before anything hard to undo (deleting files, rewriting history, publishing).
 
 ## Gotchas (each one cost time here)
+
+- Story `tags` must be a literal array in each story file. A shared constant (`tags: TEST_ONLY`) makes `build-storybook` fail with "CSF: Expected tags array". Tag each copy made with a spread (`{ ...LongText, globals }`) too, rather than relying on the spread: the indexer reads each story object as written.
 
 - Vitest blanks CSS imports in Node, even `?raw`. Tests read `tokens.css` with `node:fs`.
 - `parseBlock` (`src/tokens/parse.ts`) stops at the first `}` after a block's selector, and it matches any `--name: value;`, comments included. Keep braces and such lines out of comments inside a theme block in `tokens.css`.

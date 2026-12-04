@@ -76,7 +76,7 @@ A change is done when CI is green: `npm run lint`, `npm run check:tokens`, `npm 
 | UI/UX mockup (six artboards: overview, foundations, four components) | Done as a design file outside the repo. Token names there are short (`--ac`); the code names in `tokens.css` are the real ones |
 | Screen reader pass (Orca) | Pending, run by hand |
 | Distribution | GitHub only for now; not published to npm (`private: true`) |
-| npm release | Deferred: needs an npm account (per the comment in `release.yml`), a real scope instead of `@your-scope`, and removing `private`. `repository`, `homepage` and `bugs` are set. `release.yml` is manual until then |
+| npm release | Deferred: needs an npm account (per the comment in `release.yml`), a free npm name (`storybookui` is the planned name, availability not checked), and removing `private`. `repository`, `homepage` and `bugs` are set. `release.yml` is manual until then |
 | Storybook demo on GitHub Pages | Live (2026-10-12) at https://syafrianahmad.github.io/storybook/, deployed by `pages.yml` on pushes to `main` |
 | Checkbox, RadioGroup, Accordion, MenuButton; Tabs `value`; Dialog close button | Done (2026-10-12). Checkbox, RadioGroup, Accordion and MenuButton each have light and dark stories. README examples compiled by `check:package` |
 | Dashboard template (Storybook only) | In progress: being restyled under the stone and bottle-green palette (2026-12-04; it replaced the peach and indigo "Arah D"). The 2026-10-17 version was Done, with a dark twin, reflow and a real-key scenario at 320 px in `check:browser`. Screen reader announcements are not yet heard (see `manual-checks.md`) |
@@ -98,7 +98,6 @@ A change is done when CI is green: `npm run lint`, `npm run check:tokens`, `npm 
 - Should Tabs' panel padding be a prop? It is fixed (`--cl-space-6`), and an app can change it only by overriding the internal `.tabs__panel` class.
 - Display serif for `h1`: keep the system serif stack (it looks different on each OS), or use an installed font? Owner decision. See `font-display` in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
 - The fourth weight: is `h1` at 700 (serif only) accepted, or should `h1` stay at 600?
-- Badge wording on the Colors page: keep `Lulus` and `Gagal`, or use English `Pass` and `Fail`?
 - The new palette (highlight, sun, chart colours): `check:browser` checks the focus ring and card edges under forced colours, not the Dashboard charts' system colours, and no run is recorded. Colour blindness is not checked.
 - Tokens used only by the Dashboard template (`highlight`, `sun`, `chart-1` to `chart-4`) ship in `dist/tokens.css`, though the template is not in the package. Move them to `src/templates`, or keep them in the package? `chart-4` has no use yet. Owner decision. Each Storybook palette in `palettes.ts` copies these tokens too, so a move changes `PALETTE_TOKENS` as well.
 - Palettes change colours only. Should a palette also change radius or shadow? Owner decision.
