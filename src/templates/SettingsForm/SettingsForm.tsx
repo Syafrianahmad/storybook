@@ -17,7 +17,9 @@ import './SettingsForm.css'
 
 // A Storybook sample, not an API: one settings page where the components work together in a real form flow.
 // Validation runs on submit, never while typing. After a failed submit each field shows its error (the Field pattern),
-// an error summary (role="alert") lists links to the fields and takes focus. A field's error goes as soon as it is
+// an error summary (role="alert") lists links to the fields and takes focus. Only the summary is read out then: a field
+// whose error is in the summary gets announceError={false}, so its error is its description and not a second alert. An
+// error that a blur adds later, for a field the summary does not list, is read out by the field itself. A field's error goes as soon as it is
 // fixed, and a field checks itself again when it loses focus. A successful submit fills a polite status and leaves focus
 // where it is. Plain React state, no form library.
 
@@ -223,6 +225,7 @@ export function SettingsForm() {
             required
             value={values.name}
             error={errors.name}
+            announceError={!summary.name}
             onChange={(event) => set('name', event.target.value)}
             onBlur={() => recheck('name')}
           />
@@ -235,6 +238,7 @@ export function SettingsForm() {
             required
             value={values.email}
             error={errors.email}
+            announceError={!summary.email}
             onChange={(event) => set('email', event.target.value)}
             onBlur={() => recheck('email')}
           />
@@ -263,6 +267,7 @@ export function SettingsForm() {
               required
               value={values.timezone}
               error={errors.timezone}
+              announceError={!summary.timezone}
               onChange={(event) => set('timezone', event.target.value)}
               onBlur={() => recheck('timezone')}
             >
@@ -302,6 +307,7 @@ export function SettingsForm() {
               required
               checked={values.terms}
               error={errors.terms}
+              announceError={!summary.terms}
               onChange={(event) => set('terms', event.target.checked)}
               onBlur={() => recheck('terms')}
             />

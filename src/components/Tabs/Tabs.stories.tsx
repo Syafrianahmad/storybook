@@ -330,3 +330,104 @@ export const SecondSelected: Story = { args: { defaultValue: 'keyboard' } }
 export const DefaultDark: Story = { globals: { theme: 'dark' } }
 
 export const SecondSelectedDark: Story = { args: { defaultValue: 'keyboard' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
+
+// Right-to-left text (dir="rtl" on an ancestor). Where the sliding underline is drawn on screen: the list's left edge,
+// plus the bar's resolved left (the old inset-inline-start put it at the right edge here), plus its translateX, minus
+// the scroll (scrollLeft is negative in right-to-left text when scrolled). Its width is the scaleX of a 1px bar.
+const barBox = (list: HTMLElement) => {
+  const bar = getComputedStyle(list, '::after')
+  const matrix = new DOMMatrixReadOnly(bar.transform)
+  const left = list.getBoundingClientRect().left + list.clientLeft + parseFloat(bar.left) + matrix.m41 - list.scrollLeft
+  return { left, right: left + matrix.a }
+}
+const underTab = async (list: HTMLElement, tab: HTMLElement) => {
+  // The bar slides over motion-enter, so wait for it to arrive.
+  await waitFor(() => {
+    const bar = barBox(list)
+    const box = tab.getBoundingClientRect()
+    expect(Math.abs(bar.left - box.left)).toBeLessThan(1.5)
+    expect(Math.abs(bar.right - box.right)).toBeLessThan(1.5)
+  })
+}
+
+// The tabs run from the right, the underline sits under the selected tab, and the arrows follow the screen: ArrowLeft
+// goes to the next tab (on the left), ArrowRight to the previous one. Home and End keep their meaning.
+export const RightToLeft: Story = {
+  render: (args) => (
+    <div dir="rtl">
+      <Tabs {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole('tablist')
+    const [overview, keyboard, reader] = canvas.getAllByRole('tab')
+    await expect(overview.getBoundingClientRect().left).toBeGreaterThan(keyboard.getBoundingClientRect().left)
+    await underTab(list, overview)
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(keyboard).toHaveFocus()
+    await expect(keyboard).toHaveAttribute('aria-selected', 'true')
+    await underTab(list, keyboard)
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(overview).toHaveFocus()
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(reader).toHaveFocus() // wrapped past the first
+    await underTab(list, reader)
+    await userEvent.keyboard('{Home}')
+    await expect(overview).toHaveFocus()
+  },
+}
+
+export const RightToLeftDark: Story = { ...RightToLeft, globals: { theme: 'dark' } }
+
+// Scrolling in right-to-left text: the end is the left edge, so the fade starts there and moves to the right edge once
+// the list is scrolled to its end. The underline scrolls with its tab.
+export const RightToLeftScrolling: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: (args) => (
+    <div dir="rtl" style={{ width: 340, maxWidth: '100%' }}>
+      <Tabs {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole('tablist')
+    const mask = () => getComputedStyle(list).maskImage
+    const right = /to right|90deg/
+    const left = /to left|270deg/
+    await waitFor(() => expect(list).toHaveAttribute('data-more-end'))
+    await expect(list).not.toHaveAttribute('data-more-start')
+    await expect(mask()).toMatch(left) // more tabs to the left
+    await userEvent.tab()
+    await userEvent.keyboard('{End}')
+    const last = canvas.getByRole('tab', { name: 'Screen reader' })
+    await waitFor(() => expect(list).toHaveAttribute('data-more-start'))
+    await expect(list).not.toHaveAttribute('data-more-end')
+    await expect(mask()).toMatch(right) // scrolled to the end: more tabs to the right
+    await expect(last.getBoundingClientRect().left).toBeGreaterThanOrEqual(list.getBoundingClientRect().left - 1)
+    await underTab(list, last)
+  },
+}
+
+// Wrapped in right-to-left text: rows fill from the right, and the underline still sits under the selected tab.
+export const RightToLeftWrapped: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: (args) => (
+    <div dir="rtl" style={{ width: 200 }}>
+      <Tabs {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const list = canvas.getByRole('tablist')
+    await waitFor(() => expect(list).toHaveAttribute('data-wrap'))
+    await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth)
+    await userEvent.tab()
+    await userEvent.keyboard('{End}')
+    const last = canvas.getByRole('tab', { name: 'Screen reader' })
+    await underTab(list, last)
+    await userEvent.keyboard('{ArrowLeft}')
+    await expect(canvas.getByRole('tab', { name: 'Overview' })).toHaveFocus() // wrapped past the last
+    await underTab(list, canvas.getByRole('tab', { name: 'Overview' }))
+  },
+}
+
+export const RightToLeftWrappedDark: Story = { ...RightToLeftWrapped, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

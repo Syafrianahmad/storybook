@@ -25,6 +25,11 @@ export type RadioGroupProps = {
   hint?: string
   /** Shown under the choices and marks each one invalid. The consumer decides when, usually after the group loses focus. */
   error?: string
+  /**
+   * true (default): the error is read out when it appears (role="alert"). Set false in a form whose error summary is
+   * announced on submit and takes focus, so only the summary speaks. The error stays the control's description either way.
+   */
+  announceError?: boolean
   /** `horizontal` puts the choices on one row, for a short filter. They wrap to the next line when the row is too narrow. Default `vertical`. */
   orientation?: 'vertical' | 'horizontal'
 }
@@ -42,6 +47,7 @@ export function RadioGroup({
   requiredLabel = '(required)',
   hint,
   error,
+  announceError = true,
   orientation = 'vertical',
 }: RadioGroupProps) {
   const generatedId = useId()
@@ -90,7 +96,7 @@ export function RadioGroup({
             <circle cx="12" cy="12" r="10" />
             <path d="M12 8v5M12 16.5v.01" />
           </svg>
-          <span role="alert">{error}</span>
+          <span role={announceError ? 'alert' : undefined}>{error}</span>
         </div>
       )}
     </fieldset>

@@ -62,7 +62,8 @@
 .switch__knob {
   position: absolute;
   top: 0.25rem;
-  left: 0.25rem;
+  /* The start side: the left in left-to-right text, the right in right-to-left text. */
+  inset-inline-start: 0.25rem;
   display: grid;
   place-items: center;
   width: 1rem;
@@ -83,6 +84,18 @@
 .switch__input:checked + .switch__knob {
   background: var(--cl-color-on-accent);
   color: var(--cl-color-accent);
+  transform: translateX(1rem);
+}
+
+/* On is the end side, so in right-to-left text the knob slides to the left. Read from the nearest dir attribute: the
+   build lowers :dir(rtl) to a list of :lang() values, which misses dir="rtl" on a page in any other language. :where()
+   keeps these at the base rule's weight, so the later rule wins: a dir="ltr" box inside a right-to-left page slides
+   right again. Deeper nesting (rtl inside ltr inside rtl) is not followed. */
+:where([dir='rtl']) .switch__input:checked + .switch__knob {
+  transform: translateX(-1rem);
+}
+
+:where([dir='rtl'] [dir='ltr']) .switch__input:checked + .switch__knob {
   transform: translateX(1rem);
 }
 
@@ -110,7 +123,9 @@
 }
 
 .switch__hint {
-  margin: 0 0 var(--cl-space-2) calc(var(--cl-space-2) + 2.5rem + var(--cl-space-3));
+  /* In line with the label, which starts after the row's padding, the track and the gap (on the right in right-to-left text). */
+  margin: 0 0 var(--cl-space-2);
+  margin-inline-start: calc(var(--cl-space-2) + 2.5rem + var(--cl-space-3));
   overflow-wrap: anywhere;
   color: var(--cl-color-text-muted);
   font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);

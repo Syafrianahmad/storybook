@@ -163,6 +163,19 @@ export const WithError: Story = {
 
 export const WithErrorDark: Story = { ...WithError, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
+// announceError={false} (a form with an error summary): still invalid and described, but not a second alert.
+export const QuietError: Story = {
+  tags: ['!dev', '!autodocs'],
+  args: { hint: 'We only write when something changes.', error: 'Choose one way to hear from us.', announceError: false },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('group', { name: legend })).toHaveAccessibleDescription(
+      'We only write when something changes. Choose one way to hear from us.',
+    )
+    await expect(canvas.getByRole('radio', { name: 'Email' })).toHaveAttribute('aria-invalid', 'true')
+    await expect(canvas.queryByRole('alert')).toBeNull()
+  },
+}
+
 // The error is set when focus leaves the group (not when it moves between choices) and cleared when it returns.
 // Focus must stay on the choice when the error goes, not drop to <body>.
 function GroupWithBlurError(args: RadioGroupProps) {

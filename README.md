@@ -2,7 +2,7 @@
 
 Accessible React components, tested for keyboard use and ARIA, written in TypeScript.
 
-**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). It opens on an Introduction page (what this is, the numbers behind it, a Dashboard preview and links). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colours with a pass or fail result for each contrast pair, the Palettes page, type, spacing, shape and elevation, and motion. The Palette picker in the Storybook toolbar (Default, Ink, Brick) changes the colours only, next to the Theme picker. It is part of the demo, not the package. The page templates are in Storybook only, not in the package: `Templates/Dashboard` (cards, charts, a sortable project table, settings) and `Templates/Settings form` (a form with every field kind, validated on submit: an error summary with links to each field, then a saved status).
+**Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). It opens on an Introduction page (what this is, the numbers behind it, a Dashboard preview and links). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colours with a pass or fail result for each contrast pair and the allowed text and background pairs, the Palettes page, type, spacing, shape and elevation, and motion. Each token has a button that copies `var(--cl-…)`, the list of components that use it, and Do and Don't examples for when to use it. `Foundations/Focus & States` shows every interactive component's focus ring, hover, pressed, disabled and error states, and `Foundations/Layout & Reflow` the page widths, grids, breakpoints and the 320 px rule, read from the CSS. The Palette picker in the Storybook toolbar (Default, Ink, Brick) changes the colours only, next to the Theme picker. It is part of the demo, not the package. The page templates are in Storybook only, not in the package: `Templates/Dashboard` (cards, charts, a sortable project table, settings) and `Templates/Settings form` (a form with every field kind, validated on submit: an error summary with links to each field, then a saved status).
 
 > **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton`, `Badge`, `Table`, `Alert`, `VisuallyHidden`, `Select`, `Textarea` and `Switch` exist. The npm name is `storybookui` (lower case, as npm requires); it is `private` until a release.
 
@@ -93,6 +93,8 @@ export function EmailField() {
 ```
 
 `required` adds "(required)" to the label in words; `requiredLabel` replaces those words, so translate them there. It is added after the label with one space, so write the brackets too if you want them (`requiredLabel="(wajib)"`). Your own `aria-describedby` is added to the hint and error ids, not swapped in. An error sets `aria-invalid` even if you pass your own value. Write errors that say what to do, not what the person did wrong.
+
+An error is read out when it appears (`role="alert"`). In a form with an error summary that is announced on submit and takes focus, pass `announceError={false}` to the fields the summary lists, so only the summary speaks; the error is still the field's description. Select, Textarea, Checkbox and RadioGroup take the same prop.
 
 ### Tabs
 
@@ -228,7 +230,7 @@ export function StatusMessage() {
 
 ### Switch
 
-An on/off setting: a native checkbox with `role="switch"`, named by its visible `label`. Space turns it on and off, and a screen reader says "on" or "off" from its state, so do not put On or Off in the label. On screen the knob moves to the end and shows a check. Use it for a setting that is on or off; use Checkbox for a choice in a form that is sent later, or for agreeing to something.
+An on/off setting: a native checkbox with `role="switch"`, named by its visible `label`. Space turns it on and off, and a screen reader says "on" or "off" from its state, so do not put On or Off in the label. On screen the knob moves to the end and shows a check: the right in left-to-right text, the left in right-to-left text (`dir="rtl"` on the page or a box around it). Use it for a setting that is on or off; use Checkbox for a choice in a form that is sent later, or for agreeing to something.
 
 ```tsx
 import { useState } from 'react'
@@ -435,13 +437,12 @@ export function DeleteRowButton({ name }: { name: string }) {
 
 - TextField's error slot keeps one line. A two-line error moves the content below it by 36.9 px at 320 px.
 - Checkbox and RadioGroup reserve no room for an error, so showing one moves what follows.
-- RTL is not tested. Tabs' arrow keys, the scroll that keeps the selected tab in view, and the tab fade assume left-to-right.
+- Right-to-left is tested for Tabs and Switch only (`dir="rtl"` on `<html>` or a box around them). Tabs reads the direction when it measures: a `dir` changed later, with nothing resized, moves the underline only on the next measure. Switch follows the nearest `dir` attribute; a third level of nesting (right-to-left inside left-to-right inside right-to-left) is not followed. Other components are not checked in right-to-left text.
 - Tests run in Chromium only. Dialog's sticky close button and initial focus are not checked in Firefox or WebKit.
 - Escape with focus on the MenuButton trigger does not close an open menu.
 - Dialog's Tab cycle follows DOM order for a positive `tabindex`, not the browser's order. Hidden controls are skipped with `checkVisibility()`; a browser without it (before Chrome 121, Firefox 125, Safari 17.4) does not skip a hidden control placed first.
 - MenuButton picks the side of its menu when it opens; resizing the window while it is open does not move it.
 - Table does not announce a new sort order: the header's `aria-sort` changes, and a screen reader reads it when it reaches the header. The scroll box of a wide table is measured with `ResizeObserver`; without it the box scrolls but is not a tab stop.
-- Switch's knob slides left to right; in a right-to-left page it still moves to the right (RTL is not tested).
 - Select styles only the closed box. The open list is drawn by the browser and looks different in each one.
 - Alert has no close button and no timeout: the app removes the message (an empty Alert) when it no longer applies.
 
@@ -465,6 +466,7 @@ npm run build       # library into dist/
 npm run check:package   # packs the tarball, installs it in an empty project, compiles the README examples (after build)
 npm run build-storybook && npm run check:browser   # real key presses in a real browser
 npm run build-storybook && npm run check:coverage  # every component named in the exports, stories, docs and checks
+npm run tokens:usage # writes src/tokens/token-usage.json ("Used by" on the Foundations pages); npm test fails when it is stale
 npm run check:intro # Introduction counts and Dashboard screenshots are current (after test and check:browser)
 npm run shots:intro # builds Storybook and takes the Introduction's Dashboard screenshots again
 npm run verify      # all the CI gates, stops at the first failure

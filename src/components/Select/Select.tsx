@@ -10,6 +10,11 @@ export type SelectProps = ComponentPropsWithRef<'select'> & {
   error?: string
   /** Text read after the label when the select is required. Default '(required)'; translate it here. */
   requiredLabel?: string
+  /**
+   * true (default): the error is read out when it appears (role="alert"). Set false in a form whose error summary is
+   * announced on submit and takes focus, so only the summary speaks. The error stays the control's description either way.
+   */
+  announceError?: boolean
 }
 
 // A native <select>: the browser opens its own list (with the keyboard, type-ahead and the phone's picker), so it is not
@@ -20,6 +25,7 @@ export function Select({
   hint,
   error,
   requiredLabel = '(required)',
+  announceError,
   id,
   className,
   'aria-describedby': describedBy,
@@ -33,6 +39,7 @@ export function Select({
       error={error}
       required={rest.required}
       requiredLabel={requiredLabel}
+      announceError={announceError}
       id={id}
       describedBy={describedBy}
       invalid={invalid}

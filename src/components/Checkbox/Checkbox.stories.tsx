@@ -157,6 +157,18 @@ export const WithError: Story = {
 
 export const WithErrorDark: Story = { ...WithError, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
+// announceError={false} (a form with an error summary): still invalid and described, but not a second alert.
+export const QuietError: Story = {
+  tags: ['!dev', '!autodocs'],
+  args: { hint: 'One email a month at most.', error: 'Tick this box to continue.', announceError: false },
+  play: async ({ canvas }) => {
+    const box = canvas.getByRole('checkbox', { name: label })
+    await expect(box).toHaveAttribute('aria-invalid', 'true')
+    await expect(box).toHaveAccessibleDescription('One email a month at most. Tick this box to continue.')
+    await expect(canvas.queryByRole('alert')).toBeNull()
+  },
+}
+
 // A consumer's aria-describedby is added to the hint and error, not swapped for them.
 export const DescribedByMerged: Story = {
   tags: ['!dev', '!autodocs'],

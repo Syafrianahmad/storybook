@@ -174,10 +174,19 @@ Shown in `Templates/Settings form`. No form library: React state and the compone
 - **On submit, not while typing.** The form has `noValidate`, so the browser's own bubbles do not stop the submit first. Required fields say "(required)" in their label from the start.
 - **A failed submit** sets each field's `error` (TextField, Select, Textarea and Checkbox show it with an icon and mark the control invalid), and fills an error summary above the form: an `Alert` with `role="alert"`, a title that counts the problems, and one link per field in page order, each with the field's own message. Focus moves to the summary (`tabindex="-1"`, with a focus ring), so it is read and its links are the next Tab stops.
 - **A summary link focuses its field.** A plain `#id` jump only scrolls; the link's click handler focuses the control and scrolls it to the middle.
+- **Only the summary speaks on submit.** A field's error is a live alert by default, and five alerts filling at once fight each other (Orca 51 with Firefox read the summary on one run and only "alert, Enter your name." on another). So a field whose error is in the summary gets `announceError={false}`: its error is its description (`aria-describedby`), read when the person reaches it, not a second alert. An error that a blur adds for a field the summary does not list keeps `role="alert"`, since nothing else says it.
 - **Fixing removes the error at once;** typing never adds one. After the first submit a field checks itself again when it loses focus. The summary keeps its list until the next submit, so the alert does not speak again on every fix.
 - **A successful submit** empties the summary and fills a polite `Alert` (`role="status"`, "Settings saved."). Focus stays on Save. Both regions are in the page, empty, from the start.
 - **Messages say what to do:** "Enter your name.", "Enter an email address like name@example.com.", "Choose a time zone.".
 - **Only a destructive action asks first** (Reset, Delete account), with the safe action focused. Save does not.
+
+## Right-to-left text
+
+Components follow `dir="rtl"` on `<html>` or on a box around them. Use logical properties (`inset-inline-start`, `margin-inline-start`, `padding-inline`) so start and end swap by themselves. Two places need more:
+
+- **Tabs** measures its tabs with `offsetLeft`, which counts from the left in both directions, so the sliding bar is placed with `left`, not `inset-inline-start`. The arrows follow the screen (ArrowLeft goes to the next tab in right-to-left text), and the edge fades use `data-rtl`, which Tabs sets from the list's computed direction.
+- **Switch** slides its knob with a transform, which has no logical form: `[dir='rtl']` flips it, at the base rule's weight through `:where()`, and `[dir='rtl'] [dir='ltr']` flips it back.
+- **Not `:dir(rtl)`.** The build lowers it to a list of `:lang()` values (Arabic, Hebrew, Persian and others), which misses `dir="rtl"` on a page in any other language.
 
 ## Rules for component CSS
 
@@ -186,11 +195,20 @@ Shown in `Templates/Settings form`. No form library: React state and the compone
 3. Class names: short prefix, then `__element` and `--modifier` (`btn--primary`, `tf__error`).
 4. Never remove the focus outline without drawing a replacement that meets 3:1.
 
+## Foundations pages (Storybook only)
+
+- **Copy.** Under every token a real button copies `var(--cl-…)`. Its name is "Copy var(--cl-…)"; the result shows as a word on the button (Copied, or Not copied) and is read from the page's one polite status, which is in the page from the start. Without the Clipboard API the older copy command takes over; without both, the text is selected so the person can copy it.
+- **Used by** lists the components and templates whose CSS or TSX use the token, including CSS a component imports from another folder (Select and Textarea use TextField.css). `scripts/token-usage.mjs` writes it to `src/tokens/token-usage.json` (`npm run tokens:usage`); `tokens.test.ts` fails when the file is stale or a token is used by nobody. A token kept unused on purpose is listed in `KEPT_UNUSED` in that script with its reason: today `--cl-color-chart-4` (a fourth chart series) and `--cl-space-16`. Report an unused token; do not delete it without a decision.
+- **Rules** on Spacing, Typography, Shape and elevation and Colors: the rule in words, then a Do and a Don't example. They differ by the word, a tick or a cross and a solid or dashed edge, not by colour alone. Colors also lists, per text colour, the backgrounds it is allowed on (the text pairs of `pairs.ts`) with each ratio in the current theme.
+- **Focus & States** shows every interactive component in its default (live), hover, pressed, focus, disabled and error states. The page copies the components' own `:hover`, `:active`, `:focus-visible`, `:focus` and `:focus-within` rules with each pseudo-class swapped for a data attribute, and sets it on one element and its ancestors, as a pointer would. The samples are inert; the first cell of each row is live. Dialog opens over the page, so it has a live button instead of cells.
+- **Layout & Reflow** reads the page widths, the template grids, the breakpoints and container queries, and the preference queries from the CSS sources at build time, so no number on it is typed by hand. A real range input narrows an auto-fit grid and shows its column count.
+
 ## Adding or changing a token
 
 1. If it is a colour used as text or a control edge, add its pairing to [`src/tokens/pairs.ts`](../src/tokens/pairs.ts) with the floor for its use. `tokens.test.ts` and the Colors page both read that list.
-2. Edit `tokens.css` in both themes. Keep braces and `--name: value;` lines out of comments inside a theme block: `parseBlock` stops at the first `}` after the selector and matches any `--name: value;`, comments included.
-3. If a light colour changes, update its copy in `.storybook/manager.ts`. The manager does not load `tokens.css`. The same file copies `appBorderRadius` (12, the value of `--cl-radius-control`), so change it when the control radius changes.
-4. If it is a colour, add it to `PALETTE_TOKENS` and to each palette in `palettes.ts`. `npm test` fails until both are done.
-5. Update the table above.
-6. Run `npm test`.
+2. Run `npm run tokens:usage` after a component starts or stops using a token.
+3. Edit `tokens.css` in both themes. Keep braces and `--name: value;` lines out of comments inside a theme block: `parseBlock` stops at the first `}` after the selector and matches any `--name: value;`, comments included.
+4. If a light colour changes, update its copy in `.storybook/manager.ts`. The manager does not load `tokens.css`. The same file copies `appBorderRadius` (12, the value of `--cl-radius-control`), so change it when the control radius changes.
+5. If it is a colour, add it to `PALETTE_TOKENS` and to each palette in `palettes.ts`. `npm test` fails until both are done.
+6. Update the table above.
+7. Run `npm test`.

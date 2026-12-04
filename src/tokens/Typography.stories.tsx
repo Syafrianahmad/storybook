@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect } from 'storybook/test'
 import { LIGHT, parseBlock } from './parse'
-import { TokenPage, TokenSection } from './TokenDocs'
+import { DoDont, TokenPage, TokenSection, TokenTools } from './TokenDocs'
 import tokensCss from './tokens.css?raw'
 
 const tokens = parseBlock(tokensCss, LIGHT)
@@ -9,6 +10,21 @@ const families: [name: string, sample: string][] = [
   ['cl-font-sans', 'Instrument Sans: The quick brown fox jumps over the lazy dog.'],
   ['cl-font-mono', 'DM Mono: const total = items.length * 2'],
 ]
+const fontCount = Object.keys(tokens).filter((name) => name.startsWith('cl-font-')).length
+
+// A card heading and its text, in the sizes given.
+function MockCard({ heading, body }: { heading: { size: string; family?: string }; body: string }) {
+  return (
+    <div>
+      <p style={{ fontFamily: `var(--${heading.family ?? 'cl-font-sans'})`, fontSize: `var(--${heading.size})`, fontWeight: 600, lineHeight: 1.25 }}>
+        Billing
+      </p>
+      <p style={{ marginBlockStart: 'var(--cl-space-2)', fontSize: `var(--${body})`, lineHeight: 1.5 }}>
+        Your plan renews on 1 March. We email the receipt to the address on your account.
+      </p>
+    </div>
+  )
+}
 
 function TypographyDocs() {
   return (
@@ -16,6 +32,28 @@ function TypographyDocs() {
       title="Typography"
       intro="Two families, a display face for headings, and a seven-step scale. Sizes are in rem, so they follow the browser's base font size."
     >
+      <TokenSection title="When to use which">
+        <DoDont
+          rule={
+            <>
+              Body text is <code>text-md</code> (1rem) at line height 1.5. <code>text-sm</code> is for hints and captions,{' '}
+              <code>text-xs</code> only for a few words such as a badge. A heading is at least one step above its text (
+              <code>text-lg</code> or <code>text-xl</code> for a card). Use the tokens, never px, so text grows with the
+              browser's text size.
+            </>
+          }
+          good={{
+            title: 'A text-xl heading over text-md body text',
+            example: <MockCard heading={{ size: 'cl-text-xl' }} body="cl-text-md" />,
+            why: 'The heading stands out by size as well as weight, and the sentence is easy to read.',
+          }}
+          bad={{
+            title: 'A heading the size of its text, body text in text-xs',
+            example: <MockCard heading={{ size: 'cl-text-md' }} body="cl-text-xs" />,
+            why: 'Weight alone barely marks the heading, and 12px body text is hard to read for many people.',
+          }}
+        />
+      </TokenSection>
       <TokenSection title="Families">
         <ul className="tokdoc__grid">
           {families.map(([name, sample]) => (
@@ -29,6 +67,7 @@ function TypographyDocs() {
               <p>
                 <code>{tokens[name]}</code>
               </p>
+              <TokenTools name={name} />
             </li>
           ))}
           <li className="tokdoc__card">
@@ -49,6 +88,7 @@ function TypographyDocs() {
             <p>
               <code>{tokens['cl-font-display']}</code>
             </p>
+            <TokenTools name="cl-font-display" />
           </li>
         </ul>
       </TokenSection>
@@ -62,6 +102,7 @@ function TypographyDocs() {
               <p className="tokdoc__sample-text" style={{ fontSize: `var(--${name})` }}>
                 The quick brown fox
               </p>
+              <TokenTools name={name} />
             </li>
           ))}
         </ul>
@@ -79,6 +120,12 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Default: Story = {}
+// Every font and size token has its copy button and its "Used by" line.
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('button', { name: /^Copy var\(--cl-(text|font)-/ })).toHaveLength(scale.length + fontCount)
+    await expect(canvas.getByText("Don't:")).toBeVisible()
+  },
+}
 
-export const DefaultDark: Story = { globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
