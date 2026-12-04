@@ -21,7 +21,9 @@ If this file disagrees with `tokens.css` or component code, verify whether the c
 5. **Native HTML first.** Style native `<button>`, `<input>`, `<dialog>`, `<details>/<summary>`, `<fieldset>/<legend>` before reaching for custom ARIA widgets.
 6. **Minimum touch target = 44px (`2.75rem`)** on interactive controls (`Button`, `TextField`, `Checkbox`, `RadioGroup`, `Tabs`, `MenuButton`, `Dialog` close button).
 7. **Focus ring = `outline`, never `box-shadow`**, so `forced-colors` preserves it (`--cl-focus-width: 2px`, `--cl-focus-offset: 2px`, colour `--cl-color-accent`; inset `-2px` for `Tabs`, `MenuButton` items, and `Accordion` headings).
-8. **Minimal, gated motion.** Animate `transform` and `opacity` only, using `--cl-motion-*` and `--cl-ease-*`. Every animation must degrade inside `@media (prefers-reduced-motion: reduce)`.
+8. **One corner per kind.** Controls (`Button`, `MenuButton` trigger, `TextField`, `Checkbox`/`RadioGroup` rows, `Tabs`, menu items) use `radius-control` (12px). Panels and popups use `radius-panel` (16px, `Accordion` item, menu), cards and `Dialog` use `radius-card` (24px). Only `Badge` (and the status tags in templates, which are badges) is a pill: its radius is half its one-line height. Controls are never pills.
+9. **Disabled = dashed outline + muted text.** A disabled `Button`, `MenuButton` trigger, `TextField`, `Checkbox` or `RadioGroup` has a dashed `border-control` border (3:1 or more on `bg` and `surface` in both themes) on the page colour, and `text-muted` text and label (4.5:1). It never relies on the browser's grey, which reaches only about 3:1 in dark. Enabled controls keep a solid border or a fill.
+10. **Minimal, gated motion.** CSS only. Animate `transform` and `opacity` only, using `--cl-motion-*` and `--cl-ease-*` (the one exception is the Accordion content height). Every animation must degrade inside `@media (prefers-reduced-motion: reduce)`: no transform moves there, a fade may stay. No bounce, overshoot or decorative loop. Focus never waits for an animation. Per-component table: `docs/DESIGN-SYSTEM.md` (Motion) and `Foundations/Motion`.
 
 ---
 
@@ -35,7 +37,7 @@ Use this table before creating UI or modifying a component/template.
 | Busy / submitting button | `<Button loading>` (`aria-busy`, focus kept, clicks ignored) | `<Button disabled>` for loading | `disabled` drops keyboard focus to `<body>` and shifts layout |
 | Single-line text input | `TextField` (`label`, `hint`, `error`, `required`, `requiredLabel`) | Raw `<input>` + placeholder as label | Keeps stable 1-line error slot (`min-height: 1.5rem`), wires `aria-describedby` + `aria-invalid` + `role="alert"` |
 | Binary opt-in / toggle in a form | `Checkbox` (`label`, `hint`, `error`, `required`) | Custom `<div role="checkbox">` or wrapped root that remounts on error | Native checkbox in a fragment; focus survives when hint/error mounts |
-| Mutually exclusive choices (2–5 items) | `RadioGroup` (`label`, `items`, `value`/`defaultValue`, `onChange`) | Multiple `Checkbox`es or ungrouped `<input type="radio">` | Native `<fieldset>/<legend>` + single Tab stop + arrow navigation |
+| Mutually exclusive choices (2–5 items) | `RadioGroup` (`label`, `items`, `value`/`defaultValue`, `onChange`, `orientation: 'horizontal'` for a short filter on one row) | Multiple `Checkbox`es or ungrouped `<input type="radio">` | Native `<fieldset>/<legend>` + single Tab stop + arrow navigation |
 | Switch views in place | `Tabs` (`label`, `items`, `value`/`defaultValue`, `onChange`) | Multiple `Button`s styled as tabs | Roving `tabindex`, Arrow/Home/End keys, overflow edge fade mask |
 | Expandable independent sections | `Accordion` (`items`) | Custom JS `aria-expanded` divs | Native `<details>/<summary>` handles keyboard and screen readers |
 | Action list triggered by a button | `MenuButton` (`items`, `onSelect`, `variant`) | `<select>` for commands or `Dialog` for short action lists | WAI-ARIA menu button: focus into menu, Arrow/Home/End, Escape stops propagation inside `Dialog` |
@@ -58,7 +60,7 @@ All 54 tokens live in `src/tokens/tokens.css`. Never invent ad-hoc `--cl-*` name
 - **Elevation (2):** `shadow-panel`, `shadow-overlay` (height only, never semantic meaning)
 - **Type (10):** `font-sans`, `font-mono`, `font-display` (`h1` only; keep numbers in sans), `text-xs`..`text-3xl`
 - **Space (8):** `space-1` (0.25rem) through `space-16` (4rem) on a 4px grid
-- **Radius (4):** `radius-control` (12px), `radius-panel` (16px), `radius-card` (24px), `radius-pill` (999px)
+- **Radius (4):** `radius-control` (12px, every control), `radius-panel` (16px), `radius-card` (24px), `radius-pill` (999px, round shapes in templates; `Badge` uses half its one-line height so a wrapped badge does not cut its text)
 - **Focus & motion (7):** `focus-width`, `focus-offset`, `motion-press` (100ms), `motion-exit` (150ms), `motion-enter` (200ms), `ease-out`, `ease-in`
 
 *Note:* 5 exported scale tokens (`chart-4`, `text-3xl`, `space-16`, `motion-exit`, `ease-in`) are part of the public CSS API (`dist/tokens.css`) and Foundations docs even when not yet used inside a primitive component; do not remove them as "dead tokens".
@@ -73,6 +75,8 @@ Reject any AI-generated UI or story that introduces:
 - Hardcoded hex/rgb/oklch values or inline `style={{...}}` colour overrides in components/templates.
 - Extra component variants or props without a real user state (keep choice narrow; avoid variant bloat).
 - New runtime dependencies for behaviour native HTML/CSS already provides.
+- An area fill under a line whose axis does not start at 0 (it overstates the change). Draw the line and gridlines only, or start the axis at 0.
+- Chart series that differ by colour alone. Give each series a shape too: filled vs hollow bar (2px border), circle/square/diamond swatches, a thinner donut band.
 
 ---
 

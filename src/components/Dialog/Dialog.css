@@ -10,6 +10,16 @@
   color: var(--cl-color-text);
   box-shadow: var(--cl-shadow-overlay);
   font: 400 var(--cl-text-md) / 1.55 var(--cl-font-sans);
+  /* Closing: fades out and shrinks to 96% over motion-exit (150ms), ease-in. display and overlay are discrete: allow-discrete
+     keeps the dialog shown and in the top layer until the fade ends (Chrome 117+; Firefox and Safari hide it at once on close).
+     The browser has already returned focus to the opener by then, so the motion never delays focus. */
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity var(--cl-motion-exit) var(--cl-ease-in),
+    transform var(--cl-motion-exit) var(--cl-ease-in),
+    overlay var(--cl-motion-exit) var(--cl-ease-in) allow-discrete,
+    display var(--cl-motion-exit) var(--cl-ease-in) allow-discrete;
 }
 
 /* The padding sits on the content, not the dialog: Chrome measures sticky offsets inside the padding,
@@ -26,12 +36,42 @@
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
-  animation: dialog-enter var(--cl-motion-enter) var(--cl-ease-out);
+  /* Opening: fades in and grows from 96% over motion-enter (200ms), ease-out, from the @starting-style below. Focus moves
+     at showModal(), at once: an element at opacity 0 can take focus. */
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--cl-motion-enter);
+  transition-timing-function: var(--cl-ease-out);
 }
 
-/* Custom properties are not reliable inside ::backdrop, so this one value is literal: --cl-color-text of the light theme (#1B1A17), a neutral stone. */
+@starting-style {
+  .dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Custom properties are not reliable inside ::backdrop, so this one value is literal: --cl-color-text of the light theme (#1B1A17), a neutral stone.
+   The backdrop fades with the dialog: in over motion-enter, out over motion-exit. */
 .dialog::backdrop {
   background: rgb(27 26 23 / 0.6);
+  opacity: 0;
+  transition:
+    opacity var(--cl-motion-exit) var(--cl-ease-in),
+    overlay var(--cl-motion-exit) var(--cl-ease-in) allow-discrete,
+    display var(--cl-motion-exit) var(--cl-ease-in) allow-discrete;
+}
+
+.dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--cl-motion-enter);
+  transition-timing-function: var(--cl-ease-out);
+}
+
+@starting-style {
+  .dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 .dialog__title {
@@ -104,28 +144,17 @@
   }
 }
 
-@keyframes dialog-enter {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes dialog-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
+/* Reduced motion: a fade only. The dialog keeps its size, opening and closing. */
 @media (prefers-reduced-motion: reduce) {
+  .dialog,
   .dialog[open] {
-    animation: dialog-fade var(--cl-motion-press) linear;
+    transform: none;
+    transition-property: opacity, overlay, display;
+  }
+
+  @starting-style {
+    .dialog[open] {
+      transform: none;
+    }
   }
 }

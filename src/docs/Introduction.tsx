@@ -34,7 +34,7 @@ export function Introduction() {
             <dd>Every interactive control is at least 2.75rem (44 px) tall.</dd>
           </div>
           <div>
-            <dt>389 tests, 409 browser checks</dt>
+            <dt>393 tests, 447 browser checks</dt>
             <dd>
               Every story renders in Chromium with axe, and an axe violation fails the run. Real key presses, reflow at 320 px and forced colours are checked
               against the built Storybook. Counts from <code>npm run verify</code>, 4 December 2026.

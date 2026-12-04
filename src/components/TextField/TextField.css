@@ -45,11 +45,17 @@
   border-color: var(--cl-color-danger);
 }
 
+/* Disabled: dashed border-control (3:1 or more) on the page colour, muted text and label. Solid border and surface mean editable. */
 .tf__input:disabled {
   background: var(--cl-color-bg);
-  border-color: var(--cl-color-divider);
+  border-color: var(--cl-color-border-control);
+  border-style: dashed;
   color: var(--cl-color-text-muted);
   cursor: not-allowed;
+}
+
+.tf:has(.tf__input:disabled) .tf__label {
+  color: var(--cl-color-text-muted);
 }
 
 /* Reserved height: an error appearing must not push the content below. */

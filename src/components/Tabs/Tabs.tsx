@@ -67,13 +67,33 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
     if (left < box.left + pad) list.scrollLeft -= box.left + pad - left
     else if (right > box.right - pad) list.scrollLeft += right - (box.right - pad)
   }, [selectedIndex])
+  // The sliding underline: the selected tab's offset and width, as custom properties on the list (CSS draws it).
+  // offsetLeft is measured inside the list, so the bar scrolls with the tabs.
+  const placeIndicator = useCallback(() => {
+    const list = listRef.current
+    const tab = tabRefs.current[selectedIndex]
+    if (!list) return
+    if (!tab) {
+      delete list.dataset.indicator
+      return
+    }
+    list.style.setProperty('--tabs-x', `${tab.offsetLeft}px`)
+    list.style.setProperty('--tabs-w', `${tab.offsetWidth}`)
+    list.dataset.indicator = ''
+  }, [selectedIndex])
+  useLayoutEffect(() => placeIndicator(), [items, placeIndicator])
   useEffect(() => {
     const list = listRef.current
     if (!list) return
-    const observer = new ResizeObserver(measure)
+    // A tab can change width without the list doing so (a web font loads, the text grows), so the tabs are watched too.
+    const observer = new ResizeObserver(() => {
+      measure()
+      placeIndicator()
+    })
     observer.observe(list)
+    for (const tab of tabRefs.current) if (tab) observer.observe(tab)
     return () => observer.disconnect()
-  }, [measure])
+  }, [measure, placeIndicator, items])
   const tabId = (id: string) => `${base}-tab-${id}`
   const panelId = (id: string) => `${base}-panel-${id}`
 

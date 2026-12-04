@@ -25,6 +25,8 @@ export type RadioGroupProps = {
   hint?: string
   /** Shown under the choices and marks each one invalid. The consumer decides when, usually after the group loses focus. */
   error?: string
+  /** `horizontal` puts the choices on one row, for a short filter. They wrap to the next line when the row is too narrow. Default `vertical`. */
+  orientation?: 'vertical' | 'horizontal'
 }
 
 // Native radios share one name, so the browser makes the group one tab stop and handles the arrow keys.
@@ -40,6 +42,7 @@ export function RadioGroup({
   requiredLabel = '(required)',
   hint,
   error,
+  orientation = 'vertical',
 }: RadioGroupProps) {
   const generatedId = useId()
   const [owned, setOwned] = useState(defaultValue)
@@ -49,7 +52,9 @@ export function RadioGroup({
   const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ')
 
   return (
-    <fieldset className="radio-group" disabled={disabled} aria-describedby={describedBy || undefined}>
+    <fieldset
+      className={orientation === 'horizontal' ? 'radio-group radio-group--horizontal' : 'radio-group'}
+      disabled={disabled} aria-describedby={describedBy || undefined}>
       <legend className="radio-group__legend">
         {label}
         {required && ` ${requiredLabel}`}
@@ -69,7 +74,9 @@ export function RadioGroup({
             className="radio-group__input"
             required={required}
             aria-invalid={error ? true : undefined}
-            onChange={() => {
+            onChange={(event) => {
+              // Marks a choice by the person, so only that one plays the motion (not the radio checked on load).
+              event.currentTarget.dataset.changed = ''
               if (value === undefined) setOwned(item.value)
               onChange?.(item.value)
             }}

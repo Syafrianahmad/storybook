@@ -299,7 +299,7 @@ export function StatusBadges() {
 | `Tabs` | `<Tabs label items />`. One tab stop for the whole list; arrow keys, Home and End move between tabs and selection follows focus. `value` makes selection controlled. |
 | `Dialog` | A native `<dialog>` opened with `showModal()`. Focus goes to the first control, cycles inside, and returns to the opener. Escape and the × button close (the × is named by `closeLabel`); clicking the dimmed page does not. |
 | `Checkbox` | A native checkbox with its label. Controlled with `checked`, or uncontrolled with `defaultChecked`. `hint`, `error` (marks it invalid) and `requiredLabel`. |
-| `RadioGroup` | Native radios in a fieldset, named by a legend. `value` to control it, or `defaultValue`. One tab stop; arrow keys choose. `name`, `disabled`, `required`, `hint`, `error`. |
+| `RadioGroup` | Native radios in a fieldset, named by a legend. `value` to control it, or `defaultValue`. One tab stop; arrow keys choose. `name`, `disabled`, `required`, `hint`, `error`, `orientation` (`horizontal` for one row). |
 | `Accordion` | Native `<details>` sections. Each opens and closes on its own. |
 | `MenuButton` | A button that opens a menu, following the WAI-ARIA menu button pattern: arrow keys, Home and End, Escape returns focus to the button. With empty `items` the trigger is `aria-disabled` and does not open. Escape stops at the menu, so a Dialog around it stays open. Near the right edge of the screen the menu lines up with the button's end, so it stays on screen. |
 | `Badge` | Non-interactive `<span>` status label (`info`, `success`, `danger`) with an `aria-hidden="true"` variant icon and translatable `variantLabel`. |

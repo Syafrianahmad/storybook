@@ -9,7 +9,10 @@
   padding-block: var(--cl-space-1);
   padding-inline: var(--cl-space-3);
   border: 1px solid currentColor;
-  border-radius: var(--cl-radius-panel);
+  /* The only pill in the library: a status, never a control. The radius is half the one-line height (half a line, the
+     block padding and the border), so one line is a pill, and a long label that wraps keeps rounded corners that do
+     not clip its text. --cl-radius-pill (999px) would turn a wrapped badge into a stadium that cuts into the words. */
+  border-radius: calc(0.5lh + var(--cl-space-1) + 1px);
   font: 600 var(--cl-text-xs) / 1.4 var(--cl-font-sans);
   overflow-wrap: anywhere;
 }

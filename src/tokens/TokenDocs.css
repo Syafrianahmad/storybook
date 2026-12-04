@@ -146,11 +146,23 @@
   line-height: 1.2;
 }
 
+/* The bar and its px value on one line. Square ends: a rounded 4px bar would read as a dot. */
+.tokdoc__measure {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-3);
+}
+
 .tokdoc__bar {
   display: block;
+  flex: none;
   block-size: 1rem;
-  border-radius: var(--cl-radius-control);
   background: var(--cl-color-accent);
+}
+
+.tokdoc__px {
+  color: var(--cl-color-text-muted);
+  font: 400 var(--cl-text-sm) / 1.4 var(--cl-font-mono);
 }
 
 .tokdoc__radius {
@@ -197,6 +209,30 @@
   .tokdoc__dot {
     transition: none;
   }
+}
+
+/* The component motion table on the Motion page. It scrolls inside its own box on a narrow screen. */
+.tokdoc__scroll {
+  overflow-x: auto;
+}
+
+.tokdoc__scroll:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+.tokdoc__table {
+  min-inline-size: 36rem;
+  border-collapse: collapse;
+  font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
+}
+
+.tokdoc__table th,
+.tokdoc__table td {
+  padding: var(--cl-space-2) var(--cl-space-3);
+  border-block-end: 1px solid var(--cl-color-divider);
+  text-align: start;
+  vertical-align: top;
 }
 
 /* Palettes page. Each card sets its palette's colours inline, so everything inside it shows that palette. */

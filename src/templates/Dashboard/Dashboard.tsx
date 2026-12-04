@@ -66,11 +66,13 @@ const vars = (values: Record<`--${string}`, string | number>): CssVars => values
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 const initials = (name: string) => name.slice(0, 2).toUpperCase()
 
-// Maps a response time to the 40-unit height of the line chart: 360 ms at the top, 200 ms at the bottom.
+// Maps a response time to the 40-unit height of the line chart: 360 ms at the top, 200 ms at the bottom. The axis does
+// not start at 0, so the chart draws a line and gridlines only: an area fill would make the gaps look larger than they are.
 const yOf = (ms: number) => 4 + ((360 - ms) / 160) * 32
 const percentOf = (y: number) => `${(y / 40) * 100}%`
 
-// A tiny trend shape for a metric card. aria-hidden: the card's delta text carries the meaning.
+// A tiny trend shape for a metric card. aria-hidden: the card's delta text carries the meaning. A line only: the scale
+// runs from the lowest to the highest value, not from 0, so a filled area would overstate the change.
 // The end dot takes the series shape (square for 2, diamond for 3), so the two trends differ without colour.
 function Sparkline({ values, tone }: { values: number[]; tone: 2 | 3 }) {
   const low = Math.min(...values)
@@ -80,11 +82,25 @@ function Sparkline({ values, tone }: { values: number[]; tone: 2 | 3 }) {
   return (
     <span className="dash__spark-wrap" aria-hidden="true">
       <svg className={`dash__spark dash__spark--${tone}`} viewBox="0 0 100 32" preserveAspectRatio="none" focusable="false">
-        <polygon points={`0,32 ${line} 100,32`} />
         <polyline points={line} />
       </svg>
       <span className={`dash__swatch dash__swatch--${tone} dash__spark-dot`} style={vars({ '--y': `${(ys[ys.length - 1] / 32) * 100}%` })} />
     </span>
+  )
+}
+
+// Day names under a chart: three letters, or one in a narrow card (the container query in the CSS picks one).
+// The data table under each chart names every day in full.
+function DayLabels({ hidden }: { hidden?: boolean }) {
+  return (
+    <ul className="dash__days-labels" aria-hidden={hidden || undefined}>
+      {dayNames.map((day) => (
+        <li key={day}>
+          <span className="dash__day-long">{day.slice(0, 3)}</span>
+          <span className="dash__day-short">{day.slice(0, 1)}</span>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -126,11 +142,7 @@ function IssuesChart() {
             </span>
           ))}
         </div>
-        <ul className="dash__days-labels">
-          {dayNames.map((day) => (
-            <li key={day}>{day.slice(0, 3)}</li>
-          ))}
-        </ul>
+        <DayLabels />
       </div>
       <ul className="dash__legend" role="list">
         <li><span className="dash__swatch dash__swatch--1" aria-hidden="true" />Opened {opened}</li>
@@ -184,7 +196,9 @@ function ResponseChart() {
         aria-label={`Line chart. Median response time fell from ${responseMs[0]} ms on ${dayNames[0]} to ${last} ms on ${dayNames[6]}. Slowest: ${slowest} ms on ${dayNames[responseMs.indexOf(slowest)]}.`}
       >
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <path className="dash__area" d={`${curve} L100 40 L0 40 Z`} />
+          {[360, 280, 200].map((ms) => (
+            <line key={ms} className="dash__grid" x1="0" x2="100" y1={yOf(ms)} y2={yOf(ms)} />
+          ))}
           <path className="dash__curve" d={curve} />
         </svg>
         {[360, 280, 200].map((ms) => (
@@ -198,11 +212,7 @@ function ResponseChart() {
         </span>
       </div>
       {/* The table below repeats every day, so these labels are hidden from screen readers. */}
-      <ul className="dash__days-labels" aria-hidden="true">
-        {dayNames.map((day) => (
-          <li key={day}>{day.slice(0, 3)}</li>
-        ))}
-      </ul>
+      <DayLabels hidden />
       <details className="dash__data">
         <summary>Show data as a table</summary>
         <table>
@@ -300,6 +310,13 @@ function StatusDonut({ active, paused }: { active: number; paused: number }) {
   )
 }
 
+const sections = [
+  ['dash-summary', 'Summary'],
+  ['dash-activity', 'Activity'],
+  ['dash-workspace', 'Workspace'],
+  ['dash-help', 'Help'],
+] as const
+
 export function Dashboard() {
   const id = useId()
   const [projects, setProjects] = useState(seedProjects)
@@ -307,12 +324,17 @@ export function Dashboard() {
   const [statusFilter, setStatusFilter] = useState('All')
   // The project whose deletion is being confirmed. The dialog is open while this is set.
   const [pending, setPending] = useState<Project | null>(null)
+  // The name shown in the dialog. It keeps the last project while the dialog fades out, so the title does not go blank.
+  const [shownName, setShownName] = useState('')
+  if (pending && pending.name !== shownName) setShownName(pending.name)
   // The Projects status message: "Atlas deleted.", "Beacon paused.", "Beacon resumed.".
   const [message, setMessage] = useState('')
   // Set by a handler when the focused row is about to leave the list; the commit after it moves focus to the heading.
   const needsHeadingFocus = useRef(false)
   // Counts Save presses. Each one mounts a new message node, and a change to the form resets it to 0.
   const [saves, setSaves] = useState(0)
+  // The section link that was followed last. There is no scroll tracking: the mark moves when a link is used.
+  const [section, setSection] = useState('dash-summary')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const messageId = `${id}-message`
 
@@ -369,13 +391,21 @@ export function Dashboard() {
         Projects
       </h3>
       <div className="dash__filters">
-        <TextField
-          type="search"
-          label="Search projects"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
+        <div className="dash__search">
+          <TextField
+            type="search"
+            label="Search projects"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        <RadioGroup
+          label="Status"
+          items={statusFilters}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          orientation="horizontal"
         />
-        <RadioGroup label="Status" items={statusFilters} value={statusFilter} onChange={setStatusFilter} />
       </div>
       <p id={messageId} role="status" className="dash__status">
         {message}
@@ -383,24 +413,41 @@ export function Dashboard() {
       <p role="status" className="dash__vh">
         {`${visible.length} of ${projects.length} projects shown`}
       </p>
-      <table className="dash__table">
+      {/* Project first, Actions last. In a narrow card each row stacks (name, then status, the trigger beside both), and
+          display: grid drops the table roles in some browsers, so the roles are written out. */}
+      <table className="dash__table" role="table">
         <caption className="dash__vh">Projects</caption>
-        <thead>
-          <tr>
-            <th scope="col">Actions</th>
-            <th scope="col">Project</th>
-            <th scope="col">Status</th>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Project</th>
+            <th scope="col" role="columnheader">Status</th>
+            <th scope="col" role="columnheader" className="dash__actions">
+              Actions
+            </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {visible.length === 0 && (
-            <tr>
-              <td colSpan={3}>{projects.length === 0 ? 'No projects.' : 'No projects match.'}</td>
+            <tr role="row">
+              <td colSpan={3} role="cell" className="dash__empty">
+                {projects.length === 0 ? 'No projects.' : 'No projects match.'}
+              </td>
             </tr>
           )}
           {visible.map((project) => (
-            <tr key={project.id}>
-              <td>
+            <tr key={project.id} role="row">
+              <th scope="row" role="rowheader" className="dash__name">
+                {project.name}
+              </th>
+              <td role="cell" className="dash__state">
+                {/* The text carries the status; the dot shape (filled or ring) repeats it without colour. */}
+                <span className={`dash__tag dash__tag--${project.status.toLowerCase()}`}>
+                  <span className="dash__dot" aria-hidden="true" />
+                  {project.status}
+                </span>
+              </td>
+              <td role="cell" className="dash__actions">
+                {/* A compact trigger: three dots on screen, "Actions for <project>" as its name. */}
                 <MenuButton
                   items={rowMenu(project.status)}
                   onSelect={(itemId) => {
@@ -408,18 +455,13 @@ export function Dashboard() {
                     else togglePause(project)
                   }}
                 >
-                  Actions<span className="dash__vh"> for {project.name}</span>
+                  <svg className="dash__more" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <circle cx="4" cy="10" r="1.75" />
+                    <circle cx="10" cy="10" r="1.75" />
+                    <circle cx="16" cy="10" r="1.75" />
+                  </svg>
+                  <span className="dash__vh">Actions for {project.name}</span>
                 </MenuButton>
-              </td>
-              <th scope="row" className="dash__name">
-                {project.name}
-              </th>
-              <td>
-                {/* The text carries the status; the dot shape (filled or ring) repeats it without colour. */}
-                <span className={`dash__tag dash__tag--${project.status.toLowerCase()}`}>
-                  <span className="dash__dot" aria-hidden="true" />
-                  {project.status}
-                </span>
               </td>
             </tr>
           ))}
@@ -449,17 +491,27 @@ export function Dashboard() {
           <span className="dash__avatar dash__avatar--accent" aria-hidden="true">WS</span>
           Demo workspace
         </p>
-        <MenuButton items={accountMenu} onSelect={() => undefined}>
-          Account
-        </MenuButton>
         <nav aria-label="Dashboard sections">
           <ul className="dash__nav" role="list">
-            <li><a href="#dash-summary">Summary</a></li>
-            <li><a href="#dash-activity">Activity</a></li>
-            <li><a href="#dash-workspace">Workspace</a></li>
-            <li><a href="#dash-help">Help</a></li>
+            {sections.map(([target, name]) => (
+              <li key={target}>
+                <a
+                  href={`#${target}`}
+                  aria-current={section === target ? 'location' : undefined}
+                  onClick={() => setSection(target)}
+                >
+                  {name}
+                </a>
+              </li>
+            ))}
           </ul>
         </nav>
+        {/* A row like the links above, with a chevron: it opens a menu, it does not go to a section. */}
+        <div className="dash__account">
+          <MenuButton items={accountMenu} onSelect={() => undefined}>
+            Account
+          </MenuButton>
+        </div>
       </header>
       <main className="dash__main">
         <div className="dash__intro">
@@ -527,7 +579,7 @@ export function Dashboard() {
               <h3>Project status</h3>
               <StatusDonut active={active} paused={paused} />
             </div>
-            <div className="dash__card dash__wide">
+            <div className="dash__card dash__wide dash__tall">
               <h3>Median response time (ms), last 7 days</h3>
               <ResponseChart />
             </div>
@@ -584,7 +636,7 @@ export function Dashboard() {
       <Dialog
         open={pending !== null}
         onClose={() => setPending(null)}
-        title={`Delete project “${pending?.name ?? ''}”?`}
+        title={`Delete project “${shownName}”?`}
         description="This removes the project and its reports. This can't be undone."
         actions={
           <>

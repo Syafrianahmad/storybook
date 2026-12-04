@@ -1,5 +1,6 @@
 /* Every value comes from src/tokens/tokens.css (--cl-*). */
 .tabs__list {
+  position: relative; /* the sliding underline below is placed against the list, and scrolls with the tabs */
   display: flex;
   overflow-x: auto; /* many tabs scroll sideways; they never wrap or fold into a menu */
   border-bottom: 1px solid var(--cl-color-divider);
@@ -44,6 +45,34 @@
   color: var(--cl-color-text);
 }
 
+/* The sliding underline. Tabs measures the selected tab and sets --tabs-x and --tabs-w on the list, with data-indicator.
+   A 1px bar is moved with translateX and stretched with scaleX to the tab's width, so the change between tabs runs on
+   transform only, over motion-enter (200ms), ease-out. It appears in place, with no motion, the first time. Until Tabs
+   has measured (server HTML), each selected tab keeps its own underline. */
+.tabs__list[data-indicator]::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 3px;
+  background: var(--cl-color-accent);
+  transform: translateX(var(--tabs-x)) scaleX(var(--tabs-w));
+  transform-origin: left;
+  transition: transform var(--cl-motion-enter) var(--cl-ease-out);
+  pointer-events: none;
+}
+
+.tabs__list[data-indicator] .tabs__tab[aria-selected='true'] {
+  border-bottom-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs__list[data-indicator]::after {
+    transition: none;
+  }
+}
+
 /* The ring is drawn inside: the list clips anything outside its box. */
 .tabs__tab:focus-visible,
 .tabs__panel:focus-visible {
@@ -69,7 +98,13 @@
     border-bottom-color: Canvas;
   }
 
-  .tabs__tab[aria-selected='true'] {
+  /* The selected tab keeps its own Highlight underline here, and the sliding bar is not drawn. */
+  .tabs__tab[aria-selected='true'],
+  .tabs__list[data-indicator] .tabs__tab[aria-selected='true'] {
     border-bottom-color: Highlight;
+  }
+
+  .tabs__list[data-indicator]::after {
+    content: none;
   }
 }

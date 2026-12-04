@@ -29,7 +29,7 @@ const getBadge = (element: HTMLElement) => {
   return badge
 }
 
-const tokenValue = (scope: HTMLElement, property: 'color' | 'borderTopLeftRadius', token: string) => {
+const tokenValue = (scope: HTMLElement, property: 'color', token: string) => {
   const probe = document.createElement('span')
   probe.style[property] = `var(${token})`
   scope.append(probe)
@@ -58,7 +58,11 @@ const expectBadgeContract = async (badge: HTMLElement, variant: Variant) => {
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expectBadgeContract(getBadge(canvas.getByText('Beta')), 'info')
+    const badge = getBadge(canvas.getByText('Beta'))
+    await expectBadgeContract(badge, 'info')
+    // One line is a pill: the corner radius is half the height (rounding allowed).
+    const radius = parseFloat(getComputedStyle(badge).borderTopLeftRadius)
+    await expect(Math.abs(radius - badge.getBoundingClientRect().height / 2)).toBeLessThan(1)
   },
 }
 
@@ -252,9 +256,13 @@ export const LongText: Story = {
     const box = canvas.getByTestId('narrow')
     await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
     await expect(badge.scrollWidth).toBeLessThanOrEqual(badge.clientWidth)
-    await expect(getComputedStyle(badge).borderTopLeftRadius).toBe(
-      tokenValue(badge.parentElement ?? document.body, 'borderTopLeftRadius', '--cl-radius-panel'),
-    )
+    // Wrapped onto several lines, the corners stay those of a one-line pill (half a line, the padding and the border),
+    // clearly less than half the height, so the badge is not a stadium that cuts into the text.
+    const style = getComputedStyle(badge)
+    const radius = parseFloat(style.borderTopLeftRadius)
+    const oneLineHalf = parseFloat(style.lineHeight) / 2 + parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth)
+    await expect(Math.abs(radius - oneLineHalf)).toBeLessThan(1)
+    await expect(radius).toBeLessThan(badge.getBoundingClientRect().height / 2 - 4)
   },
 }
 
