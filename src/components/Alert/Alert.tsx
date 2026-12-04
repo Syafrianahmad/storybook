@@ -47,33 +47,47 @@ export function Alert({ role = 'status', variant = 'info', title, variantLabel, 
   const resolved: AlertVariant = isVariant(variant) ? variant : 'info'
   const label = variantLabel ?? VARIANT_LABELS[resolved]
   const live = role === 'alert' ? 'alert' : 'status'
-  const empty = isEmpty(children) && isEmpty(title)
+  const hasTitle = !isEmpty(title)
+  const hasMessage = !isEmpty(children)
+  const empty = !hasTitle && !hasMessage
+  const icon = (
+    <svg
+      className="alert__icon"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {resolved === 'warning' ? <path d="M12 3 2 20h20L12 3Z" /> : <circle cx="12" cy="12" r="10" />}
+      <path d={VARIANT_PATHS[resolved]} />
+    </svg>
+  )
   return (
     // The region itself has no box, so an empty one takes no space. aria-atomic: a change is read with the whole message.
     <div role={live} aria-atomic="true" className={['alert-region', className].filter(Boolean).join(' ')} {...rest}>
       {!empty && (
         <div className={`alert alert--${resolved}`}>
-          <svg
-            className="alert__icon"
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            {resolved === 'warning' ? <path d="M12 3 2 20h20L12 3Z" /> : <circle cx="12" cy="12" r="10" />}
-            <path d={VARIANT_PATHS[resolved]} />
-          </svg>
-          <div className="alert__body">
-            {label.trim() && <VisuallyHidden>{`${label}: `}</VisuallyHidden>}
-            {!isEmpty(title) && <p className="alert__title">{title}</p>}
-            {!isEmpty(children) && <div className="alert__message">{children}</div>}
-          </div>
+          {/* The icon sits inside the first line of text (the title, or the message without one), so the text flows
+              around it and the box is measured with both: see Alert.css. The read-out word is out of the flow. */}
+          {label.trim() && <VisuallyHidden>{`${label}: `}</VisuallyHidden>}
+          {hasTitle && (
+            <p className="alert__title">
+              {icon}
+              {title}
+            </p>
+          )}
+          {hasMessage && (
+            <div className="alert__message">
+              {!hasTitle && icon}
+              {children}
+            </div>
+          )}
         </div>
       )}
     </div>

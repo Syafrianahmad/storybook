@@ -751,6 +751,12 @@
   justify-items: start;
 }
 
+/* The select and the textarea take the panel's width up to a readable line; the switches and Save keep their own. */
+.dash__field {
+  justify-self: stretch;
+  max-width: 32rem;
+}
+
 /* The Alert boxes: as wide as their message, not the panel. An empty one draws nothing. */
 .dash__status {
   justify-self: start;

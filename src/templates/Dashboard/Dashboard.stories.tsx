@@ -160,24 +160,30 @@ const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
   }
   await expectRing(25, 75)
 
-  // 5. Arrow keys move to the Settings tab, which shows its checkbox. Save shows the message. ArrowLeft returns to Projects.
+  // 5. Arrow keys move to the Settings tab, which shows its switches, select and textarea. Save shows the message.
+  // ArrowLeft returns to Projects.
   await userEvent.click(canvas.getByRole('tab', { name: 'Projects' }))
   await userEvent.keyboard('{ArrowRight}')
   await expect(canvas.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true')
   await expect(canvas.getByRole('heading', { level: 3, name: 'Settings' })).toBeInTheDocument()
-  await expect(canvas.getByRole('checkbox', { name: 'Email me a weekly summary' })).toBeVisible()
+  await expect(canvas.getByRole('switch', { name: 'Email me a weekly summary' })).toBeChecked()
+  await expect(canvas.getByRole('switch', { name: 'Notify me when a project is paused' })).not.toBeChecked()
+  await expect(canvas.getByRole('combobox', { name: 'Summary day' })).toHaveValue('monday')
+  await expect(canvas.getByRole('textbox', { name: 'Status page message' })).toHaveAccessibleDescription('Shown to visitors while a project is paused. 160 characters left')
+  // The panel has two status regions: the Alert for Save, and the textarea's quiet count status (empty until near the limit).
+  const savedStatus = () => canvas.getAllByRole('status').find((region) => region.classList.contains('alert-region'))
   await userEvent.click(canvas.getByRole('button', { name: 'Save settings' }))
-  await expect(canvas.getByRole('status')).toHaveTextContent('Settings saved.')
+  await expect(savedStatus()).toHaveTextContent('Settings saved.')
   // Each Save mounts a new message node, so a second Save is a different node with the same text.
   const firstSave = canvas.getByText('Settings saved.')
   await userEvent.click(canvas.getByRole('button', { name: 'Save settings' }))
   await expect(canvas.getByText('Settings saved.')).not.toBe(firstSave)
   // A change to the form clears the message until the next Save.
-  await userEvent.click(canvas.getByRole('checkbox', { name: 'Email me a weekly summary' }))
+  await userEvent.click(canvas.getByRole('switch', { name: 'Email me a weekly summary' }))
   await expect(canvas.queryByText('Settings saved.')).toBeNull()
-  await expect(canvas.getByRole('status').textContent).toBe('')
+  await expect(savedStatus()?.textContent).toBe('')
   await userEvent.click(canvas.getByRole('button', { name: 'Save settings' }))
-  await expect(canvas.getByRole('status')).toHaveTextContent('Settings saved.')
+  await expect(savedStatus()).toHaveTextContent('Settings saved.')
   // Save took the focus, so focus the tab list again before ArrowLeft (a click on the selected tab only focuses it).
   await userEvent.click(canvas.getByRole('tab', { name: 'Settings' }))
   await userEvent.keyboard('{ArrowLeft}')

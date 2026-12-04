@@ -208,3 +208,26 @@ export const RuntimeFallbacks: Story = {
     await expect(canvas.getAllByRole('status')[1]).toHaveTextContent('Info: 0')
   },
 }
+
+// In a box sized to its content (a grid cell with justify-items: start, as in a form), a short message stays beside its
+// icon on one line. A wrapping flex row once measured only its widest item and put the text under the icon.
+export const FitsBesideIcon: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: () => (
+    <div style={{ display: 'grid', justifyItems: 'start', maxWidth: 520 }}>
+      <Alert variant="success">Settings saved.</Alert>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const message = canvas.getByText('Settings saved.')
+    const icon = boxOf(message).querySelector('svg')!.getBoundingClientRect()
+    // The text's own line boxes (the block around it also spans the floated icon): one line, beside the icon.
+    const text = [...message.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const lines = [...range.getClientRects()].filter((box) => box.width > 0)
+    await expect(new Set(lines.map((box) => Math.round(box.top))).size).toBe(1)
+    await expect(lines[0].left).toBeGreaterThan(icon.right)
+    await expect(Math.abs(lines[0].top - icon.top)).toBeLessThan(8)
+  },
+}

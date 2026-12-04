@@ -4,7 +4,7 @@ Accessible React components, tested for keyboard use and ARIA, written in TypeSc
 
 **Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). It opens on an Introduction page (what this is, the numbers behind it, a Dashboard preview and links). Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colours with a pass or fail result for each contrast pair, the Palettes page, type, spacing, shape and elevation, and motion. The Palette picker in the Storybook toolbar (Default, Ink, Brick) changes the colours only, next to the Theme picker. It is part of the demo, not the package. The Dashboard page template is in Storybook only, not in the package.
 
-> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton`, `Badge`, `Table`, `Alert` and `VisuallyHidden` exist. The npm name is `storybookui` (lower case, as npm requires); it is `private` until a release.
+> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton`, `Badge`, `Table`, `Alert`, `VisuallyHidden`, `Select`, `Textarea` and `Switch` exist. The npm name is `storybookui` (lower case, as npm requires); it is `private` until a release.
 
 ## Run it
 
@@ -182,6 +182,64 @@ export function DeleteWorkspace({ name, onDelete }: { name: string; onDelete: ()
 ```
 
 Name the thing in the title and repeat the verb on the buttons. Avoid "Are you sure?" with OK and Cancel.
+
+### Select
+
+A native `<select>` in TextField's frame: the same `label`, `hint`, `error`, `required` and `requiredLabel`, and the same reserved error line. The options are `<option>` children. The browser opens its own list, so the keyboard, type-ahead and a phone's picker work as usual; only the closed box and its arrow are styled.
+
+```tsx
+import { useState } from 'react'
+import { Select } from 'storybookui'
+
+export function SummaryDay() {
+  const [day, setDay] = useState('monday')
+
+  return (
+    <Select label="Summary day" hint="We send the weekly summary on this day." value={day} onChange={(event) => setDay(event.target.value)}>
+      <option value="monday">Monday</option>
+      <option value="wednesday">Wednesday</option>
+      <option value="friday">Friday</option>
+    </Select>
+  )
+}
+```
+
+For a required choice, start with an empty option such as `<option value="">Choose a region</option>` and pass `error` when it is still empty on submit.
+
+### Textarea
+
+TextField's frame around a native `<textarea>` (`rows` defaults to 4; it can be made taller, not wider). With `maxLength` and `showCount`, a count of the characters left sits under it and is read with its description. A screen reader hears the count on its own only when the text comes near the limit (the last 10%, at least 10 characters) and when it reaches it. `countLabel` translates the count.
+
+```tsx
+import { Textarea } from 'storybookui'
+
+export function StatusMessage() {
+  return (
+    <Textarea
+      label="Status page message"
+      hint="Shown to visitors while a project is paused."
+      maxLength={160}
+      showCount
+      countLabel={(left) => (left === 1 ? '1 character left' : `${left} characters left`)}
+    />
+  )
+}
+```
+
+### Switch
+
+An on/off setting: a native checkbox with `role="switch"`, named by its visible `label`. Space turns it on and off, and a screen reader says "on" or "off" from its state, so do not put On or Off in the label. On screen the knob moves to the end and shows a check. Use it for a setting that is on or off; use Checkbox for a choice in a form that is sent later, or for agreeing to something.
+
+```tsx
+import { useState } from 'react'
+import { Switch } from 'storybookui'
+
+export function WeeklySummary() {
+  const [on, setOn] = useState(true)
+
+  return <Switch label="Email me a weekly summary" hint="Sent on Monday morning." checked={on} onChange={(event) => setOn(event.target.checked)} />
+}
+```
 
 ### Checkbox
 
@@ -369,6 +427,9 @@ export function DeleteRowButton({ name }: { name: string }) {
 | `Table` | Native `<table>` with a required `caption`, `scope` on headers, sort buttons with `aria-sort`, and a narrow layout: a named, focusable scroll box (default) or stacked rows (`narrow="stack"`). |
 | `Alert` | A live region (`role="status"` or `role="alert"`) in the page before its message, with `info`, `success`, `warning` and `error` variants that each have an icon and a read-out word. |
 | `VisuallyHidden` | Text for screen readers only, as a `<span>` or the `visually-hidden` class. |
+| `Select` | A native `<select>` with TextField's label, hint, error and reserved error line; the browser's own list. |
+| `Textarea` | A native `<textarea>` with TextField's frame, `rows`, vertical resize only, and an optional count (`maxLength` + `showCount`) that speaks only near the limit. |
+| `Switch` | A native checkbox with `role="switch"`: Space toggles, the knob's side and a check show the state. |
 
 ## Known limits
 
@@ -380,6 +441,8 @@ export function DeleteRowButton({ name }: { name: string }) {
 - Dialog's Tab cycle follows DOM order for a positive `tabindex`, not the browser's order. Hidden controls are skipped with `checkVisibility()`; a browser without it (before Chrome 121, Firefox 125, Safari 17.4) does not skip a hidden control placed first.
 - MenuButton picks the side of its menu when it opens; resizing the window while it is open does not move it.
 - Table does not announce a new sort order: the header's `aria-sort` changes, and a screen reader reads it when it reaches the header. The scroll box of a wide table is measured with `ResizeObserver`; without it the box scrolls but is not a tab stop.
+- Switch's knob slides left to right; in a right-to-left page it still moves to the right (RTL is not tested).
+- Select styles only the closed box. The open list is drawn by the browser and looks different in each one.
 - Alert has no close button and no timeout: the app removes the message (an empty Alert) when it no longer applies.
 
 ## Project docs
