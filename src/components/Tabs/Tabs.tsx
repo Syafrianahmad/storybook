@@ -47,6 +47,8 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
 
   // Which edges have tabs scrolled out of view, so the list can fade them.
   const [more, setMore] = useState({ start: false, end: false })
+  // The list's text direction, from its computed style (dir on any ancestor), for the fade's side.
+  const [rtl, setRtl] = useState(false)
   // A strip that cannot show two tabs side by side (a narrow screen with large text) wraps instead of scrolling:
   // scrolling would show one tab at a time and hide the rest. The widest tab decides, so the choice does not depend
   // on which tab is selected or how far the list is scrolled, and wrapping does not change it back.
@@ -57,8 +59,12 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
     const widest = Math.max(0, ...tabRefs.current.map((tab) => tab?.offsetWidth ?? 0))
     const nextWrap = tabRefs.current.length > 1 && widest * 2 > list.clientWidth
     setWrap(nextWrap)
-    const start = !nextWrap && list.scrollLeft > 1
-    const end = !nextWrap && list.scrollLeft + list.clientWidth < list.scrollWidth - 1
+    // scrollLeft is 0 at the start edge. In right-to-left text it goes negative towards the end (the left).
+    const rightToLeft = getComputedStyle(list).direction === 'rtl'
+    setRtl(rightToLeft)
+    const scrolled = rightToLeft ? -list.scrollLeft : list.scrollLeft
+    const start = !nextWrap && scrolled > 1
+    const end = !nextWrap && scrolled + list.clientWidth < list.scrollWidth - 1
     setMore((current) => (current.start === start && current.end === end ? current : { start, end }))
   }, [])
   // Tabs can arrive or grow without the list box changing size, so the observer stays silent: measure again.
@@ -75,7 +81,8 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
     else if (right > box.right - pad) list.scrollLeft += right - (box.right - pad)
   }, [selectedIndex])
   // The sliding underline: the selected tab's offset and width, as custom properties on the list (CSS draws it).
-  // offsetLeft is measured inside the list, so the bar scrolls with the tabs.
+  // offsetLeft is measured inside the list from its left edge, in either text direction, so the bar scrolls with the
+  // tabs; Tabs.css places the bar from the left edge too.
   const placeIndicator = useCallback(() => {
     const list = listRef.current
     const tab = tabRefs.current[selectedIndex]
@@ -117,9 +124,13 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const last = items.length - 1
+    const next = index === last ? 0 : index + 1
+    const previous = index === 0 ? last : index - 1
+    // The arrows follow the screen: in right-to-left text the next tab is on the left, so ArrowLeft goes to it.
+    const flipped = getComputedStyle(event.currentTarget).direction === 'rtl'
     const targets: Record<string, number> = {
-      ArrowRight: index === last ? 0 : index + 1,
-      ArrowLeft: index === 0 ? last : index - 1,
+      ArrowRight: flipped ? previous : next,
+      ArrowLeft: flipped ? next : previous,
       Home: 0,
       End: last,
     }
@@ -138,6 +149,7 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
         data-more-start={more.start || undefined}
         data-more-end={more.end || undefined}
         data-wrap={wrap || undefined}
+        data-rtl={rtl || undefined}
         onScroll={measure}
       >
         {items.map((item, index) => (

@@ -5,7 +5,7 @@ import { contrastRatio, normalizeHex } from './contrast'
 import { DARK, LIGHT, parseBlock } from './parse'
 import { pairs, TEXT } from './pairs'
 import { PALETTES, type PaletteName, shownRatio } from './palettes'
-import { TokenPage, TokenSection } from './TokenDocs'
+import { DoDont, TokenPage, TokenSection, TokenTools } from './TokenDocs'
 import tokensCss from './tokens.css?raw'
 
 const light = parseBlock(tokensCss, LIGHT)
@@ -64,9 +64,63 @@ const colorGroups: [title: string, tokens: [name: string, use: string][]][] = [
   ],
 ]
 
+// A sample of words in fg on bg, with its ratio in this theme. The words come from ::before (TokenDocs.css), so a sample
+// that fails on purpose does not fail the page's axe check.
+function PairSample({ fg, bg, values }: { fg: string; bg: string; values: Record<string, string> }) {
+  const ratio = contrastRatio(values[`cl-${fg}`], values[`cl-${bg}`])
+  return (
+    <>
+      <span
+        className="tokdoc__pair-sample"
+        aria-hidden="true"
+        data-sample="Save changes"
+        style={{ color: `var(--cl-${fg})`, background: `var(--cl-${bg})` }}
+      />
+      <p>
+        <code>--cl-{fg}</code> on <code>--cl-{bg}</code>: {shownRatio(ratio)}:1 in this theme
+      </p>
+    </>
+  )
+}
+
+// The text pairs of pairs.ts, one entry per text colour: the backgrounds it may sit on, each with its ratio now.
+const textPairs = pairs.filter(([, , min]) => min === TEXT)
+const textColours = [...new Set(textPairs.map(([fg]) => fg))]
+
+function AllowedPairs({ values }: { values: Record<string, string> }) {
+  return (
+    <TokenSection title="Allowed text and background pairs">
+      <p>
+        Text goes only on a background listed with it here. Each pair is checked at 4.5:1 or more in light and dark by
+        tokens.test.ts; any other pairing is unchecked and may fall short. The ratios are this theme's.
+      </p>
+      <dl className="tokdoc__pairs">
+        {textColours.map((fg) => (
+          <div key={fg}>
+            <dt>
+              <code>--cl-{fg}</code> on
+            </dt>
+            <dd>
+              <ul>
+                {textPairs
+                  .filter(([text]) => text === fg)
+                  .map(([, bg]) => (
+                    <li key={bg}>
+                      <code>--cl-{bg}</code> {shownRatio(contrastRatio(values[`cl-${fg}`], values[`cl-${bg}`]))}:1
+                    </li>
+                  ))}
+              </ul>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </TokenSection>
+  )
+}
+
 function ContrastSection({ values }: { values: Record<string, string> }) {
   return (
-    <TokenSection title="Contrast">
+    <TokenSection title="Every checked pair">
       <p>Text needs 4.5:1, non-text (borders, focus ring) 3:1. These are the pairs tokens.test.ts checks, in this theme.</p>
       <ul className="tokdoc__grid">
         {pairs.map(([fg, bg, min]) => {
@@ -132,6 +186,28 @@ function ColorDocs({ theme = 'light' }: { theme?: 'light' | 'dark' }) {
   const values = useComputedTokens(colorNames)
   return (
     <TokenPage title="Colors" intro={`Values are the ${theme} theme of the palette chosen in the toolbar. Switch the theme in the toolbar to see the other.`}>
+      <TokenSection title="When to use which">
+        <DoDont
+          rule={
+            <>
+              Each text colour has its backgrounds (listed below under Allowed pairs). <code>on-accent</code> goes on{' '}
+              <code>accent</code>, <code>on-danger</code> on <code>danger</code>; <code>accent-soft</code> and{' '}
+              <code>danger-soft</code> carry <code>text</code>, <code>accent</code> or <code>danger</code>. Colour never
+              carries meaning alone: pair it with a word, an icon or a shape.
+            </>
+          }
+          good={{
+            title: 'on-accent text on accent',
+            example: <PairSample fg="color-on-accent" bg="color-accent" values={values} />,
+            why: 'A checked pair: the label of a primary button.',
+          }}
+          bad={{
+            title: 'on-accent text on accent-soft',
+            example: <PairSample fg="color-on-accent" bg="color-accent-soft" values={values} />,
+            why: 'Not a pair: the soft fill is meant for dark text, and light text on it is far below 4.5:1.',
+          }}
+        />
+      </TokenSection>
       {colorGroups.map(([title, tokens]) => (
         <TokenSection key={title} title={title}>
           <ul className="tokdoc__grid">
@@ -145,11 +221,13 @@ function ColorDocs({ theme = 'light' }: { theme?: 'light' | 'dark' }) {
                   <code>{values[`cl-${name}`]}</code>
                 </p>
                 <p className="tokdoc__use">{use}</p>
+                <TokenTools name={`cl-${name}`} />
               </li>
             ))}
           </ul>
         </TokenSection>
       ))}
+      <AllowedPairs values={values} />
       <ContrastSection values={values} />
     </TokenPage>
   )
@@ -171,6 +249,13 @@ const colorsPlay: NonNullable<Story['play']> = async ({ canvas, canvasElement })
   await expect(canvas.queryAllByText('Fail')).toHaveLength(0)
   // The groups above are typed by hand: a colour token missing from them has no swatch, so the count catches it.
   await expect(canvasElement.querySelectorAll('.tokdoc__swatch').length).toBe(colorNames.length)
+  // Every colour has a copy button named after what it copies, and every text pair is listed as allowed.
+  await expect(canvas.getAllByRole('button', { name: /^Copy var\(--cl-color-/ })).toHaveLength(colorNames.length)
+  await expect(canvasElement.querySelectorAll('.tokdoc__pairs li')).toHaveLength(textPairs.length)
+  // The Don't sample really is below 4.5:1 in this theme, and the Do sample above it.
+  const shown = [...canvasElement.querySelectorAll('.tokdoc__example p:not(.tokdoc__why)')].map((p) => parseFloat(p.textContent?.split(': ')[1] ?? ''))
+  await expect(shown[0]).toBeGreaterThanOrEqual(TEXT)
+  await expect(shown[1]).toBeLessThan(TEXT)
 }
 
 export const Colors: Story = {

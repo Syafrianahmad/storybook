@@ -34,8 +34,10 @@ const check = (name, ok, detail = '') => {
 const browser = await chromium.launch()
 
 // ready: a selector that must exist before the checks start (stories with a play function run on load).
-async function open(id, { viewport = { width: 1280, height: 800 }, ready, ...contextOptions } = {}) {
+// init: a function run in the page before any of its scripts (to set dir="rtl" on <html>, say).
+async function open(id, { viewport = { width: 1280, height: 800 }, ready, init, ...contextOptions } = {}) {
   const context = await browser.newContext({ viewport, ...contextOptions })
+  if (init) await context.addInitScript(init)
   const page = await context.newPage()
   await page.goto(base + id)
   await page.waitForSelector('#storybook-root *', { timeout: 20000 })
@@ -522,6 +524,200 @@ await scenario('Tabs underline follows the selected tab (real keys)', async () =
   await page.context().close()
 })
 
+// The page's real pixels in a box, as [r, g, b] per pixel: a screenshot decoded by the page's own canvas, so no PNG
+// library is needed. Reads what was drawn, so it catches a bar placed by a wrong formula that the styles agree with.
+const pixelsOf = async (page, clip) => {
+  const png = (await page.screenshot({ clip })).toString('base64')
+  return page.evaluate(async (data) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob())
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const context = canvas.getContext('2d')
+    context.drawImage(bitmap, 0, 0)
+    const rgba = context.getImageData(0, 0, bitmap.width, bitmap.height).data
+    const out = []
+    for (let i = 0; i < rgba.length; i += 4) out.push([rgba[i], rgba[i + 1], rgba[i + 2]])
+    return out
+  }, png)
+}
+const near = (a, b) => a.every((value, i) => Math.abs(value - b[i]) <= 24)
+const rgbOf = (colour) => colour.match(/\d+/g).slice(0, 3).map(Number)
+
+// Right-to-left text: dir="rtl" on <html> (how a right-to-left site sets it) and on a wrapper (the RightToLeft stories).
+// The Tabs underline is found in the screenshot's pixels under the selected tab, after real arrow keys; the Switch knob
+// is on the right when off and slides to the left when Space turns it on. Reduced motion, so nothing is mid-slide.
+await scenario('Right-to-left: Tabs underline and arrows, Switch knob (real keys, real pixels)', async () => {
+  // At 'interactive' the page is parsed and its scripts have not run yet, so the components first render right to left.
+  const toRtl = () => document.addEventListener('readystatechange', () => document.documentElement.setAttribute('dir', 'rtl'), { once: true })
+  for (const [id, init, label] of [
+    ['components-tabs--default', toRtl, '<html dir="rtl">'],
+    ['components-tabs--right-to-left', undefined, 'RightToLeft story'],
+    ['components-tabs--right-to-left-dark', undefined, 'RightToLeft story, dark'],
+    ['components-tabs--right-to-left-wrapped', undefined, 'wrapped, 200 px'],
+  ]) {
+    const page = await open(id, { init, reducedMotion: 'reduce', ready: '.tabs__list[data-indicator]' })
+    const accent = rgbOf(await page.evaluate(() => getComputedStyle(document.querySelector('.tabs__list'), '::after').backgroundColor))
+    // The share of accent pixels in the 3px band at the bottom of each tab: the selected one's bar, and the others.
+    const bands = async () => {
+      const boxes = await page.evaluate(() =>
+        [...document.querySelectorAll('[role="tab"]')].map((tab) => {
+          const box = tab.getBoundingClientRect()
+          return { selected: tab.getAttribute('aria-selected') === 'true', name: tab.textContent, x: box.left + 4, y: box.bottom - 3, width: box.width - 8, height: 3 }
+        }),
+      )
+      return Promise.all(
+        boxes.map(async ({ selected, name, ...clip }) => {
+          const pixels = await pixelsOf(page, clip)
+          return { selected, name, share: pixels.filter((pixel) => near(pixel, accent)).length / pixels.length }
+        }),
+      )
+    }
+    const underSelected = async (step) => {
+      const found = await bands()
+      const chosen = found.find((band) => band.selected)
+      const others = found.filter((band) => !band.selected)
+      check(
+        `${label}: ${step}, the underline is drawn under "${chosen?.name}" and under no other tab`,
+        !!chosen && chosen.share > 0.9 && others.every((band) => band.share < 0.1),
+        found.map((band) => `${band.name} ${band.share.toFixed(2)}`).join(', '),
+      )
+    }
+    const firstRight = await page.evaluate(() => {
+      const [a, b] = document.querySelectorAll('[role="tab"]')
+      return getComputedStyle(a).direction === 'rtl' && a.getBoundingClientRect().left > b.getBoundingClientRect().left
+    })
+    check(`${label}: the first tab is on the right`, firstRight)
+    await underSelected('on load')
+    await page.getByRole('tab', { selected: true }).focus()
+    await page.keyboard.press('ArrowLeft')
+    check(`${label}: ArrowLeft moves to the next tab (Keyboard)`, (await activeText(page)) === 'Keyboard', await activeText(page))
+    await underSelected('after ArrowLeft')
+    await page.keyboard.press('End')
+    await underSelected('after End')
+    await page.keyboard.press('ArrowRight')
+    check(`${label}: ArrowRight moves back to the previous tab`, (await activeText(page)) === 'Keyboard', await activeText(page))
+    await page.context().close()
+  }
+
+  for (const [id, init, label] of [
+    ['components-switch--default', toRtl, '<html dir="rtl">'],
+    ['components-switch--right-to-left', undefined, 'RightToLeft story'],
+    ['components-switch--right-to-left-dark', undefined, 'RightToLeft story, dark'],
+  ]) {
+    const page = await open(id, { init, reducedMotion: 'reduce', ready: '.switch__input' })
+    const knob = () =>
+      page.evaluate(() => {
+        const track = document.querySelector('.switch__input').getBoundingClientRect()
+        const box = document.querySelector('.switch__knob').getBoundingClientRect()
+        return { fromLeft: box.left - track.left, fromRight: track.right - box.right, checked: document.querySelector('.switch__input').checked }
+      })
+    // The stories' play functions may leave the switch on, so Space is pressed until it is off, then once more.
+    await page.locator('.switch__input').focus()
+    if ((await knob()).checked) await page.keyboard.press('Space')
+    const off = await knob()
+    check(`${label}: off, the knob is at the right (start) end`, !off.checked && off.fromRight < 8 && off.fromLeft > 16, JSON.stringify(off))
+    await page.keyboard.press('Space')
+    const on = await knob()
+    check(`${label}: Space turns it on and the knob is at the left (end) end`, on.checked && on.fromLeft < 8 && on.fromRight > 16, JSON.stringify(on))
+    await page.context().close()
+  }
+
+  // A scrolling list in right-to-left text fades its end, the left edge, and after End its start, the right edge.
+  const page = await open('components-tabs--right-to-left-scrolling', { reducedMotion: 'reduce', ready: '.tabs__list[data-indicator]' })
+  const fade = () =>
+    page.evaluate(() => {
+      const list = document.querySelector('.tabs__list')
+      const mask = getComputedStyle(list).maskImage
+      return { mask, left: /to left|270deg/.test(mask) }
+    })
+  await page.getByRole('tab', { selected: true }).focus()
+  await page.keyboard.press('Home')
+  await settle(page, () => document.querySelector('.tabs__list').hasAttribute('data-more-end'))
+  const atStart = await fade()
+  check('RightToLeftScrolling: at the start, the left edge fades (more tabs to the left)', atStart.left, atStart.mask)
+  await page.keyboard.press('End')
+  await settle(page, () => document.querySelector('.tabs__list').hasAttribute('data-more-start'))
+  const atEnd = await fade()
+  check('RightToLeftScrolling: after End, the right edge fades (more tabs to the right)', !atEnd.left && /to right|90deg/.test(atEnd.mask), atEnd.mask)
+  await page.context().close()
+})
+
+// Foundations pages, with real keys and the real clipboard: Enter on a copy button puts var(--cl-*) on the clipboard and
+// the polite status says so; the Layout slider follows the arrow keys; every Focus cell of Focus & States has a visible
+// ring under forced colours (an outline, so it survives them); and each Foundations page fits 320 px with 200% text.
+await scenario('Foundations: copy, slider, Focus & States under forced colours, 320 px with 200% text (real keys)', async () => {
+  let page = await open('foundations-spacing--default', { permissions: ['clipboard-read', 'clipboard-write'], ready: '.tokdoc__copy-button' })
+  await page.getByRole('button', { name: 'Copy var(--cl-space-4)' }).focus()
+  await page.keyboard.press('Enter')
+  await settle(page, () => document.querySelector('[role="status"]')?.textContent.includes('Copied'))
+  const copied = await page.evaluate(async () => ({
+    clipboard: await navigator.clipboard.readText(),
+    status: document.querySelector('.tokdoc > [role="status"]').textContent,
+    button: document.activeElement.textContent,
+  }))
+  check('Enter on "Copy var(--cl-space-4)" puts it on the clipboard', copied.clipboard === 'var(--cl-space-4)', copied.clipboard)
+  check('the polite status says Copied, and the button shows it in words', copied.status === 'Copied var(--cl-space-4)' && copied.button.startsWith('Copied'), JSON.stringify(copied))
+  await page.context().close()
+
+  page = await open('foundations-layout-reflow--default', { ready: '.tokdoc__range' })
+  const columns = () => page.evaluate(() => parseInt(document.querySelector('.tokdoc__measured[role="status"]').textContent))
+  // The story's play leaves the box narrow, so End first: the whole width.
+  await page.locator('.tokdoc__range').focus()
+  await page.keyboard.press('End')
+  await settle(page, () => parseInt(document.querySelector('.tokdoc__measured[role="status"]').textContent) > 1)
+  const before = await columns()
+  await page.keyboard.press('Home')
+  await settle(page, (wide) => parseInt(document.querySelector('.tokdoc__measured[role="status"]').textContent) < wide, 1000, before)
+  const after = await columns()
+  check('Layout & Reflow: Home on the slider narrows the box and the column count follows', after < before && (await page.locator('.tokdoc__range').inputValue()) === '20', `${before} -> ${after}`)
+  await page.keyboard.press('ArrowRight')
+  check('Layout & Reflow: ArrowRight moves the slider one step', (await page.locator('.tokdoc__range').inputValue()) === '25')
+  await page.context().close()
+
+  for (const id of ['foundations-focus-states--default', 'foundations-focus-states--default-dark']) {
+    page = await open(id, { forcedColors: 'active', ready: '.tokdoc__states' })
+    await settle(page, () => document.querySelector('style[data-forced-states]')?.textContent && document.querySelectorAll('[data-force-focus]').length >= 11)
+    const rings = await page.evaluate(() => ({
+      forced: matchMedia('(forced-colors: active)').matches,
+      cells: [...document.querySelectorAll('[data-sample-state="focus"]')].map((sample) => {
+        const target = sample.querySelector('[data-force-focus]')
+        const parts = [target, target?.nextElementSibling].filter(Boolean).map((el) => getComputedStyle(el))
+        const ring = parts.find((style) => style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2)
+        return { name: sample.closest('section').querySelector('h3').textContent, ring: ring ? `${ring.outlineWidth} ${ring.outlineStyle} ${ring.outlineColor}` : null }
+      }),
+    }))
+    check(`${id}: forced colours are on`, rings.forced)
+    const missing = rings.cells.filter((cell) => !cell.ring || /rgba\(.*,\s*0\)/.test(cell.ring))
+    check(`${id}: every Focus cell (${rings.cells.length}) shows a visible outline ring under forced colours`, rings.cells.length >= 11 && missing.length === 0, missing.map((cell) => cell.name).join(', '))
+    await shot(page, `${id}-forced.png`)
+    await page.context().close()
+  }
+
+  // The live first cell is reached with a real Tab and shows the house ring.
+  page = await open('foundations-focus-states--default', { ready: '.tokdoc__states' })
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  await page.keyboard.press('Tab')
+  const live = await page.evaluate(() => {
+    const el = document.activeElement
+    return { cell: el?.closest('[data-sample-state]')?.getAttribute('data-sample-state'), ring: getComputedStyle(el).outlineStyle, text: el?.textContent }
+  })
+  check('Focus & States: the first Tab lands on the live Button and shows its ring', live.cell === 'default' && live.ring === 'solid' && live.text === 'Save', JSON.stringify(live))
+  await page.context().close()
+
+  // Each Foundations page at 320 px with 200% text: nothing scrolls sideways.
+  const { entries } = await (await fetch(`${origin}/index.json`)).json()
+  const foundations = Object.values(entries).filter((entry) => entry.type === 'story' && entry.title.startsWith('Foundations/') && !entry.id.endsWith('-dark') && !(entry.tags ?? []).includes('!dev'))
+  for (const { id } of foundations) {
+    page = await open(id, { viewport: { width: 320, height: 700 }, init: () => document.addEventListener('readystatechange', () => { document.documentElement.style.fontSize = '32px' }, { once: true }) })
+    const wide = await page.evaluate(() => ({
+      font: getComputedStyle(document.documentElement).fontSize,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      culprit: [...document.querySelectorAll('#storybook-root *')].find((el) => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && !el.closest('.tokdoc__scroll'))?.className ?? '',
+    }))
+    check(`${id} at 320 px with 32px text: no sideways scroll`, wide.font === '32px' && wide.overflow <= 0, JSON.stringify(wide))
+    await page.context().close()
+  }
+})
+
 // Closing fades the dialog out, but focus goes back to the opener at once: the motion never delays it.
 await scenario('Dialog closes with a fade and returns focus at once (real keys)', async () => {
   const page = await open('components-dialog--default', { ready: 'dialog[open]' })
@@ -970,6 +1166,8 @@ await scenario('Settings form: fail, follow the summary, fix, save (real keys an
     check(`${label}: Enter on Save with empty fields moves focus to the error summary, with a ring`, /sf__summary/.test(now.cls) && now.text.startsWith('Error: There are 4 problems to fix') && now.ring === 'solid', JSON.stringify(now))
     const failed = await page.evaluate(() => ({
       role: document.querySelector('.sf__summary').getAttribute('role'),
+      // Every live alert in the page: only the summary may speak on submit, not the field errors as well.
+      alerts: [...document.querySelectorAll('[role="alert"]')].filter((el) => el.textContent.trim()).map((el) => el.className || el.tagName),
       invalid: [...document.querySelectorAll('[aria-invalid="true"]')].length,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       split: (() => {
@@ -990,6 +1188,7 @@ await scenario('Settings form: fail, follow the summary, fix, save (real keys an
     }))
     check(`${label}: the failed form splits no word across lines`, failed.split.length === 0, failed.split.join(', '))
     check(`${label}: the summary is role="alert" and four fields are marked invalid`, failed.role === 'alert' && failed.invalid === 4, JSON.stringify(failed))
+    check(`${label}: only the summary is an alert with text (the field errors are descriptions)`, failed.alerts.length === 1 && /sf__summary/.test(failed.alerts[0]), JSON.stringify(failed.alerts))
     check(`${label}: the failed form does not scroll sideways`, failed.overflow <= 0, `overflow ${failed.overflow}px`)
     await page.keyboard.press('Tab')
     now = await focusInfo()

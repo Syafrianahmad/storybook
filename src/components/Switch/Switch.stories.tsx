@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent } from 'storybook/test'
+import { expect, fn, userEvent, waitFor } from 'storybook/test'
 import { Switch } from './Switch'
 
 // Stories tagged ['!dev', '!autodocs'] test a regression or an internal detail. They are hidden from the sidebar and the
@@ -127,3 +127,32 @@ export const ForwardsRef: Story = {
     await expect(toggle).toHaveAccessibleDescription('Sent on Monday morning. You can stop it at any time.')
   },
 }
+
+// Right-to-left text (dir="rtl" on an ancestor): the track comes first on the right, off is the start (right) side and
+// on slides the knob to the end (left). The hint lines up with the label, on the right.
+export const RightToLeft: Story = {
+  args: { hint: 'Sent on Monday morning.' },
+  render: (args) => (
+    <div dir="rtl">
+      <Switch {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const toggle = canvas.getByRole('switch')
+    const track = toggle.getBoundingClientRect()
+    const label = canvas.getByText('Email me a weekly summary').getBoundingClientRect()
+    await expect(track.left).toBeGreaterThan(label.right)
+    // Off: the knob is at the right end of the track.
+    const offKnob = knobOf(toggle).getBoundingClientRect()
+    await expect(track.right - offKnob.right).toBeLessThan(8)
+    await userEvent.click(toggle)
+    await expect(toggle).toBeChecked()
+    // On: the knob has slid to the left end.
+    await waitFor(() => expect(knobOf(toggle).getBoundingClientRect().left - track.left).toBeLessThan(8))
+    await expect(checkShown(toggle)).toBe(true)
+    const hint = canvas.getByText('Sent on Monday morning.').getBoundingClientRect()
+    await expect(Math.abs(hint.right - label.right)).toBeLessThan(2)
+  },
+}
+
+export const RightToLeftDark: Story = { ...RightToLeft, globals: { theme: 'dark' } }

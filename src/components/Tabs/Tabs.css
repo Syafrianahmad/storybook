@@ -7,13 +7,23 @@
   scroll-padding-inline: 2rem; /* a tab scrolled into view clears the fade below */
 }
 
-/* Fade the edge where more tabs wait, so a clipped tab reads as "scroll for more". */
+/* Fade the edge where more tabs wait, so a clipped tab reads as "scroll for more". Start and end follow the text
+   direction: in right-to-left text (data-rtl, measured by Tabs) the end is the left edge. Not :dir(rtl): the build
+   lowers it to a list of :lang() values, which misses dir="rtl" on a page in any other language. */
 .tabs__list[data-more-end] {
   mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
 }
 
 .tabs__list[data-more-start] {
   mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+
+.tabs__list[data-rtl][data-more-end] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+
+.tabs__list[data-rtl][data-more-start] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
 }
 
 .tabs__list[data-more-start][data-more-end] {
@@ -67,8 +77,10 @@
 .tabs__list[data-indicator]::after {
   content: '';
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
+  /* left, not inset-inline-start: --tabs-x is the tab's offsetLeft, measured from the left edge in both directions.
+     In right-to-left text inset-inline-start is the right edge, and the bar sat a whole list width off its tab. */
+  top: 0;
+  left: 0;
   width: 1px;
   height: 3px;
   background: var(--cl-color-accent);

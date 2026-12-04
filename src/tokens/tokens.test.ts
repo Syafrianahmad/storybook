@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
 import { contrastRatio } from './contrast'
 import { DARK, LIGHT, parseBlock } from './parse'
@@ -66,5 +67,24 @@ const colorScheme = (selector: string) => {
 describe('color-scheme', () => {
   it.each([['light', LIGHT], ['dark', DARK]])('the %s block declares its color-scheme', (scheme, selector) => {
     expect(colorScheme(selector)).toBe(scheme)
+  })
+})
+
+// "Used by" on the Foundations pages comes from src/tokens/token-usage.json, which scripts/token-usage.mjs writes from
+// the components' and templates' CSS and TSX. Stale data, or a token nobody uses, fails here: report it, do not delete it.
+describe('token usage', () => {
+  const report = JSON.parse(execFileSync('node', ['scripts/token-usage.mjs', '--report'], { encoding: 'utf8' })) as {
+    stale: boolean
+    unused: string[]
+    keptButUsed: string[]
+  }
+  it('token-usage.json matches the sources (npm run tokens:usage writes it)', () => {
+    expect(report.stale).toBe(false)
+  })
+  it('every token is used by a component or template, or kept on purpose with a reason in KEPT_UNUSED', () => {
+    expect(report.unused).toEqual([])
+  })
+  it('no token listed as kept unused is used by now', () => {
+    expect(report.keptButUsed).toEqual([])
   })
 })

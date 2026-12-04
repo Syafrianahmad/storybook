@@ -53,6 +53,8 @@ const failSubmit: Play = async ({ canvas, canvasElement }) => {
   )
   await expect(canvas.getByRole('combobox', { name: 'Time zone (required)' })).toBeInvalid()
   await expect(canvas.getByRole('checkbox', { name: 'I agree to the terms of service (required)' })).toBeInvalid()
+  // Only the summary is read out: the four field errors are descriptions, not four more alerts racing it.
+  await expect(canvas.getAllByRole('alert')).toEqual([summary])
   // Nothing was saved.
   await expect(canvasElement.querySelector('.sf__status')).toBeEmptyDOMElement()
 }
@@ -119,6 +121,25 @@ export const Journey: Story = {
 }
 
 export const JourneyDark: Story = { ...Journey, globals: { theme: 'dark' } }
+
+// An error that a blur adds for a field the summary does not list is read out by the field itself: nothing else says it.
+export const BlurErrorSpeaks: Story = {
+  tags: ['!dev', '!autodocs'],
+  play: async ({ canvas, canvasElement }) => {
+    const name = canvas.getByRole('textbox', { name: 'Name (required)' })
+    await userEvent.type(name, 'Mira')
+    await userEvent.click(canvas.getByRole('button', { name: 'Save settings' }))
+    const summary = canvasElement.querySelector('.sf__summary') as HTMLElement
+    await waitFor(() => expect(summary).toHaveTextContent('There are 3 problems to fix'))
+    await expect(canvas.getAllByRole('alert')).toEqual([summary])
+    await userEvent.clear(name)
+    await userEvent.tab()
+    await expect(name).toHaveAccessibleDescription('Enter your name.')
+    const alerts = canvas.getAllByRole('alert')
+    await expect(alerts).toHaveLength(2)
+    await expect(alerts[1]).toHaveTextContent('Enter your name.')
+  },
+}
 
 // Reset asks first. Keep editing leaves the fields; Discard changes empties them and says so.
 export const ResetAsksFirst: Story = {

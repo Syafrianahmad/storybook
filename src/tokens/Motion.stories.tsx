@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect } from 'storybook/test'
 import { useId, useState } from 'react'
 import { Button } from '../components/Button/Button'
 import { LIGHT, parseBlock } from './parse'
-import { TokenPage, TokenSection } from './TokenDocs'
+import { TokenPage, TokenSection, TokenTools } from './TokenDocs'
 import tokensCss from './tokens.css?raw'
 
 const tokens = parseBlock(tokensCss, LIGHT)
@@ -34,6 +35,7 @@ function MotionDemo({ token, value, duration, easing }: DemoProps) {
       <Button variant="secondary" aria-pressed={moved} aria-describedby={id} onClick={() => setMoved((on) => !on)}>
         Move
       </Button>
+      <TokenTools name={token} />
     </li>
   )
 }
@@ -113,6 +115,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Default: Story = {}
+// Every duration and easing token has its copy button and its "Used by" line.
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('button', { name: /^Copy var\(--cl-(motion|ease)-/ })).toHaveLength(durations.length + easings.length)
+  },
+}
 
-export const DefaultDark: Story = { globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }

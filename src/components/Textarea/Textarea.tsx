@@ -12,6 +12,11 @@ export type TextareaProps = ComponentPropsWithRef<'textarea'> & {
   error?: string
   /** Text read after the label when the field is required. Default '(required)'; translate it here. */
   requiredLabel?: string
+  /**
+   * true (default): the error is read out when it appears (role="alert"). Set false in a form whose error summary is
+   * announced on submit and takes focus, so only the summary speaks. The error stays the control's description either way.
+   */
+  announceError?: boolean
   /** With `maxLength`: show how many characters are left, under the field. */
   showCount?: boolean
   /** The counter's words. Default '1 character left' and 'N characters left'; translate them here. */
@@ -34,6 +39,7 @@ export function Textarea({
   hint,
   error,
   requiredLabel = '(required)',
+  announceError,
   showCount = false,
   countLabel = defaultCountLabel,
   id,
@@ -74,6 +80,7 @@ export function Textarea({
       error={error}
       required={rest.required}
       requiredLabel={requiredLabel}
+      announceError={announceError}
       id={controlId}
       describedBy={describedBy}
       extraDescribedBy={counting ? countId : undefined}

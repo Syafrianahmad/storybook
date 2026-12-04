@@ -30,6 +30,8 @@ type FieldProps = {
   frameClassName?: string
   /** Shown between the control and the error slot (Textarea's counter). */
   after?: ReactNode
+  /** false: the error is not read out when it appears (an error summary does that); it stays the control's description. */
+  announceError?: boolean
   children: (control: FieldControlProps) => ReactNode
 }
 
@@ -45,6 +47,7 @@ export function Field({
   invalid,
   frameClassName,
   after,
+  announceError = true,
   children,
 }: FieldProps) {
   const generated = useId()
@@ -71,7 +74,7 @@ export function Field({
               <circle cx="12" cy="12" r="10" />
               <path d="M12 8v5M12 16.5v.01" />
             </svg>
-            <span role="alert">{error}</span>
+            <span role={announceError ? 'alert' : undefined}>{error}</span>
           </>
         )}
       </div>

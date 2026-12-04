@@ -8,6 +8,11 @@ export type TextFieldProps = ComponentPropsWithRef<'input'> & {
   error?: string
   /** Text read after the label when the field is required. Default '(required)'; translate it here. */
   requiredLabel?: string
+  /**
+   * true (default): the error is read out when it appears (role="alert"). Set false in a form whose error summary is
+   * announced on submit and takes focus, so only the summary speaks. The error stays the control's description either way.
+   */
+  announceError?: boolean
 }
 
 // The consumer decides when an error shows (usually after blur); TextField only wires it up.
@@ -17,6 +22,7 @@ export function TextField({
   hint,
   error,
   requiredLabel = '(required)',
+  announceError,
   id,
   className,
   'aria-describedby': describedBy,
@@ -30,6 +36,7 @@ export function TextField({
       error={error}
       required={rest.required}
       requiredLabel={requiredLabel}
+      announceError={announceError}
       id={id}
       describedBy={describedBy}
       invalid={invalid}

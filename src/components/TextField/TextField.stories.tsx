@@ -39,6 +39,19 @@ export const WithError: Story = {
   },
 }
 
+// announceError={false}, for a form whose error summary is read out on submit: the error still marks the input invalid
+// and describes it, but it is not a second alert.
+export const QuietError: Story = {
+  tags: ['!dev', '!autodocs'],
+  args: { error: 'Enter an email like name@domain.com', defaultValue: 'mira@', announceError: false },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('textbox', { name: 'Email' })
+    await expect(input).toBeInvalid()
+    await expect(input).toHaveAccessibleDescription('We send the receipt here. Enter an email like name@domain.com')
+    await expect(canvas.queryByRole('alert')).toBeNull()
+  },
+}
+
 // A consumer's aria-describedby is added to the hint and error ids, not swapped for them.
 export const DescribedByMerged: Story = {
   tags: ['!dev', '!autodocs'],
