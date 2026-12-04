@@ -16,6 +16,21 @@ describe('contrastRatio', () => {
   ])('%s on %s is %d:1', (fg, bg, expected) => {
     expect(contrastRatio(fg, bg)).toBeCloseTo(expected, 2)
   })
+
+  // A minifier shortens #FFFFFF to #fff, and getComputedStyle returns the minified text: the built Colors page read
+  // #fff and showed "NaN:1 · Gagal". Three-digit hex, any case and surrounding spaces must give the same ratio.
+  it.each([
+    ['#fff', '#000', 21],
+    ['#777', '#FFFFFF', 4.48],
+    [' #FfF ', '#666666', 5.74],
+    ['#ffffff', ' #666 ', 5.74],
+  ])('%s on %s is %d:1', (fg, bg, expected) => {
+    expect(contrastRatio(fg, bg)).toBeCloseTo(expected, 2)
+  })
+
+  it.each(['', '#ff', '#ggg', 'rgb(0, 0, 0)', '#ffffffff'])('rejects %j instead of returning NaN', (value) => {
+    expect(() => contrastRatio(value, '#FFFFFF')).toThrow()
+  })
 })
 
 const themes = { light: LIGHT, dark: DARK }

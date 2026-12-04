@@ -1,0 +1,84 @@
+# DESIGN.md — Agent Contract for `@your-scope/ui`
+
+Machine- and human-readable design contract for AI coding agents and contributors working in this repository.
+
+- **Single source of truth (values):** [`src/tokens/tokens.css`](src/tokens/tokens.css) (`--cl-*` semantic tokens)
+- **Single source of truth (contrast floors):** [`src/tokens/pairs.ts`](src/tokens/pairs.ts) (checked in light & dark by `tokens.test.ts`)
+- **Full design rationale & token tables:** [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md)
+- **Vocabulary:** [`CONTEXT.md`](CONTEXT.md) (use `Token`, `Theme`, `Palette`, `Pairing`, `Contrast floor`, `Template`)
+- **Workflow & CI gates:** [`docs/AGENTS.md`](docs/AGENTS.md)
+
+If this file disagrees with `tokens.css` or component code, verify whether the code broke this contract before editing either side.
+
+---
+
+## 1. Core Guardrails
+
+1. **Calm, flat, high contrast.** One indigo accent (`--cl-color-accent`) on a warm peach page (`--cl-color-bg`) and white surface (`--cl-color-surface`). No colour gradients, no neon glows, no glassmorphism.
+2. **Every colour comes from `var(--cl-*)`.** Never write hex, `rgb()`, `hsl()`, `oklch()`, or raw colour strings in component/template CSS or TSX. Enforced by `npm run check:tokens` (only `mask` declarations and reasoned entries in `ALLOWED` are exempt).
+3. **Never put text on data/fill tokens without an `on-*` pair.** `highlight`, `sun`, and `chart-1..4` are fills/strokes only. Text on `highlight` uses `--cl-color-on-highlight`; text on `sun` uses `--cl-color-on-sun`. Never place `--cl-color-text` or `--cl-color-accent` on data fills.
+4. **Shape and words carry meaning, never colour alone.** Errors include an icon + `role="alert"` text; `Badge` includes an icon + visually hidden `variantLabel`; selected `Tabs` have a 3px underline.
+5. **Native HTML first.** Style native `<button>`, `<input>`, `<dialog>`, `<details>/<summary>`, `<fieldset>/<legend>` before reaching for custom ARIA widgets.
+6. **Minimum touch target = 44px (`2.75rem`)** on interactive controls (`Button`, `TextField`, `Checkbox`, `RadioGroup`, `Tabs`, `MenuButton`, `Dialog` close button).
+7. **Focus ring = `outline`, never `box-shadow`**, so `forced-colors` preserves it (`--cl-focus-width: 2px`, `--cl-focus-offset: 2px`, colour `--cl-color-accent`; inset `-2px` for `Tabs`, `MenuButton` items, and `Accordion` headings).
+8. **Minimal, gated motion.** Animate `transform` and `opacity` only, using `--cl-motion-*` and `--cl-ease-*`. Every animation must degrade inside `@media (prefers-reduced-motion: reduce)`.
+
+---
+
+## 2. Use This, Not That (Component & Pattern Matrix)
+
+Use this table before creating UI or modifying a component/template.
+
+| Need | Use this | Not that | Why |
+| --- | --- | --- | --- |
+| Clickable action | `Button` (`variant`: `'primary' \| 'secondary' \| 'danger'`, `size`: `'md' \| 'lg'`) | Raw `<button>` or clickable `<div>` | `type="button"` default, 44px target, verified contrast, focus ring |
+| Busy / submitting button | `<Button loading>` (`aria-busy`, focus kept, clicks ignored) | `<Button disabled>` for loading | `disabled` drops keyboard focus to `<body>` and shifts layout |
+| Single-line text input | `TextField` (`label`, `hint`, `error`, `required`, `requiredLabel`) | Raw `<input>` + placeholder as label | Keeps stable 1-line error slot (`min-height: 1.5rem`), wires `aria-describedby` + `aria-invalid` + `role="alert"` |
+| Binary opt-in / toggle in a form | `Checkbox` (`label`, `hint`, `error`, `required`) | Custom `<div role="checkbox">` or wrapped root that remounts on error | Native checkbox in a fragment; focus survives when hint/error mounts |
+| Mutually exclusive choices (2–5 items) | `RadioGroup` (`label`, `items`, `value`/`defaultValue`, `onChange`) | Multiple `Checkbox`es or ungrouped `<input type="radio">` | Native `<fieldset>/<legend>` + single Tab stop + arrow navigation |
+| Switch views in place | `Tabs` (`label`, `items`, `value`/`defaultValue`, `onChange`) | Multiple `Button`s styled as tabs | Roving `tabindex`, Arrow/Home/End keys, overflow edge fade mask |
+| Expandable independent sections | `Accordion` (`items`) | Custom JS `aria-expanded` divs | Native `<details>/<summary>` handles keyboard and screen readers |
+| Action list triggered by a button | `MenuButton` (`items`, `onSelect`, `variant`) | `<select>` for commands or `Dialog` for short action lists | WAI-ARIA menu button: focus into menu, Arrow/Home/End, Escape stops propagation inside `Dialog` |
+| Confirmation / blocking task | `Dialog` (`open`, `onClose`, `title`, `description`, `actions`) | `window.confirm()` or custom portal div | Native `<dialog>` via `showModal()`, inert backdrop, Tab trap, safest action first gets initial focus |
+| Short status tag (non-interactive) | `Badge` (`variant`: `'info' \| 'success' \| 'danger'`, `variantLabel`) | Coloured `<span>` without icon/status text, or `aria-label` on `<span>` without valid `role` | Enforces icon + visually hidden status label; blocks invalid WAI-ARIA 1.2 naming on generic `<span>` |
+| Page layout example | `src/templates/<Name>/` (Storybook only) | Exporting templates from `src/index.ts` or importing templates inside `src/components/` | Enforced by `npm run check:coverage`; package ships primitives only |
+| Dark appearance | `data-theme="dark"` on an ancestor | `@media (prefers-color-scheme: dark)` or dark-only hardcodes | Consumer controls theme explicitly; `color-scheme` follows `data-theme` |
+| Component styling | `var(--cl-*)` in component `.css` (BEM: `btn--primary`, `tf__error`) | Inline `style={{...}}`, utility CSS framework, or literal `#hex`/`rgb()` | Keeps package zero-dependency and theme/palette swappable |
+| High-contrast / forced colours | System colours (`Canvas`, `CanvasText`, `Highlight`, `GrayText`) inside `@media (forced-colors: active)` | Ignoring `forced-colors` or relying on `box-shadow` | Required by `check:browser` forced-colors checks |
+
+---
+
+## 3. Token Contract Summary
+
+All 54 tokens live in `src/tokens/tokens.css`. Never invent ad-hoc `--cl-*` names without adding them to `tokens.css` (and `pairs.ts` + `palettes.ts` if colour, plus `.storybook/manager.ts` if light colour).
+
+- **Surfaces & text (6):** `bg`, `surface`, `text`, `text-muted`, `divider` (decorative only), `border-control`
+- **Interactive & status (11):** `accent`, `accent-hover`, `accent-soft`, `on-accent`, `danger`, `danger-hover`, `danger-soft`, `on-danger`, `success`, `highlight`/`on-highlight`, `sun`/`on-sun`
+- **Data series (4):** `chart-1`, `chart-2`, `chart-3`, `chart-4` (fills/strokes only; min 3:1 vs `surface`)
+- **Elevation (2):** `shadow-panel`, `shadow-overlay` (height only, never semantic meaning)
+- **Type (10):** `font-sans`, `font-mono`, `font-display` (`h1` only; keep numbers in sans), `text-xs`..`text-3xl`
+- **Space (8):** `space-1` (0.25rem) through `space-16` (4rem) on a 4px grid
+- **Radius (4):** `radius-control` (12px), `radius-panel` (16px), `radius-card` (24px), `radius-pill` (999px)
+- **Focus & motion (7):** `focus-width`, `focus-offset`, `motion-press` (100ms), `motion-exit` (150ms), `motion-enter` (200ms), `ease-out`, `ease-in`
+
+*Note:* 5 exported scale tokens (`chart-4`, `text-3xl`, `space-16`, `motion-exit`, `ease-in`) are part of the public CSS API (`dist/tokens.css`) and Foundations docs even when not yet used inside a primitive component; do not remove them as "dead tokens".
+
+---
+
+## 4. Anti-Slop Rules
+
+Reject any AI-generated UI or story that introduces:
+- Purple/indigo-to-pink gradients, glowing borders, or glassmorphism cards.
+- Generic placeholder copy ("Are you sure?" + "OK / Cancel" dialogs; use verb-specific actions like "Delete workspace" with safest action first).
+- Hardcoded hex/rgb/oklch values or inline `style={{...}}` colour overrides in components/templates.
+- Extra component variants or props without a real user state (keep choice narrow; avoid variant bloat).
+- New runtime dependencies for behaviour native HTML/CSS already provides.
+
+---
+
+## 5. Automated Enforcement
+
+Before considering any UI or token change done, run:
+- `npm run check:tokens` — blocks literal colours in `src/components` and `src/templates` (`.css` and non-story `.tsx`).
+- `npm test` — verifies all colour pairings in `pairs.ts` (light & dark, all 4 palettes) plus every story + `axe-core` in real Chromium.
+- `npm run verify` — full 9-gate CI sequence (`lint`, `check:tokens`, `build`, `lint:package`, `check:package`, `test`, `build-storybook`, `check:coverage`, `check:browser`).

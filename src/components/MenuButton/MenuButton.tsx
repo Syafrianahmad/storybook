@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Button } from '../Button/Button'
 import type { ButtonProps } from '../Button/Button'
@@ -27,10 +27,27 @@ export function MenuButton({ children, items, onSelect, variant = 'secondary' }:
   if (open && empty) setOpen(false)
   const showing = open && !empty // an empty menu is never shown
   const wrapperRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
   const openOnLast = useRef(false) // ArrowUp opens on the last item, as the pattern asks
   const wasShowing = useRef(false) // `showing` at the previous commit
   const trigger = () => wrapperRef.current?.querySelector<HTMLButtonElement>('.menu-button__trigger')
+
+  // The menu opens from the trigger's start edge. If that puts it past an edge of the screen (a trigger near the right
+  // edge), it lines up with the trigger's end instead, unless that is worse. Measured before paint, once per opening:
+  // the menu element is new each time, so it always starts without the modifier.
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    if (!showing || !menu) return
+    const overflow = () => {
+      const box = menu.getBoundingClientRect()
+      return Math.max(0, -box.left) + Math.max(0, box.right - document.documentElement.clientWidth)
+    }
+    const atStart = overflow()
+    if (atStart <= 0) return
+    menu.classList.add('menu-button__menu--end')
+    if (overflow() > atStart) menu.classList.remove('menu-button__menu--end')
+  }, [showing])
 
   // Focus moves in only when the user opens the menu. Items that change while it is open leave focus alone, unless
   // the focused item is removed (the effect below). Emptying closes it (above), so items that come back do not reopen it.
@@ -123,6 +140,7 @@ export function MenuButton({ children, items, onSelect, variant = 'secondary' }:
       </Button>
       {showing && (
         <div
+          ref={menuRef}
           id={`${id}-menu`}
           role="menu"
           aria-labelledby={`${id}-trigger`}

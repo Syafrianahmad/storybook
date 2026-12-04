@@ -75,10 +75,11 @@ try {
         writeFileSync(
           join(consumer, 'consumer.tsx'),
           `import { createRef } from 'react'
-import { Accordion, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
-import type { AccordionItem, ButtonProps, CheckboxProps, DialogProps, MenuItem, RadioGroupProps, RadioItem, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
+import { Accordion, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
+import type { AccordionItem, BadgeProps, ButtonProps, CheckboxProps, DialogProps, MenuItem, RadioGroupProps, RadioItem, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
 
 const items: TabItem[] = [{ id: 'a', label: 'A', content: 'Tab A' }]
+const badge: BadgeProps = { variant: 'success', variantLabel: 'Sukses', children: 'Published' }
 const button: ButtonProps = { variant: 'danger', size: 'lg', loading: true }
 const field: TextFieldProps = { label: 'Email', hint: 'hint', error: 'error', required: true, requiredLabel: '(wajib)' }
 const tabs: TabsProps = { label: 'Demo', items, value: 'a', onChange: (id: string) => id }
@@ -89,12 +90,15 @@ const group: RadioGroupProps = { label: 'Pick', items: radios, name: 'pick', dis
 const sections: AccordionItem[] = [{ id: 'a', title: 'A', content: 'Body' }]
 const menu: MenuItem[] = [{ id: 'a', label: 'A' }]
 // ref is a plain prop in React 19. If the typings dropped it, these lines would stop compiling.
+const badgeRef = createRef<HTMLSpanElement>()
 const buttonRef = createRef<HTMLButtonElement>()
 const fieldRef = createRef<HTMLInputElement>()
 const boxRef = createRef<HTMLInputElement>()
 
 export const tree = (
   <>
+    <Badge {...badge} ref={badgeRef} />
+    <Badge role="status" aria-label="Beta status">Beta</Badge>
     <Button {...button} ref={buttonRef}>Save</Button>
     <TextField {...field} ref={fieldRef} />
     <Tabs {...tabs} />
@@ -107,6 +111,12 @@ export const tree = (
 )
 
 // If the declarations were empty or "any", this line would compile and the directive would be an error.
+// @ts-expect-error variant is a union of three names, so "nope" must not compile
+export const badBadge = <Badge variant="nope">x</Badge>
+// @ts-expect-error children is required so a badge cannot render without text
+export const badBadgeNoChildren = <Badge variant="danger" />
+// @ts-expect-error aria-label requires an explicit naming role on span
+export const badBadgeAriaLabel = <Badge aria-label="Beta release">Beta</Badge>
 // @ts-expect-error variant is a union of three names, so "nope" must not compile
 export const bad = <Button variant="nope">x</Button>
 // closeLabel is a string, so a number must not compile: the prop is typed, not any.
@@ -150,7 +160,7 @@ export const badLabel = <Dialog open onClose={() => {}} title="T" closeLabel={1}
 import { fileURLToPath } from 'node:url'
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Accordion, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
+import { Accordion, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Tabs, TextField } from '${pkg.name}'
 
 const css = (path) => readFileSync(fileURLToPath(import.meta.resolve('${pkg.name}/' + path)), 'utf8')
 let hidden = false
@@ -161,6 +171,7 @@ try {
 }
 
 console.log(JSON.stringify({
+  badge: renderToString(h(Badge, { variant: 'danger' }, 'Failed')),
   button: renderToString(h(Button, null, 'Save')),
   field: renderToString(h(TextField, { label: 'Email', error: 'Bad' })),
   tabs: renderToString(h(Tabs, { label: 'Demo', items: [{ id: 'a', label: 'A', content: 'x' }] })),
@@ -176,6 +187,7 @@ console.log(JSON.stringify({
 `,
         )
         const out = JSON.parse(run('node', ['runtime.mjs'], consumer))
+        check('Badge renders a native span with an aria-hidden icon and status text', out.badge.includes('<span') && out.badge.includes('aria-hidden="true"') && out.badge.includes('Danger') && out.badge.includes('Failed'))
         check('Button renders a native button that does not submit by default', out.button.includes('<button') && out.button.includes('type="button"'))
         check('TextField ties its error to the input', out.field.includes('<label') && out.field.includes('aria-invalid="true"') && out.field.includes('role="alert"'))
         check('Tabs renders a tab list', out.tabs.includes('role="tablist"'))

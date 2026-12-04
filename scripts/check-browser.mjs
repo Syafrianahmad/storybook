@@ -564,6 +564,51 @@ await scenario('Card edges survive forced colours: each card has a solid, visibl
   }
 })
 
+// Badge is non-interactive (skipped by Tab), and its 3 variants keep a 1px solid border and distinct aria-hidden icon under forced colours.
+await scenario('Badge (non-interactive and forced colours)', async () => {
+  const iconPaths = new Set()
+  for (const id of ['components-badge--info', 'components-badge--success', 'components-badge--danger']) {
+    const page = await open(id, { forcedColors: 'active', ready: '.badge' })
+    const badge = await page.locator('.badge').evaluate((el) => {
+      const style = getComputedStyle(el)
+      const svg = el.querySelector('svg')
+      const iconStyle = svg ? getComputedStyle(svg) : null
+      const paths = svg ? [...svg.querySelectorAll('path')].map((p) => p.getAttribute('d')).join(' ') : ''
+      return {
+        forced: matchMedia('(forced-colors: active)').matches,
+        width: parseFloat(style.borderTopWidth),
+        line: style.borderTopStyle,
+        colour: style.borderTopColor,
+        background: style.backgroundColor,
+        ariaHidden: svg?.getAttribute('aria-hidden'),
+        stroke: iconStyle?.stroke ?? '',
+        paths,
+      }
+    })
+    check(`${id}: forced colours are on`, badge.forced)
+    check(`${id}: has a 1px solid border`, badge.width === 1 && badge.line === 'solid', `${badge.width}px ${badge.line}`)
+    check(
+      `${id}: border is visible (not transparent, not background)`,
+      !transparent(badge.colour) && badge.colour !== badge.background,
+      `${badge.colour} on ${badge.background}`,
+    )
+    check(
+      `${id}: keeps an aria-hidden SVG marker with visible stroke`,
+      badge.ariaHidden === 'true' && badge.paths.length > 0 && !transparent(badge.stroke),
+      `${badge.ariaHidden} stroke=${badge.stroke}`,
+    )
+    if (badge.paths) iconPaths.add(badge.paths)
+    await page.context().close()
+  }
+  check('Badge variants have three distinct non-colour icon shapes', iconPaths.size === 3, `${iconPaths.size} shape(s)`)
+
+  const tabPage = await open('components-badge--not-in-tab-order', { ready: '.badge' })
+  await tabPage.getByRole('button', { name: 'Before' }).focus()
+  await tabPage.keyboard.press('Tab')
+  check('Badge is skipped by real Tab', (await activeText(tabPage)) === 'After', await activeText(tabPage))
+  await tabPage.context().close()
+})
+
 // :disabled maps to GrayText in forced colours and aria-disabled does not, so the empty trigger must name it, or it looks live.
 await scenario('MenuButton with no items under forced colours looks disabled', async () => {
   const page = await open('components-menubutton--no-items', { forcedColors: 'active', ready: '.menu-button__trigger' })
@@ -598,6 +643,36 @@ await scenario('MenuButton (real keys)', async () => {
     await activeText(page),
   )
   await page.context().close()
+})
+
+// A menu stays on a 320 px screen with normal text and with 200% text (root font 32 px), from a trigger at the left
+// and at the right edge. The menu picks its side when it opens, so it is reopened after the text size changes.
+await scenario('MenuButton menu stays on a 320 px screen (normal and 200% text, menu open)', async () => {
+  const ids = ['open-light', 'long-labels', 'width-caps-at-screen', 'at-right-edge'].map((name) => `components-menubutton--${name}`)
+  for (const id of ids) {
+    for (const rootPx of [16, 32]) {
+      const page = await open(id, { viewport: { width: 320, height: 700 } })
+      await page.evaluate((px) => (document.documentElement.style.fontSize = `${px}px`), rootPx)
+      const trigger = page.locator('.menu-button__trigger')
+      if (await page.$('[role="menu"]')) {
+        await trigger.click()
+        await settle(page, () => !document.querySelector('[role="menu"]'))
+      }
+      await trigger.click()
+      await page.waitForSelector('[role="menu"]', { timeout: 5000 })
+      const box = await page.evaluate(() => {
+        const menu = document.querySelector('[role="menu"]').getBoundingClientRect()
+        const width = document.documentElement.clientWidth
+        return { left: Math.round(menu.left), right: Math.round(menu.right), width, overflow: document.documentElement.scrollWidth - width }
+      })
+      check(
+        `${id} at root ${rootPx}px: the open menu is inside the screen, no sideways scroll`,
+        box.left >= 0 && box.right <= box.width && box.overflow <= 0,
+        JSON.stringify(box),
+      )
+      await page.context().close()
+    }
+  }
 })
 
 // Escape in a menu inside a dialog closes only the menu: the menu stops the key from reaching the dialog.
@@ -707,6 +782,22 @@ await scenario('Dashboard template at 320 px (real keys)', async () => {
   check('Escape closes the dialog', !(await page.$('dialog[open]')))
   check('focus returns to Actions for Cobalt', (await activeText(page)) === 'Actions for Cobalt', await activeText(page))
   await page.context().close()
+})
+
+// The built Storybook minifies tokens.css (#FFFFFF becomes #fff) and the Colors page reads the computed values, so a
+// contrast function that read only #RRGGBB showed "NaN:1 · Gagal" here while the dev-server story tests passed.
+await scenario('Colors page in the built Storybook shows real contrast ratios', async () => {
+  for (const id of ['foundations-tokens--colors', 'foundations-tokens--colors-dark', 'foundations-tokens--colors-amber']) {
+    const page = await open(id, { ready: '.tokdoc__badge' })
+    const text = await page.evaluate(() => document.querySelector('#storybook-root').innerText)
+    const ratios = text.match(/[\d.]+:1, needs/g) ?? []
+    check(`${id} has no NaN`, !text.includes('NaN'), (text.match(/.{0,20}NaN.{0,20}/) ?? [''])[0])
+    check(`${id} shows a ratio on every contrast card and no Gagal`, ratios.length > 0 && ratios.length === (await page.$$('.tokdoc__badge')).length && !text.includes('Gagal'), `${ratios.length} ratios`)
+    // The value under each swatch, as the sources write it (normalizeHex), not the minified text.
+    const values = await page.$$eval('.tokdoc__card:has(.tokdoc__swatch) p:nth-of-type(2) code', (codes) => codes.map((c) => c.textContent))
+    check(`${id} shows each colour as #RRGGBB`, values.length > 0 && values.every((v) => /^#[0-9A-F]{6}$/.test(v)), values.find((v) => !/^#[0-9A-F]{6}$/.test(v)) ?? '')
+    await page.context().close()
+  }
 })
 
 // A docs page renders many stories at once, so each story must keep its own theme: the theme cannot live

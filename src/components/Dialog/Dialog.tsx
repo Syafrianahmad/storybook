@@ -20,17 +20,19 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
 
 // Left out of the cycle, so never the first or last control: disabled controls (also inside a disabled fieldset,
-// which `:not([disabled])` cannot see), hidden inputs, tabindex below 0 (unselected Tabs tabs), and an unchecked radio
-// whose group has a checked radio (the browser's Tab skips it).
+// which `:not([disabled])` cannot see), hidden inputs, tabindex below 0 (unselected Tabs tabs), controls the person
+// cannot see (`hidden`, `display: none`, `visibility: hidden`, a hidden Tabs panel, a closed `details`), and an unchecked
+// radio whose group has a checked radio (the browser's Tab skips it).
 // ponytail: `[tabindex]` above 0 follows DOM order, not the browser's order. Same-name radios in two forms count as one group.
-// ponytail: a `<div hidden>` placed first in the dialog is not skipped. Upgrade: `el.checkVisibility()`.
+// ponytail: a browser without `checkVisibility` (before Chrome 121, Firefox 125, Safari 17.4) keeps hidden controls in the list.
+const visible = (el: HTMLElement) => !el.checkVisibility || el.checkVisibility({ visibilityProperty: true })
 const focusable = (dialog: HTMLElement) => {
   const all = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)]
   const checkedRadios = new Set(
     all.flatMap((el) => (el instanceof HTMLInputElement && el.type === 'radio' && el.checked && el.name ? [el.name] : [])),
   )
   return all.filter((el) => {
-    if (el.matches(':disabled, input[type="hidden"]') || el.tabIndex < 0) return false
+    if (el.matches(':disabled, input[type="hidden"]') || el.tabIndex < 0 || !visible(el)) return false
     return !(el instanceof HTMLInputElement && el.type === 'radio' && !el.checked && checkedRadios.has(el.name))
   })
 }

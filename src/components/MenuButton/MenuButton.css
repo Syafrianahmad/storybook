@@ -13,13 +13,21 @@
   /* max-content keeps a short menu on one line on wide screens; the cap lets long items wrap on a phone. */
   box-sizing: border-box; /* the cap counts padding and border too, so the menu fits the screen */
   width: max-content;
-  min-width: 10rem;
+  /* min-width wins over max-width, so it is capped too: at 320 px with 200% text 10rem is the whole screen. */
+  min-width: min(10rem, calc(100vw - 2rem));
   max-width: calc(100vw - 2rem);
   padding: var(--cl-space-1);
   border: 1px solid transparent; /* visible only in forced colours; the shadow draws the edge */
   border-radius: var(--cl-radius-panel);
   background: var(--cl-color-surface);
   box-shadow: var(--cl-shadow-overlay);
+}
+
+/* The menu would leave the screen past the trigger's start (a trigger near the right edge): MenuButton adds this when the
+   menu opens, and the menu lines up with the trigger's end instead. */
+.menu-button__menu--end {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
 }
 
 .menu-button__item {

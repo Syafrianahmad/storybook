@@ -11,22 +11,24 @@ const items = [
   { id: 'archive', label: 'Archive' },
 ]
 
-// A button after the menu, so Tab and a click outside have somewhere to go.
 const meta = {
   title: 'Components/MenuButton',
   component: MenuButton,
   tags: ['autodocs'],
   args: { children: 'Actions', items, onSelect: fn() },
-  render: (args) => (
-    <>
-      <MenuButton {...args} />
-      <button type="button">Next</button>
-    </>
-  ),
 } satisfies Meta<typeof MenuButton>
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+// A button after the menu, so Tab and a click outside have somewhere to go. Only the stories that need it show it,
+// so the examples start on "Actions".
+const withNext: Story['render'] = (args) => (
+  <>
+    <MenuButton {...args} />
+    <button type="button">Next</button>
+  </>
+)
 
 // Roles and names: a button that says it opens a menu, and a menu named by that button.
 export const Default: Story = {
@@ -108,6 +110,7 @@ export const TabCloses: Story = {
 
 // A press outside the menu closes it.
 export const ClickOutsideCloses: Story = {
+  render: withNext,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
     await canvas.findByRole('menu')
@@ -119,6 +122,7 @@ export const ClickOutsideCloses: Story = {
 
 // Open in both themes, so the axe gate checks the menu itself in light and dark.
 export const OpenLight: Story = {
+  render: withNext,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
     await canvas.findByRole('menu')
@@ -126,6 +130,7 @@ export const OpenLight: Story = {
 }
 
 export const OpenDark: Story = {
+  render: withNext,
   globals: { theme: 'dark' },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
@@ -275,6 +280,7 @@ export const EmptyIgnoresOpenKeys: Story = {
 
 // Without items there is nothing to open: no empty menu, and the trigger does not claim to be expanded.
 export const NoItems: Story = {
+  render: withNext,
   args: { items: [] },
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole('button', { name: 'Actions' })
@@ -296,6 +302,22 @@ export const LongLabels: Story = {
 }
 
 export const LongLabelsDark: Story = { ...LongLabels, globals: { theme: 'dark' } }
+
+// A trigger at the right edge of the page: the menu lines up with the trigger's end instead, so it stays on screen.
+// check:browser opens it at 320 px with normal and 200% text.
+export const AtRightEdge: Story = {
+  render: (args) => (
+    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <MenuButton {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
+    const box = (await canvas.findByRole('menu')).getBoundingClientRect()
+    await expect(box.right).toBeLessThanOrEqual(document.documentElement.clientWidth)
+    await expect(box.left).toBeGreaterThanOrEqual(0)
+  },
+}
 
 // The menu box, padding and border included, never wider than the screen less the 2rem gutter in its max-width.
 // A label longer than any screen makes the cap apply at every viewport width the test browser has.

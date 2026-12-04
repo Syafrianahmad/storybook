@@ -15,6 +15,10 @@ export type TabsProps = {
   onChange?: (id: string) => void
 }
 
+// Controls a panel can hold. A panel with one of them is not a tab stop itself (WAI-ARIA tabs pattern).
+const CONTROL =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [contenteditable], [tabindex]:not([tabindex="-1"])'
+
 // Roving tabindex: only the selected tab is a tab stop, arrow keys move between tabs.
 // Selection follows focus, which suits panels that are already loaded.
 export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps) {
@@ -27,6 +31,19 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
   const selectedIndex = items.findIndex((item) => item.id === selected)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const listRef = useRef<HTMLDivElement>(null)
+  const panelRefs = useRef<(HTMLDivElement | null)[]>([])
+
+  // A panel of text gets tabindex 0, so it can be reached and scrolled; a panel that holds a control does not, so Tab
+  // goes from the tab straight to that control. Set on the element, after each render, because the content is any node.
+  // Server HTML has no tabindex on the panels until this runs.
+  // ponytail: a control that the content adds later by itself (its own state, not new items) is not seen until Tabs renders again.
+  useLayoutEffect(() => {
+    for (const panel of panelRefs.current) {
+      if (!panel) continue
+      if (panel.querySelector(CONTROL)) panel.removeAttribute('tabindex')
+      else panel.tabIndex = 0
+    }
+  })
 
   // Which edges have tabs scrolled out of view, so the list can fade them.
   const [more, setMore] = useState({ start: false, end: false })
@@ -113,14 +130,16 @@ export function Tabs({ label, items, value, defaultValue, onChange }: TabsProps)
           </button>
         ))}
       </div>
-      {items.map((item) => (
+      {items.map((item, index) => (
         <div
           key={item.id}
+          ref={(element) => {
+            panelRefs.current[index] = element
+          }}
           role="tabpanel"
           id={panelId(item.id)}
           aria-labelledby={tabId(item.id)}
           hidden={item.id !== selected}
-          tabIndex={0}
           className="tabs__panel"
         >
           {item.content}
