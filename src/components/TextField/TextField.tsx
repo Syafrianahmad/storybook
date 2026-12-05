@@ -3,8 +3,11 @@ import { Field } from './Field'
 import './TextField.css'
 
 export type TextFieldProps = ComponentPropsWithRef<'input'> & {
+  /** The visible label. It is the accessible name. */
   label: string
+  /** Help text under the label. Read as the description, before the error. */
   hint?: string
+  /** Shown under the field and marks it invalid. The consumer decides when, usually after blur. */
   error?: string
   /** Text read after the label when the field is required. Default '(required)'; translate it here. */
   requiredLabel?: string

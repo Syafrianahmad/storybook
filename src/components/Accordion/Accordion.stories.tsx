@@ -51,9 +51,10 @@ export const OneOpen: Story = {
   },
 }
 
-export const DefaultDark: Story = { globals: { theme: 'dark' } }
+export const DefaultDark: Story = { tags: ['!dev', '!autodocs'], globals: { theme: 'dark' } }
 
 export const OneOpenDark: Story = {
+  tags: ['!dev', '!autodocs'],
   globals: { theme: 'dark' },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByText('What is it?'))

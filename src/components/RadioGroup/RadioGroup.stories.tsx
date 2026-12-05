@@ -62,9 +62,9 @@ export const Controlled: Story = {
 }
 
 // Same states in both themes, so the axe gate checks the group in light and dark.
-export const SecondChecked: Story = { args: { defaultValue: 'sms' } }
+export const SecondChecked: Story = { tags: ['!dev', '!autodocs'], args: { defaultValue: 'sms' } }
 
-export const DefaultDark: Story = { globals: { theme: 'dark' } }
+export const DefaultDark: Story = { tags: ['!dev', '!autodocs'], globals: { theme: 'dark' } }
 
 export const SecondCheckedDark: Story = { args: { defaultValue: 'sms' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
@@ -216,6 +216,7 @@ export const ErrorClearsOnFocus: Story = {
 const unbroken = 'Abcdefghij'.repeat(6)
 
 export const LongText: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { label: unbroken, items: [{ value: 'long', label: unbroken }, ...items] },
   render: (args) => (
     <div data-testid="narrow" style={{ width: 240 }}>

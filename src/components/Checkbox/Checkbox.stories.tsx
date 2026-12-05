@@ -78,7 +78,7 @@ export const Checked: Story = {
   },
 }
 
-export const DefaultDark: Story = { globals: { theme: 'dark' } }
+export const DefaultDark: Story = { tags: ['!dev', '!autodocs'], globals: { theme: 'dark' } }
 
 export const CheckedDark: Story = { args: { defaultChecked: true }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
@@ -99,6 +99,7 @@ export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' }, ta
 
 // Disabled and checked: the drawn check shows the value, and a click does not clear it.
 export const DisabledChecked: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { disabled: true, defaultChecked: true },
   play: async ({ canvas }) => {
     const box = canvas.getByRole('checkbox', { name: label })
@@ -225,6 +226,7 @@ export const ErrorClearsOnFocus: Story = {
 const unbroken = 'Abcdefghij'.repeat(6)
 
 export const LongText: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { label: unbroken },
   render: (args) => (
     <div data-testid="narrow" style={{ width: 240 }}>

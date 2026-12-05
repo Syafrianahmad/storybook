@@ -36,9 +36,11 @@ type NamingProps =
     }
 
 export type BadgeProps = SpanProps & {
+  /** The colour, icon and hidden status word. Default `info`. */
   variant?: BadgeVariant
   /** Visually hidden status label read before the badge text. Defaults to 'Info', 'Success', or 'Danger'; pass '' when the text already states the status. */
   variantLabel?: string
+  /** The short status text, such as "Published". Keep it to a word or two. */
   children: ReactNode
 } & NamingProps
 

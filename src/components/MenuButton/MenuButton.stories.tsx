@@ -51,6 +51,7 @@ export const Default: Story = {
 // Keyboard: ArrowDown on the trigger opens the menu on its first item. Arrows, Home and End move between items
 // and wrap at the ends. Escape closes it and gives focus back to the trigger.
 export const Keyboard: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole('button', { name: 'Actions' })
     await userEvent.tab()
@@ -128,6 +129,7 @@ export const ClickOutsideCloses: Story = {
 
 // Open in both themes, so the axe gate checks the menu itself in light and dark.
 export const OpenLight: Story = {
+  tags: ['!dev', '!autodocs'],
   render: withNext,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
@@ -136,6 +138,7 @@ export const OpenLight: Story = {
 }
 
 export const OpenDark: Story = {
+  tags: ['!dev', '!autodocs'],
   render: withNext,
   globals: { theme: 'dark' },
   play: async ({ canvas }) => {
@@ -154,9 +157,9 @@ function MenuInDialogDemo(args: MenuButtonProps) {
   )
 }
 
-// Opens a modal on render, which would cover the whole Docs page; keep it in the sidebar and tests, out of Docs.
+// Opens a modal on render, which would cover the whole Docs page: a test only, out of the sidebar and Docs.
 export const MenuInDialog: Story = {
-  tags: ['!autodocs'],
+  tags: ['!dev', '!autodocs'],
   render: (args) => <MenuInDialogDemo {...args} />,
   play: async ({ canvas, canvasElement }) => {
     const dialog = canvasElement.querySelector('dialog')
@@ -320,6 +323,7 @@ export const LongLabelsDark: Story = { ...LongLabels, globals: { theme: 'dark' }
 // A trigger at the right edge of the page: the menu lines up with the trigger's end instead, so it stays on screen.
 // check:browser opens it at 320 px with normal and 200% text.
 export const AtRightEdge: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => (
     <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
       <MenuButton {...args} />

@@ -122,4 +122,4 @@ export const Default: Story = {
   },
 }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

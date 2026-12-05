@@ -2,16 +2,25 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import type { KeyboardEvent, ReactNode } from 'react'
 import './Tabs.css'
 
-export type TabItem = { id: string; label: string; content: ReactNode }
+export type TabItem = {
+  /** Unique in the list. `value`, `defaultValue` and `onChange` name a tab by this id. */
+  id: string
+  /** The tab's text, and its accessible name. */
+  label: string
+  /** The panel shown when the tab is selected. */
+  content: ReactNode
+}
 
 export type TabsProps = {
   /** Names the tab list for screen readers. */
   label: string
+  /** The tabs, in order. */
   items: TabItem[]
   /** Id of the selected tab. Set it to control selection: then a change only moves the tab when the app updates `value`. */
   value?: string
   /** Id of the tab selected first, when `value` is not set. Defaults to the first item. */
   defaultValue?: string
+  /** Called with the id of the tab the person selects, by click or arrow key. */
   onChange?: (id: string) => void
 }
 

@@ -43,7 +43,7 @@ export const Default: Story = {
   },
 }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // An error marks the select invalid, joins its description after the hint, and is announced as an alert.
 export const WithError: Story = {
@@ -70,7 +70,7 @@ export const WithError: Story = {
   },
 }
 
-export const WithErrorDark: Story = { ...WithError, globals: { theme: 'dark' } }
+export const WithErrorDark: Story = { ...WithError, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // The error slot is always there, as in TextField: an error appearing does not move what is below.
 export const ErrorKeepsLayout: Story = {
@@ -104,7 +104,7 @@ export const Disabled: Story = {
   },
 }
 
-export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' } }
+export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // A long option never runs under the arrow or past a 320 px screen.
 export const LongOption: Story = {

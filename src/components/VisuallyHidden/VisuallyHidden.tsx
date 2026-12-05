@@ -1,7 +1,11 @@
 import type { ComponentPropsWithRef } from 'react'
 import './VisuallyHidden.css'
 
-export type VisuallyHiddenProps = ComponentPropsWithRef<'span'>
+/** The props of a native `<span>`. Give it an `id` so aria-labelledby or aria-describedby can point at it. */
+export type VisuallyHiddenProps = ComponentPropsWithRef<'span'> & {
+  /** The text screen readers read. Text only: never a focusable control. */
+  children?: ComponentPropsWithRef<'span'>['children']
+}
 
 /**
  * Text that screen readers read and the screen does not show: a name for an icon-only control, a caption, a count.

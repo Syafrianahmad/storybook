@@ -15,7 +15,7 @@ type Story = StoryObj<typeof meta>
 // Overview: the starting data, with no play, no interaction and no focus. Default runs the journey below on load, so it shows the state after it.
 export const Overview: Story = {}
 
-export const OverviewDark: Story = { ...Overview, globals: { theme: 'dark' } }
+export const OverviewDark: Story = { ...Overview, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // One journey through the template, in the order a person takes it. Roles, names, text and focus only.
 // These checks do not prove what a screen reader announces: manual-checks.md covers that.
@@ -214,6 +214,6 @@ const dashboardContract: Story['play'] = async ({ canvas, canvasElement }) => {
   await expect(canvas.queryByRole('dialog')).toBeNull()
 }
 
-export const Default: Story = { play: dashboardContract }
+export const Default: Story = { tags: ['!dev', '!autodocs'], play: dashboardContract }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

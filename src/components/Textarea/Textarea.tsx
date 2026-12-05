@@ -6,7 +6,11 @@ import '../TextField/TextField.css'
 import './Textarea.css'
 
 export type TextareaProps = ComponentPropsWithRef<'textarea'> & {
+  /** The height in lines. Default 4. People can make it taller by dragging its corner. */
+  rows?: number
+  /** The visible label. It is the accessible name. */
   label: string
+  /** Help text under the label. Read as the description, before the counter and the error. */
   hint?: string
   /** Shown under the field and marks it invalid. The consumer decides when, usually after blur. */
   error?: string

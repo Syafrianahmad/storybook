@@ -1,9 +1,17 @@
 import type { ReactNode } from 'react'
 import './Accordion.css'
 
-export type AccordionItem = { id: string; title: string; content: ReactNode }
+export type AccordionItem = {
+  /** Unique in the list. React's key for the section. */
+  id: string
+  /** The text of the `<summary>` that shows and hides the panel. */
+  title: string
+  /** The panel, shown when the section is open. */
+  content: ReactNode
+}
 
 export type AccordionProps = {
+  /** The sections, in order. Every section starts closed, and any number can be open at once. */
   items: AccordionItem[]
 }
 

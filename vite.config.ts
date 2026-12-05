@@ -18,7 +18,7 @@ export default defineConfig({
   test: {
     projects: [{
       extends: true,
-      test: { name: 'tokens', include: ['src/tokens/**/*.test.ts'], environment: 'node' },
+      test: { name: 'tokens', include: ['src/tokens/**/*.test.ts', 'src/docs/**/*.test.ts'], environment: 'node' },
     }, {
       extends: true,
       plugins: [

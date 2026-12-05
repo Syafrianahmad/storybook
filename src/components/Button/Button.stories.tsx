@@ -89,6 +89,7 @@ export const ForwardsRef: Story = {
 
 // A label with no spaces must wrap, not overflow the page. The column is 320 px, or the screen if narrower.
 export const LongLabel: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { children: 'A'.repeat(60) },
   render: (args) => (
     <div style={{ width: 'min(320px, 100%)' }}>
@@ -101,7 +102,7 @@ export const LongLabel: Story = {
 }
 
 // Same stories in the dark theme, so the axe gate checks contrast in both.
-export const PrimaryDark: Story = { globals: { theme: 'dark' } }
+export const PrimaryDark: Story = { tags: ['!dev', '!autodocs'], globals: { theme: 'dark' } }
 
 export const SecondaryDark: Story = { args: { variant: 'secondary' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 

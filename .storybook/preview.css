@@ -11,3 +11,65 @@ body {
   color: var(--cl-color-text);
   font-family: var(--cl-font-sans);
 }
+
+/* Docs pages: the page, its headings, text and tables in the library's tokens, so they follow the Theme toolbar (the
+   decorator sets data-theme on <html> in docs mode). Storybook's own classes, so the selectors are its .sbdocs ones. */
+.sbdocs.sbdocs-wrapper {
+  background: var(--cl-color-bg);
+  color: var(--cl-color-text);
+}
+
+.sbdocs.sbdocs-content :is(h1, h2, h3, h4, p, li, td, th) {
+  color: var(--cl-color-text);
+  font-family: var(--cl-font-sans);
+}
+
+.sbdocs.sbdocs-content h1 {
+  font-size: var(--cl-text-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.sbdocs.sbdocs-content h2 {
+  border-color: var(--cl-color-divider);
+  font-size: var(--cl-text-xl);
+  font-weight: 600;
+}
+
+.sbdocs.sbdocs-content h3 {
+  font-size: var(--cl-text-lg);
+  font-weight: 600;
+}
+
+.sbdocs.sbdocs-content :is(p, li) {
+  font-size: var(--cl-text-md);
+  line-height: 1.6;
+}
+
+.sbdocs.sbdocs-content a {
+  color: var(--cl-color-accent);
+}
+
+.sbdocs.sbdocs-content code {
+  font-family: var(--cl-font-mono);
+}
+
+/* The props table (ArgsTable) and the story frames. */
+.sbdocs.sbdocs-content .docblock-argstable,
+.sbdocs.sbdocs-content .docblock-argstable :is(th, td, span, div, button) {
+  font-family: var(--cl-font-sans);
+}
+
+.sbdocs.sbdocs-content .docblock-argstable-body > tr > td {
+  background: var(--cl-color-surface);
+  color: var(--cl-color-text);
+}
+
+.sbdocs.sbdocs-content .docblock-argstable-head th {
+  color: var(--cl-color-text-muted);
+}
+
+.sbdocs.sbdocs-content .sb-story,
+.sbdocs.sbdocs-content .docs-story {
+  background: var(--cl-color-surface);
+}
