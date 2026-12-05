@@ -15,11 +15,9 @@ const OUT = 'src/tokens/token-usage.json'
 
 // Tokens that nothing uses yet, kept on purpose, as `'--cl-name': 'reason'`. Each needs a reason; the check fails for
 // any other unused token, and for an entry here that something has started to use (then the entry is stale). Reported,
-// never deleted by a script. (chart-4 and space-16 were removed by the owner's decision on 2026-12-05.)
-const KEPT_UNUSED = {
-  '--cl-font-display':
-    'Kept on purpose: since stage 12 every h1 is Instrument Sans 600, so no component or template uses the serif. Whether to delete it is the owner\'s decision.',
-}
+// never deleted by a script. Empty: chart-4 and space-16 (2026-12-05) and the display serif (stage 13) were removed by
+// the owner's decision.
+const KEPT_UNUSED = {}
 
 const read = (path) => readFileSync(path, 'utf8')
 const tokensIn = (text) => [...text.matchAll(/var\((--cl-[\w-]+)/g)].map((match) => match[1])

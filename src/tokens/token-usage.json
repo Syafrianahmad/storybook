@@ -4,6 +4,7 @@
     "--cl-color-bg": {
       "components": [
         "Button",
+        "Combobox",
         "MenuButton",
         "Select",
         "Switch",
@@ -18,6 +19,7 @@
         "Alert",
         "Badge",
         "Button",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "Select",
@@ -35,6 +37,7 @@
         "Accordion",
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -54,6 +57,7 @@
       "components": [
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -82,6 +86,7 @@
       "components": [
         "Button",
         "Checkbox",
+        "Combobox",
         "MenuButton",
         "RadioGroup",
         "Select",
@@ -98,6 +103,7 @@
         "Badge",
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -126,6 +132,7 @@
         "Badge",
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -152,6 +159,7 @@
         "Badge",
         "Button",
         "Checkbox",
+        "Combobox",
         "RadioGroup",
         "Select",
         "TextField",
@@ -242,6 +250,7 @@
     },
     "--cl-shadow-overlay": {
       "components": [
+        "Combobox",
         "Dialog",
         "MenuButton"
       ],
@@ -254,6 +263,7 @@
         "Badge",
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -275,10 +285,6 @@
         "Dashboard"
       ]
     },
-    "--cl-font-display": {
-      "components": [],
-      "templates": []
-    },
     "--cl-text-xs": {
       "components": [
         "Badge"
@@ -290,6 +296,7 @@
     "--cl-text-sm": {
       "components": [
         "Checkbox",
+        "Combobox",
         "RadioGroup",
         "Select",
         "Switch",
@@ -308,6 +315,7 @@
         "Alert",
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -355,6 +363,7 @@
         "Accordion",
         "Badge",
         "Checkbox",
+        "Combobox",
         "MenuButton",
         "RadioGroup",
         "Select",
@@ -370,6 +379,7 @@
     "--cl-space-2": {
       "components": [
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -390,6 +400,7 @@
         "Alert",
         "Badge",
         "Checkbox",
+        "Combobox",
         "MenuButton",
         "RadioGroup",
         "Switch",
@@ -404,6 +415,7 @@
       "components": [
         "Accordion",
         "Alert",
+        "Combobox",
         "Dialog",
         "Select",
         "TextField",
@@ -444,6 +456,7 @@
         "Alert",
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -462,6 +475,7 @@
     "--cl-radius-panel": {
       "components": [
         "Accordion",
+        "Combobox",
         "MenuButton"
       ],
       "templates": []
@@ -486,6 +500,7 @@
         "Accordion",
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -505,6 +520,7 @@
       "components": [
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "RadioGroup",
         "Select",
@@ -527,6 +543,7 @@
     "--cl-motion-exit": {
       "components": [
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -551,6 +568,7 @@
         "Alert",
         "Button",
         "Checkbox",
+        "Combobox",
         "Dialog",
         "MenuButton",
         "RadioGroup",
@@ -568,7 +586,5 @@
       "templates": []
     }
   },
-  "kept": {
-    "--cl-font-display": "Kept on purpose: since stage 12 every h1 is Instrument Sans 600, so no component or template uses the serif. Whether to delete it is the owner's decision."
-  }
+  "kept": {}
 }

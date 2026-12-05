@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Alert } from '../components/Alert/Alert'
 import { Button } from '../components/Button/Button'
 import { Checkbox } from '../components/Checkbox/Checkbox'
+import { Combobox } from '../components/Combobox/Combobox'
 import { MenuButton } from '../components/MenuButton/MenuButton'
 import { RadioGroup } from '../components/RadioGroup/RadioGroup'
 import { Select } from '../components/Select/Select'
@@ -83,6 +84,19 @@ const COMPONENTS: [name: string, render: () => ReactNode][] = [
         <option value="Asia/Jakarta">Jakarta (UTC+7)</option>
         <option value="Europe/Amsterdam">Amsterdam (UTC+1)</option>
       </Select>
+    ),
+  ],
+  [
+    'Combobox',
+    () => (
+      <Combobox
+        label="Office city"
+        defaultValue="jkt"
+        options={[
+          { value: 'jkt', label: 'Jakarta' },
+          { value: 'ams', label: 'Amsterdam' },
+        ]}
+      />
     ),
   ],
   [
@@ -310,6 +324,23 @@ export const Default: Story = {
       const control = box(side('Select', direction).querySelector('.select__control'))
       const arrow = box(side('Select', direction).querySelector('.select__arrow'))
       await expect(arrow.left - control.left < control.right - arrow.right).toBe(nearLeft)
+    }
+
+    // Combobox: the arrow button at the end, and the open list lined up with the field's start edge (the right one in
+    // right-to-left), the highlight bar on that edge too.
+    for (const [direction, nearLeft] of [['ltr', false], ['rtl', true]] as const) {
+      const input = within(side('Combobox', direction)).getByRole('combobox')
+      const field = box(input)
+      const arrow = box(side('Combobox', direction).querySelector('.combobox__toggle'))
+      await expect(arrow.left - field.left < field.right - arrow.right).toBe(nearLeft)
+      await userEvent.click(input)
+      await userEvent.keyboard('{ArrowDown}')
+      const list = box(within(side('Combobox', direction)).getByRole('listbox'))
+      await expect(Math.abs(direction === 'rtl' ? list.right - field.right : list.left - field.left)).toBeLessThan(2)
+      const active = document.getElementById(input.getAttribute('aria-activedescendant')!)!
+      await expect(getComputedStyle(active)[direction === 'rtl' ? 'borderRightWidth' : 'borderLeftWidth']).toBe('3px')
+      await userEvent.keyboard('{Escape}')
+      await expect(input).toHaveAttribute('aria-expanded', 'false')
     }
 
     // Tabs: the first tab is on the right in right-to-left.

@@ -31,7 +31,7 @@ const ONE_WORD = {
 }
 
 const BUTTONS = new Set(['Button', 'button', 'MenuButton'])
-const FIELDS = new Set(['TextField', 'Textarea', 'Select', 'Checkbox', 'Switch', 'RadioGroup'])
+const FIELDS = new Set(['TextField', 'Textarea', 'Select', 'Combobox', 'Checkbox', 'Switch', 'RadioGroup'])
 
 const tsxFiles = (root) =>
   readdirSync(root, { withFileTypes: true }).flatMap((entry) => {

@@ -75,8 +75,8 @@ try {
         writeFileSync(
           join(consumer, 'consumer.tsx'),
           `import { createRef } from 'react'
-import { Accordion, Alert, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Select, Switch, Table, Tabs, Textarea, TextField, VisuallyHidden } from '${pkg.name}'
-import type { SelectProps, SwitchProps, TextareaProps } from '${pkg.name}'
+import { Accordion, Alert, Badge, Button, Checkbox, Combobox, Dialog, MenuButton, RadioGroup, Select, Switch, Table, Tabs, Textarea, TextField, VisuallyHidden } from '${pkg.name}'
+import type { ComboboxOption, ComboboxProps, SelectProps, SwitchProps, TextareaProps } from '${pkg.name}'
 import type { AlertProps, TableColumn, TableProps, TableSort, VisuallyHiddenProps } from '${pkg.name}'
 import type { AccordionItem, BadgeProps, ButtonProps, CheckboxProps, DialogProps, MenuItem, RadioGroupProps, RadioItem, TabItem, TabsProps, TextFieldProps } from '${pkg.name}'
 
@@ -99,6 +99,8 @@ const alert: AlertProps = { role: 'alert', variant: 'warning', title: 'Low stora
 const hidden: VisuallyHiddenProps = { children: 'Close' }
 const select: SelectProps = { label: 'Day', hint: 'hint', error: 'error', required: true, requiredLabel: '(wajib)', defaultValue: 'mon' }
 const textarea: TextareaProps = { label: 'Note', rows: 3, maxLength: 80, showCount: true, countLabel: (n: number) => n + ' left', error: 'error' }
+const zones: ComboboxOption[] = [{ value: 'Asia/Jakarta', label: 'Jakarta' }, { value: 'Asia/Tokyo', label: 'Tokyo', disabled: true }]
+const combobox: ComboboxProps = { label: 'Time zone', options: zones, hint: 'hint', error: 'error', required: true, requiredLabel: '(wajib)', name: 'zone', value: 'Asia/Jakarta', onChange: (value: string) => value, resultsLabel: (n: number) => n + ' hasil' }
 const toggle: SwitchProps = { label: 'Weekly summary', hint: 'hint', defaultChecked: true }
 // ref is a plain prop in React 19. If the typings dropped it, these lines would stop compiling.
 const badgeRef = createRef<HTMLSpanElement>()
@@ -124,6 +126,7 @@ export const tree = (
     <Select {...select} ref={createRef<HTMLSelectElement>()}><option value="mon">Monday</option></Select>
     <Textarea {...textarea} ref={createRef<HTMLTextAreaElement>()} />
     <Switch {...toggle} ref={createRef<HTMLInputElement>()} />
+    <Combobox {...combobox} />
   </>
 )
 
@@ -187,7 +190,7 @@ export const badAlert = <Alert role="banner">x</Alert>
 import { fileURLToPath } from 'node:url'
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
-import { Accordion, Alert, Badge, Button, Checkbox, Dialog, MenuButton, RadioGroup, Select, Switch, Table, Tabs, Textarea, TextField, VisuallyHidden } from '${pkg.name}'
+import { Accordion, Alert, Badge, Button, Checkbox, Combobox, Dialog, MenuButton, RadioGroup, Select, Switch, Table, Tabs, Textarea, TextField, VisuallyHidden } from '${pkg.name}'
 
 const css = (path) => readFileSync(fileURLToPath(import.meta.resolve('${pkg.name}/' + path)), 'utf8')
 let hidden = false
@@ -212,6 +215,7 @@ console.log(JSON.stringify({
   vh: renderToString(h(VisuallyHidden, null, 'Close')),
   select: renderToString(h(Select, { label: 'Day', error: 'Pick one', defaultValue: 'b' }, h('option', { value: 'a' }, 'A'), h('option', { value: 'b' }, 'B'))),
   textarea: renderToString(h(Textarea, { label: 'Note', maxLength: 20, showCount: true, defaultValue: 'Hello' })),
+  combobox: renderToString(h(Combobox, { label: 'Time zone', name: 'zone', defaultValue: 'b', options: [{ value: 'a', label: 'Amsterdam' }, { value: 'b', label: 'Berlin' }] })),
   toggle: renderToString(h(Switch, { label: 'Weekly summary', defaultChecked: true })),
   tokens: css('tokens.css'),
   styles: css('index.css'),
@@ -235,6 +239,7 @@ console.log(JSON.stringify({
         check('Select renders a labelled native select, marked invalid, with its options', out.select.includes('<select') && out.select.includes('<label') && out.select.includes('aria-invalid="true"') && out.select.includes('<option value="b" selected=""'))
         check('Textarea renders a native textarea with maxlength, its count and an empty polite status', out.textarea.includes('<textarea') && out.textarea.includes('maxLength="20"') && out.textarea.includes('15 characters left') && out.textarea.includes('role="status"></span>'))
         check('Switch renders a native checkbox with role switch, checked, named by its label', out.toggle.includes('type="checkbox"') && out.toggle.includes('role="switch"') && out.toggle.includes('checked=""') && out.toggle.includes('Weekly summary') && !/>\s*(On|Off)\s*</.test(out.toggle))
+        check('Combobox renders a labelled text field with role combobox, a closed listbox it controls, and the chosen value for the form', out.combobox.includes('role="combobox"') && out.combobox.includes('aria-autocomplete="list"') && out.combobox.includes('aria-expanded="false"') && out.combobox.includes('role="listbox"') && out.combobox.includes('value="Berlin"') && out.combobox.includes('type="hidden" name="zone" value="b"'))
         check('index.css holds the visually-hidden class', out.styles.includes('.visually-hidden'))
         check('tokens.css resolves through exports and holds the tokens', out.tokens.includes('--cl-color-accent'))
         check('index.css resolves through exports and holds the component styles', out.styles.includes('.btn'))

@@ -47,6 +47,7 @@ const componentMotion = [
   ['Tabs', 'The underline slides and stretches to the chosen tab (translateX, scaleX)', 'motion-enter', 'ease-out', 'Jumps to the tab'],
   ['Dialog', 'Opens from 96% with a fade, closes to 96% with a fade; the backdrop fades', 'motion-enter / motion-exit', 'ease-out / ease-in', 'Fade only'],
   ['MenuButton', 'The menu fades in and drops 4px into place (opacity, translateY)', 'motion-exit', 'ease-out', 'Fade only'],
+  ['Combobox', 'The list fades in and drops 4px into place (opacity, translateY); the arrow turns (transform)', 'motion-exit', 'ease-out', 'Fade only; the arrow turns at once'],
   ['Accordion', 'The content grows to its height, the chevron turns (block-size, transform)', 'motion-enter', 'ease-out', 'Opens at once; the chevron turns at once'],
   ['Badge', 'Nothing moves', '—', '—', '—'],
 ] as const

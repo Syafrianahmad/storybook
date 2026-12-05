@@ -30,7 +30,7 @@ function TypographyDocs() {
   return (
     <TokenPage
       title="Typography"
-      intro="Two families in use, a display serif that is kept but no longer used, and a seven-step scale. Sizes are in rem, so they follow the browser's base font size."
+      intro="Two families and a seven-step scale. Sizes are in rem, so they follow the browser's base font size."
       toc={['When to use which', 'Families', 'Scale']}
     >
       <TokenSection title="When to use which">
@@ -71,26 +71,6 @@ function TypographyDocs() {
               <TokenTools name={name} />
             </li>
           ))}
-          <li className="tokdoc__card">
-            <p>
-              <code>--cl-font-display</code>
-            </p>
-            <p
-              className="tokdoc__sample-text"
-              style={{
-                fontFamily: 'var(--cl-font-display)',
-                fontSize: 'clamp(2rem, 8vw, var(--cl-text-2xl))',
-                fontWeight: 700,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              Dashboard
-            </p>
-            <p>
-              <code>{tokens['cl-font-display']}</code>
-            </p>
-            <TokenTools name="cl-font-display" />
-          </li>
         </ul>
       </TokenSection>
       <TokenSection title="Scale">

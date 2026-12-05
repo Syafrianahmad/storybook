@@ -84,9 +84,22 @@ function PairSample({ fg, bg, values }: { fg: string; bg: string; values: Record
 }
 
 // Every pair of pairs.ts in one table: the colours that sit on top down the side, the backgrounds across, and in each
-// cell of a checked pair its ratio in this theme and Pass or Fail. A cell with no pair says "Not checked": that pairing
+// cell of a checked pair a sample, its ratio in this theme and a tick (Pass) or a cross (Fail). A cell with no pair says "Not checked": that pairing
 // may fall short. Text pairs need 4.5:1; non-text pairs (borders, the focus ring, chart series) need 3:1.
 const shortName = (token: string) => token.replace(/^color-/, '')
+// A name that may break after its hyphens ("accent-" over "hover"), so the column is as narrow as its cells. <wbr> adds
+// no text: a screen reader still reads the whole name.
+const breakable = (token: string) =>
+  shortName(token)
+    .split('-')
+    .flatMap((part, index) => (index === 0 ? [part] : [<wbr key={index} />, `-${part}`]))
+
+// A tick for Pass and a cross for Fail: two shapes, not only two colours. The word is there for screen readers.
+const ResultIcon = ({ pass }: { pass: boolean }) => (
+  <svg className="tokdoc__matrix-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <path d={pass ? 'M3 8.5 6.5 12 13 4.5' : 'M4 4l8 8M12 4l-8 8'} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
 const textRows = [...new Set(pairs.filter(([, , min]) => min === TEXT).map(([fg]) => fg))]
 const nonTextRows = [...new Set(pairs.filter(([, , min]) => min !== TEXT).map(([fg]) => fg))]
 const matrixColumns = [...new Set(pairs.map(([, bg]) => bg))]
@@ -103,7 +116,7 @@ function MatrixGroup({ label, rows, min, values }: { label: string; rows: string
       {rows.map((fg) => (
         <tr key={fg}>
           <th scope="row">
-            <code>{shortName(fg)}</code>
+            <code>{breakable(fg)}</code>
           </th>
           {matrixColumns.map((bg) => {
             const pair = pairs.find(([pairFg, pairBg, pairMin]) => pairFg === fg && pairBg === bg && pairMin === min)
@@ -126,8 +139,11 @@ function MatrixGroup({ label, rows, min, values }: { label: string; rows: string
                     <span className="tokdoc__matrix-sample" aria-hidden="true" style={{ borderColor: `var(--cl-${fg})`, background: `var(--cl-${bg})` }} />
                   )}
                   {/* Rounded down, so 4.499 never reads as 4.50. */}
-                  <span>{shownRatio(raw)}:1</span>
-                  <span className={pass ? 'tokdoc__badge tokdoc__badge--pass' : 'tokdoc__badge tokdoc__badge--fail'}>{pass ? 'Pass' : 'Fail'}</span>
+                  <span className={pass ? 'tokdoc__matrix-result' : 'tokdoc__matrix-result tokdoc__matrix-result--fail'}>
+                    {shownRatio(raw)}:1
+                    <ResultIcon pass={pass} />
+                    <VisuallyHidden>{pass ? 'Pass' : 'Fail'}</VisuallyHidden>
+                  </span>
                 </span>
               </td>
             )
@@ -156,7 +172,7 @@ function ContrastMatrix({ values }: { values: Record<string, string> }) {
               <td />
               {matrixColumns.map((bg) => (
                 <th key={bg} scope="col">
-                  <code>{shortName(bg)}</code>
+                  <code>{breakable(bg)}</code>
                 </th>
               ))}
             </tr>

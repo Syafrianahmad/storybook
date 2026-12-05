@@ -36,8 +36,21 @@
         "text": "Next",
         "files": [
           "components/Checkbox/Checkbox.stories.tsx",
+          "components/Combobox/Combobox.stories.tsx",
           "components/MenuButton/MenuButton.stories.tsx",
           "components/RadioGroup/RadioGroup.stories.tsx"
+        ]
+      },
+      {
+        "text": "Use Tokyo",
+        "files": [
+          "components/Combobox/Combobox.stories.tsx"
+        ]
+      },
+      {
+        "text": "Save",
+        "files": [
+          "components/Combobox/Combobox.stories.tsx"
         ]
       },
       {

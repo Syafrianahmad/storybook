@@ -1,6 +1,6 @@
 # Rules for AI agents and contributors
 
-An accessible React component library (Button, TextField, Tabs, Dialog, Checkbox, RadioGroup, Accordion, MenuButton, Badge, Table, Alert, VisuallyHidden, Select, Textarea, Switch), documented in Storybook. Read [CONTEXT.md](../CONTEXT.md) for the vocabulary, then [ARCHITECTURE.md](ARCHITECTURE.md) and [TESTING.md](TESTING.md) before changing code.
+An accessible React component library (Button, TextField, Tabs, Dialog, Checkbox, RadioGroup, Accordion, MenuButton, Badge, Table, Alert, VisuallyHidden, Select, Textarea, Switch, Combobox), documented in Storybook. Read [CONTEXT.md](../CONTEXT.md) for the vocabulary, then [ARCHITECTURE.md](ARCHITECTURE.md) and [TESTING.md](TESTING.md) before changing code.
 
 ## Commands
 

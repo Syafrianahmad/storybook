@@ -49,8 +49,8 @@ describe.each(Object.entries(themes))('%s theme', (_name, selector) => {
   })
 })
 
-// Shape and type tokens are not colours, so they are declared once in :root; the dark block inherits them.
-describe.each(['cl-radius-control', 'cl-radius-panel', 'cl-radius-card', 'cl-radius-pill', 'cl-font-display'])('--%s', (name) => {
+// Shape tokens are not colours, so they are declared once in :root; the dark block inherits them.
+describe.each(['cl-radius-control', 'cl-radius-panel', 'cl-radius-card', 'cl-radius-pill'])('--%s', (name) => {
   it('is declared in :root', () => {
     expect(parseBlock(css, LIGHT)[name]).toBeTruthy()
   })
