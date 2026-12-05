@@ -6,6 +6,7 @@ import { Accordion } from '../components/Accordion/Accordion'
 import { Badge } from '../components/Badge/Badge'
 import { Button } from '../components/Button/Button'
 import { Checkbox } from '../components/Checkbox/Checkbox'
+import { Combobox } from '../components/Combobox/Combobox'
 import { Dialog } from '../components/Dialog/Dialog'
 import { MenuButton } from '../components/MenuButton/MenuButton'
 import { RadioGroup } from '../components/RadioGroup/RadioGroup'
@@ -22,6 +23,12 @@ import { CopyToken, TokenPage, TokenSection } from './TokenDocs'
 // Each row is measured in this page with getBoundingClientRect, on the real components below. Nothing is typed in.
 // `selector` finds the hit area inside the example: for a Checkbox, a Radio and a Switch that is the whole label, since
 // a click anywhere on it changes the control; `inner` is the control alone, shown for comparison.
+const CITIES = [
+  { value: 'ams', label: 'Amsterdam' },
+  { value: 'jkt', label: 'Jakarta' },
+  { value: 'lis', label: 'Lisbon' },
+]
+
 type Spec = { id: string; name: string; selector: string; inner?: string; when?: string }
 
 const SPECS: Spec[] = [
@@ -38,6 +45,9 @@ const SPECS: Spec[] = [
   { id: 'table-sort', name: 'Table sort button', selector: '.table__sort' },
   { id: 'textfield', name: 'TextField input', selector: 'input' },
   { id: 'select', name: 'Select', selector: 'select' },
+  { id: 'combobox', name: 'Combobox input', selector: 'input.combobox__input' },
+  { id: 'combobox-toggle', name: 'Combobox arrow button', selector: '.combobox__toggle' },
+  { id: 'combobox-option', name: 'Combobox options', selector: '[role="option"]', when: 'Open the list to measure them.' },
   { id: 'copy', name: 'Token copy button (Foundations pages)', selector: '.tokdoc__copy-button' },
   { id: 'summary-links', name: 'Error summary links (Settings form)', selector: '.sf__problems a', when: 'Press "Save settings" in the form below with it empty to measure them.' },
 ]
@@ -291,6 +301,15 @@ function TargetDocs() {
                 <option value="nl">Nederlands</option>
               </Select>
             </Example>
+            <Example id="combobox">
+              <Combobox label="City" options={CITIES} />
+            </Example>
+            <Example id="combobox-toggle">
+              <Combobox label="Office" options={CITIES} />
+            </Example>
+            <Example id="combobox-option">
+              <Combobox label="Home city" options={CITIES} />
+            </Example>
             <Example id="copy">
               <CopyToken name="cl-space-4" />
             </Example>
@@ -341,6 +360,10 @@ export const Default: Story = {
 
     await userEvent.click(example('menu-item').getByRole('button', { name: 'Project actions' }))
     await waitFor(() => expect(canvasElement.querySelector('[data-size="menu-item"]')).not.toBeNull())
+    await userEvent.keyboard('{Escape}')
+
+    await userEvent.click(example('combobox-option').getByRole('button', { name: 'Show options' }))
+    await waitFor(() => expect(canvasElement.querySelector('[data-size="combobox-option"]')).not.toBeNull())
     await userEvent.keyboard('{Escape}')
 
     await userEvent.click(example('dialog-close').getByRole('button', { name: 'Open the dialog' }))

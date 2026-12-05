@@ -39,8 +39,11 @@ export function ComponentDocs() {
 
   return (
     <div className="cdocs">
-      <Title />
-      <p className="cdocs__lead">{guide.lead}</p>
+      {/* The title and its lead are one block: the lead belongs to the title, so it sits close under it. */}
+      <header className="cdocs__head">
+        <Title />
+        <p className="cdocs__lead">{guide.lead}</p>
+      </header>
       <Primary />
 
       {variants.length > 0 && (

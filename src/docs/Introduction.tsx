@@ -19,6 +19,10 @@ import './Introduction.css'
 // are checked by `npm run check:intro` (part of `npm run verify`), so the page cannot state stale numbers.
 const CONTRAST_CHECKS = pairs.length * Object.keys(PALETTES).length * 2
 
+// One folder per component, each with its stories: counted from the files, so a new component changes the number.
+const COMPONENTS = Object.keys(import.meta.glob('../components/*/*.stories.tsx')).length
+const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty']
+
 const GITHUB = 'https://github.com/Syafrianahmad/storybook'
 
 // Links open in the Storybook window, not inside the preview frame.
@@ -69,7 +73,7 @@ export function Introduction() {
     <TokenPage
       title="StorybookUI"
       logo={MARK}
-      intro="Fifteen accessible React components. Every key and every ARIA state on the docs pages is proved by a test, in light and dark, and axe checks every story."
+      intro={`${WORDS[COMPONENTS] ?? COMPONENTS} accessible React components. Every key and every ARIA state on the docs pages is proved by a test, in light and dark, and axe checks every story.`}
     >
       <div className="intro__actions">
         <a className="intro__cta intro__cta--primary" href={link('/docs/components-button--docs')} target="_top">
@@ -102,7 +106,7 @@ export function Introduction() {
         <dl className="intro__stats">
           <div>
             <dt>Components</dt>
-            <dd>15</dd>
+            <dd>{COMPONENTS}</dd>
           </div>
           <div>
             <dt>Contrast checks</dt>

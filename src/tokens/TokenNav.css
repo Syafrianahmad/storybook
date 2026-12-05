@@ -75,7 +75,7 @@ details.tokdoc__used p {
 
 .tokdoc__matrix th,
 .tokdoc__matrix td {
-  padding: var(--cl-space-2);
+  padding: var(--cl-space-2) var(--cl-space-1);
   border-block-end: 1px solid var(--cl-color-divider);
   text-align: start;
   vertical-align: top;
@@ -84,7 +84,11 @@ details.tokdoc__used p {
 .tokdoc__matrix thead th {
   vertical-align: bottom;
   font-weight: 600;
-  white-space: nowrap;
+}
+
+/* The first column and the cells' inline start line up with the caption and the group labels. */
+.tokdoc__matrix :is(th, td):first-child {
+  padding-inline-start: var(--cl-space-3);
 }
 
 /* The row headers stay in view while the columns scroll under them. */
@@ -94,7 +98,6 @@ details.tokdoc__used p {
   z-index: 1;
   background: var(--cl-color-surface);
   font-weight: 600;
-  white-space: nowrap;
 }
 
 .tokdoc__matrix .tokdoc__matrix-group th {
@@ -103,18 +106,34 @@ details.tokdoc__used p {
   font-weight: 600;
 }
 
-/* The sample and the ratio on one line, the result under them. */
+/* The sample over the ratio and its tick or cross: narrow, so twelve backgrounds fit across 1280 px. */
 .tokdoc__matrix-cell {
   display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  justify-content: start;
-  gap: var(--cl-space-1) var(--cl-space-2);
+  justify-items: start;
+  gap: var(--cl-space-1);
   white-space: nowrap;
 }
 
-.tokdoc__matrix-cell .tokdoc__badge {
-  grid-column: 1 / -1;
+.tokdoc__matrix-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  color: var(--cl-color-success);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tokdoc__matrix-result--fail {
+  padding-inline: var(--cl-space-1);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-danger-soft);
+  color: var(--cl-color-danger);
+}
+
+.tokdoc__matrix-icon {
+  inline-size: 1em;
+  block-size: 1em;
+  flex: none;
 }
 
 /* Words in the pair's own colours, drawn by ::before and hidden from screen readers, so a pair that fails on purpose
@@ -123,7 +142,7 @@ details.tokdoc__used p {
   display: inline-grid;
   place-items: center;
   inline-size: 2rem;
-  block-size: 1.5rem;
+  block-size: 1.25rem;
   border: 2px solid transparent;
   border-radius: var(--cl-radius-control);
   font-weight: 600;

@@ -57,7 +57,7 @@ export function Field({
   const ids = [hint && hintId, extraDescribedBy, error && errorId, describedBy].filter(Boolean).join(' ')
   return (
     <div className={['tf', frameClassName].filter(Boolean).join(' ')}>
-      <label className="tf__label" htmlFor={controlId}>
+      <label className="tf__label" id={`${controlId}-label`} htmlFor={controlId}>
         {required ? `${label} ${requiredLabel}` : label}
       </label>
       {hint && (

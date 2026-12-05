@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { Accordion } from '../components/Accordion/Accordion'
 import { Button } from '../components/Button/Button'
 import { Checkbox } from '../components/Checkbox/Checkbox'
+import { Combobox } from '../components/Combobox/Combobox'
 import { Dialog } from '../components/Dialog/Dialog'
 import { MenuButton } from '../components/MenuButton/MenuButton'
 import { RadioGroup } from '../components/RadioGroup/RadioGroup'
@@ -156,6 +157,22 @@ const ROWS: Row[] = [
       </Select>
     ),
     missing: { pressed: 'No pressed style: the browser opens its list.' },
+  },
+  {
+    name: 'Combobox',
+    target: 'input',
+    render: ({ disabled, invalid }) => (
+      <Combobox
+        label="Time zone"
+        options={[
+          { value: 'Asia/Jakarta', label: 'Jakarta' },
+          { value: 'Asia/Tokyo', label: 'Tokyo' },
+        ]}
+        disabled={disabled}
+        error={invalid ? 'Choose a time zone from the list.' : undefined}
+      />
+    ),
+    missing: { pressed: 'No pressed style: a field shows focus when clicked, and the arrow button opens the list.' },
   },
   {
     name: 'Textarea',

@@ -257,6 +257,7 @@ const FIRST_STOP = [
   ['components-table--empty', 'Tab'],
   // Stories whose play leaves focus alone, so the first real Tab lands on the control.
   ['components-select--with-error', 'Tab'],
+  ['components-combobox--with-error', 'Tab'],
   ['components-textarea--with-error', 'Tab'],
   ['components-switch--on', 'Tab'],
 ]
@@ -479,6 +480,7 @@ await scenario('Motion per component: transform moves by default, not under redu
     ['Tabs underline', 'components-tabs--default', null, '.tabs__list', '::after', 'transition'],
     ['Dialog', 'components-dialog--open-light', null, 'dialog', null, 'transition'],
     ['MenuButton menu', 'components-menubutton--open-light', null, '.menu-button__menu', null, 'transition'],
+    ['Combobox list', 'components-combobox--default', null, '.combobox__list', null, 'transition'],
     ['Switch knob', 'components-switch--default', (page) => page.locator('.switch__input').click(), '.switch__knob', null, 'transition'],
   ]
   for (const [name, id, act, selector, pseudo, kind] of cases) {
@@ -1835,11 +1837,26 @@ await scenario('Colors page in the built Storybook shows real contrast ratios', 
     return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth, scrolls: box.scrollWidth > box.clientWidth, focusable: box.tabIndex === 0, named: !!box.getAttribute('aria-labelledby') }
   })
   check('Colors at 320 px with 200% text: no sideways page scroll; the matrix scrolls in a focusable, named box', narrow.overflow <= 0 && narrow.scrolls && narrow.focusable && narrow.named, JSON.stringify(narrow))
-  // A link of "On this page" moves to its section.
-  await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Contrast of every checked pair' }).click()
-  const top = await page.evaluate(() => Math.round(document.getElementById('tok-contrast-of-every-checked-pair').getBoundingClientRect().top))
-  check('"On this page" link scrolls its section to the top', top >= 0 && top < 100, `section top ${top}px`)
   await page.context().close()
+  // At 1280 px the whole matrix fits: no scrolling inside its box either (stage 13: compact cells, headers that break at
+  // hyphens, the result as an icon with a hidden Pass or Fail).
+  for (const id of ['foundations-tokens--colors', 'foundations-tokens--colors-dark']) {
+    const wide = await open(id, { ready: '.tokdoc__matrix [data-pair]' })
+    await wide.evaluate(() => document.fonts.ready)
+    const fit = await wide.evaluate(() => {
+      const box = document.querySelector('.tokdoc__matrix-scroll')
+      return { scrollWidth: box.scrollWidth, clientWidth: box.clientWidth }
+    })
+    check(`${id} at 1280 px: the contrast matrix fits its box, no scrolling inside it`, fit.scrollWidth <= fit.clientWidth, JSON.stringify(fit))
+    await wide.context().close()
+  }
+  const links = await open('foundations-tokens--colors', { viewport: { width: 320, height: 700 }, ready: '.tokdoc__matrix' })
+  await links.addStyleTag({ content: 'html { font-size: 200% !important }' })
+
+  await links.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Contrast of every checked pair' }).click()
+  const top = await links.evaluate(() => Math.round(document.getElementById('tok-contrast-of-every-checked-pair').getBoundingClientRect().top))
+  check('"On this page" link scrolls its section to the top', top >= 0 && top < 100, `section top ${top}px`)
+  await links.context().close()
 })
 
 // Docs pages (stage 12): the component docs template, in the library's type and in the toolbar's theme, and readable
@@ -1924,6 +1941,132 @@ await scenario('Tabs overflow hint at 390 px', async () => {
   })
   check('at 390 px a clipped tab list shows the end chevron and no start chevron', !hint.narrow || (hint.end !== 'none' && hint.start === 'none'), JSON.stringify(hint))
   await page.context().close()
+})
+
+// Combobox (stage 13): the keys pressed by a real browser, the polite count after a pause, right to left, and the open
+// list on a 320 px screen with 200% text. The Default story's play leaves the list open on its first option.
+const comboboxState = (page) =>
+  page.evaluate(() => {
+    const input = document.querySelector('[role="combobox"]')
+    const id = input.getAttribute('aria-activedescendant')
+    return {
+      focus: document.activeElement === input,
+      expanded: input.getAttribute('aria-expanded'),
+      active: id ? document.getElementById(id)?.textContent : null,
+      value: input.value,
+      cursor: input.selectionStart,
+      status: document.querySelector('.combobox [role="status"]').textContent,
+    }
+  })
+await scenario('Combobox (real keys)', async () => {
+  const page = await open('components-combobox--default', { ready: '[role="combobox"]' })
+  let seen = await comboboxState(page)
+  check('the list is open on its first option and DOM focus is in the field', seen.expanded === 'true' && seen.active === 'Amsterdam' && seen.focus, JSON.stringify(seen))
+  await page.keyboard.press('Escape')
+  seen = await comboboxState(page)
+  check('Escape closes the list; focus stays in the field', seen.expanded === 'false' && seen.active === null && seen.focus, JSON.stringify(seen))
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  seen = await comboboxState(page)
+  check('ArrowDown opens on the first option, ArrowDown again moves to the next', seen.expanded === 'true' && seen.active === 'Auckland' && seen.focus, JSON.stringify(seen))
+  await page.keyboard.press('Enter')
+  seen = await comboboxState(page)
+  check('Enter chooses the option and closes the list', seen.value === 'Auckland' && seen.expanded === 'false', JSON.stringify(seen))
+  await page.keyboard.press('Home')
+  const home = (await comboboxState(page)).cursor
+  await page.keyboard.press('End')
+  const end = (await comboboxState(page)).cursor
+  check('Home and End move the text cursor', home === 0 && end === 'Auckland'.length, `home ${home}, end ${end}`)
+  await page.keyboard.press('Escape')
+  seen = await comboboxState(page)
+  check('Escape on a closed list clears the field', seen.value === '' && seen.focus, JSON.stringify(seen))
+  await page.keyboard.type('lo')
+  seen = await comboboxState(page)
+  const quiet = seen.status
+  await settle(page, () => document.querySelector('.combobox [role="status"]').textContent !== '', 2000)
+  seen = await comboboxState(page)
+  check('typing filters; the count is said once typing pauses, not at each key', quiet === '' && seen.status === '3 results' && seen.active === null, `at once "${quiet}", later "${seen.status}"`)
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Tab')
+  seen = await comboboxState(page)
+  check('Tab leaves and closes the list without choosing', !seen.focus && seen.expanded === 'false' && seen.value === 'lo', JSON.stringify(seen))
+  await page.context().close()
+})
+
+await scenario('Combobox right to left, forced colours, and on a 320 px screen with 200% text', async () => {
+  const toRtl = () => document.addEventListener('readystatechange', () => document.documentElement.setAttribute('dir', 'rtl'), { once: true })
+  const rtl = await open('components-combobox--default', { init: toRtl, ready: '[role="listbox"]:not([hidden])' })
+  const edges = await rtl.evaluate(() => {
+    const field = document.querySelector('[role="combobox"]').getBoundingClientRect()
+    const list = document.querySelector('[role="listbox"]').getBoundingClientRect()
+    const arrow = document.querySelector('.combobox__toggle').getBoundingClientRect()
+    return { fieldRight: Math.round(field.right), listRight: Math.round(list.right), arrowNearLeft: arrow.left - field.left < field.right - arrow.right }
+  })
+  check('<html dir="rtl">: the list lines up with the right edge, the arrow sits on the left', Math.abs(edges.fieldRight - edges.listRight) <= 1 && edges.arrowNearLeft, JSON.stringify(edges))
+  await rtl.keyboard.press('ArrowDown')
+  const rtlActive = await rtl.evaluate(() => document.getElementById(document.querySelector('[role="combobox"]').getAttribute('aria-activedescendant'))?.textContent)
+  check('<html dir="rtl">: ArrowDown still moves down the list', rtlActive === 'Auckland', String(rtlActive))
+  await rtl.context().close()
+
+  const forced = await open('components-combobox--default', { forcedColors: 'active', ready: '[role="listbox"]:not([hidden])' })
+  const marked = await forced.evaluate(() => {
+    const active = document.querySelector('.combobox__option[data-active]')
+    const list = getComputedStyle(document.querySelector('.combobox__list'))
+    return { outline: getComputedStyle(active).outlineStyle, listBorder: list.borderTopStyle + ' ' + list.borderTopWidth }
+  })
+  check('forced colours: the highlighted option has an outline and the list a visible edge', marked.outline === 'solid' && marked.listBorder === 'solid 1px', JSON.stringify(marked))
+  await forced.context().close()
+
+  for (const rootPx of [16, 32]) {
+    const page = await open('components-combobox--default', { viewport: { width: 320, height: 700 }, ready: '[role="combobox"]' })
+    await page.evaluate((px) => (document.documentElement.style.fontSize = `${px}px`), rootPx)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('ArrowDown')
+    await page.waitForSelector('[role="listbox"]:not([hidden])')
+    const box = await page.evaluate(() => {
+      const list = document.querySelector('[role="listbox"]')
+      list.scrollIntoView({ block: 'nearest' })
+      const rect = list.getBoundingClientRect()
+      return {
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        top: Math.round(rect.top),
+        bottom: Math.round(rect.bottom),
+        width: document.documentElement.clientWidth,
+        height: window.innerHeight,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        scrolls: list.scrollHeight > list.clientHeight,
+      }
+    })
+    check(
+      `Combobox at 320 px, root ${rootPx}px: the open list fits on the screen (it scrolls inside), no sideways scroll`,
+      box.left >= 0 && box.right <= box.width && box.bottom - box.top <= box.height && box.overflow <= 0,
+      JSON.stringify(box),
+    )
+    await page.context().close()
+  }
+})
+
+// The favicons (stage 13): each <link rel="icon"> of the Storybook window points at a file that is there and is served
+// with the type its link says, and the file really is that type.
+await scenario('Favicons in the built Storybook', async () => {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.goto(`${origin}/`)
+  const icons = await page.$$eval('link[rel="icon"]', (links) => links.map((link) => ({ href: link.href, type: link.type, sizes: link.getAttribute('sizes') })))
+  check('the Storybook window links an SVG, a 16 px PNG and a 32 px PNG icon', icons.some((icon) => icon.type === 'image/svg+xml') && icons.some((icon) => icon.sizes === '16x16') && icons.some((icon) => icon.sizes === '32x32'), JSON.stringify(icons.map((icon) => icon.sizes ?? icon.type)))
+  for (const icon of icons) {
+    const response = await fetch(icon.href)
+    const body = Buffer.from(await response.arrayBuffer())
+    const really = body.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'image/png' : /^\s*<svg[\s>]/.test(body.toString('utf8', 0, 200)) ? 'image/svg+xml' : 'unknown'
+    const size = really === 'image/png' ? `${body.readUInt32BE(16)}x${body.readUInt32BE(20)}` : null
+    check(
+      `${icon.href.replace(origin, '')}: 200, served and stored as ${icon.type}${icon.sizes ? `, ${icon.sizes}` : ''}`,
+      response.status === 200 && response.headers.get('content-type') === icon.type && really === icon.type && (!icon.sizes || icon.sizes === size),
+      `${response.status} ${response.headers.get('content-type')} ${really} ${size ?? ''}`,
+    )
+  }
+  await context.close()
 })
 
 await browser.close()

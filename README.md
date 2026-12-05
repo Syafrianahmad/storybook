@@ -4,7 +4,7 @@ Accessible React components, tested for keyboard use and ARIA, written in TypeSc
 
 **Live demo:** [Storybook on GitHub Pages](https://syafrianahmad.github.io/storybook/). It opens on an Introduction page (what this is, live components to Tab through, the numbers behind it, how to install from source, a Dashboard preview and links). Each component has one docs page in the same order: a one-sentence lead, the main example, its variants in a grid, when to use it and when not, a keyboard table, an ARIA table (roles, attributes, announcements) and the props, each with a description. Every keyboard and ARIA row links to the story or browser check that proves it. Try every component in light and dark, with the keyboard. The Foundations pages show the tokens: the colours with one contrast matrix (colours on top by backgrounds, each checked pair with its ratio and a pass or fail), the Palettes page, type, spacing, shape and elevation, and motion. Each token has a button that copies `var(--cl-…)`, the list of components that use it (folded under "Used by"), and Do and Don't examples for when to use it. `Foundations/Focus & States` shows every interactive component's focus ring, hover, pressed, disabled and error states, and `Foundations/Layout & Reflow` the page widths, grids, breakpoints and the 320 px rule, read from the CSS. Five more pages cover how the components meet people's settings: `Right-to-left & language` (each component side by side in both directions, long German labels, and an audit of left and right in the CSS), `Target size` (every control's hit area measured in the page against WCAG 2.2's 24 by 24), `User preferences` (reduced motion, forced colours, more contrast, colour scheme, reduced transparency and 200% text: what each changes, or that it is not supported), `Data visualization` (the chart colours, their contrast in every palette and mode, and a colour vision simulation) and `Writing for the interface` (error, button, status and field text, with the real strings from the sources). The Palette picker in the Storybook toolbar (Default, Ink, Brick) changes the colours only, next to the Theme picker. It is part of the demo, not the package. The page templates are in Storybook only, not in the package: `Templates/Dashboard` (cards, charts, a sortable project table, settings) and `Templates/Settings form` (a form with every field kind, validated on submit: an error summary with links to each field, then a saved status).
 
-> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton`, `Badge`, `Table`, `Alert`, `VisuallyHidden`, `Select`, `Textarea` and `Switch` exist. The npm name is `storybookui` (lower case, as npm requires); it is `private` until a release.
+> **Status: work in progress, source only.** Not published to npm. `Button`, `TextField`, `Tabs`, `Dialog`, `Checkbox`, `RadioGroup`, `Accordion`, `MenuButton`, `Badge`, `Table`, `Alert`, `VisuallyHidden`, `Select`, `Textarea`, `Switch` and `Combobox` exist. The npm name is `storybookui` (lower case, as npm requires); it is `private` until a release.
 
 ## Run it
 
@@ -207,6 +207,29 @@ export function SummaryDay() {
 ```
 
 For a required choice, start with an empty option such as `<option value="">Choose a region</option>` and pass `error` when it is still empty on submit.
+
+### Combobox
+
+A text field that filters a list as you type (the WAI-ARIA editable combobox with list autocomplete). Use it for a long list people know by name, such as time zones or countries; for a short list, use `Select`. The same `label`, `hint`, `error`, `required`, `requiredLabel` and `announceError` as the other fields. `options` is an array of `{ value, label, disabled? }`; `value` with `onChange` controls it, `defaultValue` does not, and `name` submits the chosen value (not the typed text) with a form.
+
+```tsx
+import { useState } from 'react'
+import { Combobox } from 'storybookui'
+
+const zones = [
+  { value: 'Europe/Amsterdam', label: 'Amsterdam' },
+  { value: 'Asia/Jakarta', label: 'Jakarta' },
+  { value: 'Asia/Tokyo', label: 'Tokyo' },
+]
+
+export function TimeZone() {
+  const [zone, setZone] = useState('')
+
+  return <Combobox label="Time zone" hint="Type a city to filter the list." options={zones} name="zone" value={zone} onChange={setZone} />
+}
+```
+
+The arrow keys move a highlight while focus stays in the field; Enter or a click chooses. Escape closes the list, and a second Escape clears the field. Tab leaves without choosing the highlighted option. After typing, a polite status says how many options match ("3 results", "No results"), once typing pauses for half a second; translate it with `resultsLabel`, and the arrow button's name with `toggleLabel`.
 
 ### Textarea
 
@@ -432,6 +455,7 @@ export function DeleteRowButton({ name }: { name: string }) {
 | `Select` | A native `<select>` with TextField's label, hint, error and reserved error line; the browser's own list. |
 | `Textarea` | A native `<textarea>` with TextField's frame, `rows`, vertical resize only, and an optional count (`maxLength` + `showCount`) that speaks only near the limit. |
 | `Switch` | A native checkbox with `role="switch"`: Space toggles, the knob's side and a check show the state. |
+| `Combobox` | A text field with `role="combobox"` that filters a listbox as you type. The highlight is `aria-activedescendant`, so focus stays in the field. Enter or a click chooses; Tab does not. A debounced polite count of the results. Disabled options, `name` for forms, controlled or not. |
 
 ## Known limits
 
@@ -443,6 +467,7 @@ export function DeleteRowButton({ name }: { name: string }) {
 - Dialog's Tab cycle follows DOM order for a positive `tabindex`, not the browser's order. Hidden controls are skipped with `checkVisibility()`; a browser without it (before Chrome 121, Firefox 125, Safari 17.4) does not skip a hidden control placed first.
 - MenuButton picks the side of its menu when it opens; resizing the window while it is open does not move it.
 - Table does not announce a new sort order: the header's `aria-sort` changes, and a screen reader reads it when it reaches the header. The scroll box of a wide table is measured with `ResizeObserver`; without it the box scrolls but is not a tab stop.
+- Combobox matches by "contains", in any case, but not across accents ("Sao" does not find "São Paulo"). It has no option groups, no free text (only an option can be chosen) and no async loading. Its list always opens below the field, never upwards near the bottom of the screen. Screen reader support for `aria-activedescendant` varies: it is not yet heard with Orca or NVDA.
 - Select styles only the closed box. The open list is drawn by the browser and looks different in each one.
 - Alert has no close button and no timeout: the app removes the message (an empty Alert) when it no longer applies.
 
