@@ -105,7 +105,7 @@ export const Default: Story = {
   },
 }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // The copy button: a click copies var(--cl-space-4), the button says Copied, and the polite status (in the page from
 // the start) reads it. Without the Clipboard API the older copy command takes over; without both, the text is selected.

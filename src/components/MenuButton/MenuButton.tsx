@@ -4,14 +4,21 @@ import { Button } from '../Button/Button'
 import type { ButtonProps } from '../Button/Button'
 import './MenuButton.css'
 
-export type MenuItem = { id: string; label: string }
+export type MenuItem = {
+  /** Passed to `onSelect` when the item is chosen. Unique in the menu. */
+  id: string
+  /** The text of the item: a verb and an object, such as "Duplicate project". */
+  label: string
+}
 
 export type MenuButtonProps = {
   /** The text of the button that opens the menu. */
   children: ReactNode
+  /** The menu's items, in order. With none, the button gets aria-disabled, stays in the tab order and does not open. */
   items: MenuItem[]
   /** Called with the id of the chosen item. The menu closes first. */
   onSelect: (id: string) => void
+  /** The button's look, as Button's `variant`. Default `secondary`. */
   variant?: ButtonProps['variant']
 }
 

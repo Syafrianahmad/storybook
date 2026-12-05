@@ -20,7 +20,10 @@ function Page(args: DialogProps) {
   }
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Delete Analytics</Button>
+      {/* The trigger of a destructive action is a danger button too, as the action in the dialog is. */}
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        Delete Analytics
+      </Button>
       <Dialog
         {...args}
         open={open}
@@ -56,6 +59,8 @@ type Story = StoryObj<typeof meta>
 // Roles and names: a modal dialog named by its title and described by its explanation.
 export const Default: Story = {
   play: async ({ canvas }) => {
+    // Destructive, so the trigger is the danger variant (DESIGN-SYSTEM: danger is for actions that remove something).
+    await expect(canvas.getByRole('button', { name: 'Delete Analytics' })).toHaveClass('btn--danger')
     await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
     const dialog = await canvas.findByRole('dialog')
     await expect(dialog).toHaveAccessibleName(title)
@@ -334,6 +339,7 @@ export const LongTitle: Story = {
 
 // Open in both themes, so the axe gate checks the dialog itself in light and dark.
 export const OpenLight: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
     await canvas.findByRole('dialog')
@@ -341,6 +347,7 @@ export const OpenLight: Story = {
 }
 
 export const OpenDark: Story = {
+  tags: ['!dev', '!autodocs'],
   globals: { theme: 'dark' },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))

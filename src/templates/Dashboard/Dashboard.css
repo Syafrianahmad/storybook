@@ -154,11 +154,11 @@
   gap: var(--cl-space-1);
 }
 
-/* Serif display face, bold. The clamp follows the screen width, with a 1.25rem floor, so "Dashboard" fits on one line
-   at 320 px, also with 200% text. */
+/* Instrument Sans 600, like every other heading. The clamp follows the screen width, with a 1.25rem floor, so
+   "Dashboard" fits on one line at 320 px, also with 200% text. */
 .dash__intro h1 {
   margin: 0;
-  font: 700 clamp(1.25rem, 10vw, var(--cl-text-2xl)) / 1.1 var(--cl-font-display);
+  font: 600 clamp(1.25rem, 10vw, var(--cl-text-2xl)) / 1.1 var(--cl-font-sans);
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }

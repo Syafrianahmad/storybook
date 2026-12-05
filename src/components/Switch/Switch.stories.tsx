@@ -47,7 +47,7 @@ export const Default: Story = {
   },
 }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 export const On: Story = {
   args: { defaultChecked: true },
@@ -58,7 +58,7 @@ export const On: Story = {
   },
 }
 
-export const OnDark: Story = { ...On, globals: { theme: 'dark' } }
+export const OnDark: Story = { ...On, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // A hint describes the switch and sits under it, in line with the label.
 export const WithHint: Story = {
@@ -80,10 +80,11 @@ export const Disabled: Story = {
   },
 }
 
-export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' } }
+export const DisabledDark: Story = { ...Disabled, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // Disabled and on: the knob's side and the check still show the state.
 export const DisabledOn: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { disabled: true, defaultChecked: true },
   play: async ({ canvas }) => {
     const toggle = canvas.getByRole('switch', { name: 'Email me a weekly summary' })
@@ -93,7 +94,7 @@ export const DisabledOn: Story = {
   },
 }
 
-export const DisabledOnDark: Story = { ...DisabledOn, globals: { theme: 'dark' } }
+export const DisabledOnDark: Story = { ...DisabledOn, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // A long unbroken label wraps at 320 px instead of running past the edge.
 export const LongLabel: Story = {
@@ -155,4 +156,4 @@ export const RightToLeft: Story = {
   },
 }
 
-export const RightToLeftDark: Story = { ...RightToLeft, globals: { theme: 'dark' } }
+export const RightToLeftDark: Story = { ...RightToLeft, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

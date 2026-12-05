@@ -10,6 +10,7 @@ export type AlertProps = Omit<ComponentPropsWithRef<'div'>, 'role' | 'title' | '
    * something the person must act on now, such as an error that stopped their work.
    */
   role?: 'status' | 'alert'
+  /** The colour, icon and hidden variant word. Default `info`. The colour never carries the meaning alone. */
   variant?: AlertVariant
   /** Bold first line, shown before the message. */
   title?: ReactNode

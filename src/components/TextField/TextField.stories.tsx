@@ -169,6 +169,7 @@ export const Disabled: Story = {
 
 // Placeholder text must reach 4.5:1 on the field, and opacity must stay 1 so nothing dims it.
 export const Placeholder: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { placeholder: 'name@domain.com' },
   play: async ({ canvas }) => {
     const input = canvas.getByRole('textbox', { name: 'Email' })
@@ -181,7 +182,7 @@ export const Placeholder: Story = {
 // The same states in the dark theme, so the axe gate checks contrast in both.
 export const Filled: Story = { args: { defaultValue: 'mira@example.com' } }
 
-export const DefaultDark: Story = { globals: { theme: 'dark' } }
+export const DefaultDark: Story = { tags: ['!dev', '!autodocs'], globals: { theme: 'dark' } }
 
 export const FilledDark: Story = { args: { defaultValue: 'mira@example.com' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 

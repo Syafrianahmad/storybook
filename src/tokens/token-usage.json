@@ -277,10 +277,7 @@
     },
     "--cl-font-display": {
       "components": [],
-      "templates": [
-        "Dashboard",
-        "Settings form"
-      ]
+      "templates": []
     },
     "--cl-text-xs": {
       "components": [
@@ -571,5 +568,7 @@
       "templates": []
     }
   },
-  "kept": {}
+  "kept": {
+    "--cl-font-display": "Kept on purpose: since stage 12 every h1 is Instrument Sans 600, so no component or template uses the serif. Whether to delete it is the owner's decision."
+  }
 }

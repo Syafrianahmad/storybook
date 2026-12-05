@@ -57,6 +57,7 @@ export const OneTabStop: Story = {
 // A panel that holds a control is not a tab stop itself: Tab from the tab goes straight to the control, as the
 // WAI-ARIA tabs pattern asks. A panel of text keeps tabindex 0 (OneTabStop), so it can still be reached and scrolled.
 export const PanelWithControl: Story = {
+  tags: ['!dev', '!autodocs'],
   args: {
     items: [
       { id: 'invite', label: 'Invite', content: <button type="button">Send invite</button> },
@@ -105,7 +106,7 @@ export const Navigation: Story = {
   },
 }
 
-// A list wider than its box scrolls and fades the edge where more tabs wait. 340px holds two tabs but not all three;
+// A list wider than its box scrolls, fades the edge where more tabs wait and puts a chevron there. 340px holds two tabs but not all three;
 // a box that cannot hold two side by side wraps them instead (WrapsWhenTwoDoNotFit).
 export const OverflowHint: Story = {
   render: (args) => (
@@ -116,14 +117,20 @@ export const OverflowHint: Story = {
   play: async ({ canvas }) => {
     const list = canvas.getByRole('tablist')
     const mask = () => getComputedStyle(list).maskImage
+    // A chevron on the edge with more tabs (::after at the end, ::before at the start); 'none' where there are none.
+    const chevron = (side: '::before' | '::after') => getComputedStyle(list.parentElement!, side).content
     const right = /to right|90deg/ // Chromium may serialise "to right" as 90deg
     const left = /to left|270deg/
     await waitFor(() => expect(mask()).toMatch(right)) // more tabs to the right
     await expect(mask()).not.toMatch(left)
+    await expect(chevron('::after')).not.toBe('none')
+    await expect(chevron('::before')).toBe('none')
     await userEvent.tab()
     await userEvent.keyboard('{End}')
     await waitFor(() => expect(mask()).toMatch(left)) // scrolled to the end: more tabs to the left
     await expect(mask()).not.toMatch(right)
+    await expect(chevron('::before')).not.toBe('none')
+    await expect(chevron('::after')).toBe('none')
   },
 }
 
@@ -169,12 +176,15 @@ export const NoHintWhenTabsFit: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    await expect(getComputedStyle(canvas.getByRole('tablist')).maskImage).toBe('none')
+    const list = canvas.getByRole('tablist')
+    await expect(getComputedStyle(list).maskImage).toBe('none')
+    await expect(getComputedStyle(list.parentElement!, '::after').content).toBe('none')
   },
 }
 
 // With `value` the app owns the selection: a click asks through onChange, and the tab moves only when value changes.
 export const Controlled: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { value: 'overview', onChange: fn() },
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole('tab', { name: 'Keyboard' }))
@@ -294,6 +304,7 @@ export const SelectedOffScreenDark: Story = { ...SelectedOffScreen, globals: { t
 
 // A panel word wider than the panel wraps inside it, so the panel and the page do not widen.
 export const LongPanel: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { items: [{ id: 'long', label: 'Panjang', content: 'Analytics'.repeat(7) }] },
   render: (args) => (
     <div style={{ width: 220 }}>
@@ -325,9 +336,9 @@ export const LongPanelInFlexRow: Story = {
 }
 
 // Same states in both themes, so the axe gate checks contrast in light and dark.
-export const SecondSelected: Story = { args: { defaultValue: 'keyboard' } }
+export const SecondSelected: Story = { tags: ['!dev', '!autodocs'], args: { defaultValue: 'keyboard' } }
 
-export const DefaultDark: Story = { globals: { theme: 'dark' } }
+export const DefaultDark: Story = { tags: ['!dev', '!autodocs'], globals: { theme: 'dark' } }
 
 export const SecondSelectedDark: Story = { args: { defaultValue: 'keyboard' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
@@ -378,7 +389,7 @@ export const RightToLeft: Story = {
   },
 }
 
-export const RightToLeftDark: Story = { ...RightToLeft, globals: { theme: 'dark' } }
+export const RightToLeftDark: Story = { ...RightToLeft, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // Scrolling in right-to-left text: the end is the left edge, so the fade starts there and moves to the right edge once
 // the list is scrolled to its end. The underline scrolls with its tab.

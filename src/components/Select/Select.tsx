@@ -4,7 +4,13 @@ import '../TextField/TextField.css'
 import './Select.css'
 
 export type SelectProps = ComponentPropsWithRef<'select'> & {
+  /** The `<option>` elements (and `<optgroup>`s), as in a native select. */
+  children?: ComponentPropsWithRef<'select'>['children']
+  /** The value selected first, when `value` is not set. */
+  defaultValue?: ComponentPropsWithRef<'select'>['defaultValue']
+  /** The visible label. It is the accessible name. */
   label: string
+  /** Help text under the label. Read as the description, before the error. */
   hint?: string
   /** Shown under the select and marks it invalid. The consumer decides when, usually after a change or on submit. */
   error?: string

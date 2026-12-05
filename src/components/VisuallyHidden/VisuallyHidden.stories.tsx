@@ -51,7 +51,7 @@ export const Default: Story = {
   },
 }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // The class does the same for an element that is not a span: here a heading that names a region nobody needs to see named.
 export const AsClass: Story = {

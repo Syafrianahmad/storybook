@@ -73,7 +73,7 @@ export const Variants: Story = {
   },
 }
 
-export const VariantsDark: Story = { ...Variants, globals: { theme: 'dark' } }
+export const VariantsDark: Story = { ...Variants, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // A polite status, empty until Save. The region is in the page before the message, so a screen reader announces it.
 function SaveDemo() {

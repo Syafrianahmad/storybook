@@ -2,16 +2,23 @@ import { useId, useState } from 'react'
 import type { ReactNode } from 'react'
 import './RadioGroup.css'
 
-export type RadioItem = { value: string; label: ReactNode }
+export type RadioItem = {
+  /** The value the form submits and `onChange` receives. Unique in the group. */
+  value: string
+  /** The text beside the radio. It is the choice's accessible name. */
+  label: ReactNode
+}
 
 export type RadioGroupProps = {
   /** Names the group for screen readers. Shown above the choices. */
   label: string
+  /** The choices, in order. */
   items: RadioItem[]
   /** Value of the choice shown as selected. Set it to control the group: a change then moves the radio only when the app updates `value`. */
   value?: string
   /** Value selected first, when `value` is not set. Nothing is selected by default. */
   defaultValue?: string
+  /** Called with the value of the choice the person selects. */
   onChange?: (value: string) => void
   /** The field name a form submits the choice under. Generated when not set, so two groups never share one. */
   name?: string

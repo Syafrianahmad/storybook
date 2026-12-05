@@ -1,9 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button } from '../components/Button/Button'
 import { VisuallyHidden } from '../components/VisuallyHidden/VisuallyHidden'
 import usage from './token-usage.json'
 import './TokenDocs.css'
+import './TokenNav.css'
 
 // Shared frame for the Foundations pages. Docs only: Storybook imports it, src/index.ts never does.
 
@@ -12,18 +13,41 @@ import './TokenDocs.css'
 type Announce = (message: string) => void
 const AnnounceContext = createContext<Announce>(() => {})
 
-type TokenPageProps = { title: string; intro: ReactNode; children: ReactNode }
+type TokenPageProps = {
+  title: string
+  intro: ReactNode
+  /** Section titles for an "On this page" list of links under the intro, for a long page. Each must be a TokenSection's title. */
+  toc?: string[]
+  /** Shown before the title, such as the brand mark on the Introduction. Decorative: the title names the page. */
+  logo?: ReactNode
+  children: ReactNode
+}
 
-export function TokenPage({ title, intro, children }: TokenPageProps) {
+// A section's id from its title: "Surface & text" is #tok-surface-text. Stable, so a link to a section can be shared.
+const sectionId = (title: string) => `tok-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+
+export function TokenPage({ title, intro, toc, logo, children }: TokenPageProps) {
   const [message, setMessage] = useState({ text: '', count: 0 })
   const announce = useCallback<Announce>((text) => setMessage((current) => ({ text, count: current.count + 1 })), [])
   return (
     <AnnounceContext.Provider value={announce}>
       <main className="tokdoc">
         <header className="tokdoc__intro">
+          {logo}
           <h1>{title}</h1>
           <p>{intro}</p>
         </header>
+        {toc && (
+          <nav className="tokdoc__toc" aria-label="On this page">
+            <ul>
+              {toc.map((section) => (
+                <li key={section}>
+                  <a href={`#${sectionId(section)}`}>{section}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
         {children}
         <p role="status" className="visually-hidden">
           {message.text && <span key={message.count}>{message.text}</span>}
@@ -36,7 +60,7 @@ export function TokenPage({ title, intro, children }: TokenPageProps) {
 type TokenSectionProps = { title: string; children: ReactNode }
 
 export function TokenSection({ title, children }: TokenSectionProps) {
-  const id = useId()
+  const id = sectionId(title)
   return (
     <section className="tokdoc__section" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
@@ -126,12 +150,20 @@ export function UsedBy({ name }: { name: string }) {
   if (use.components.length === 0 && use.templates.length === 0) {
     return <p className="tokdoc__used">Not used yet. {kept[`--${name}`] ?? ''}</p>
   }
+  // Folded: the list can be a dozen names per token, and a page has dozens of tokens. The summary says how many.
+  const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+  const summary = [use.components.length > 0 && count(use.components.length, 'component'), use.templates.length > 0 && count(use.templates.length, 'template')]
+    .filter(Boolean)
+    .join(', ')
   return (
-    <p className="tokdoc__used">
-      {use.components.length > 0 && `Used by ${use.components.join(', ')}.`}
-      {use.components.length > 0 && use.templates.length > 0 && ' '}
-      {use.templates.length > 0 && `Templates: ${use.templates.join(', ')}.`}
-    </p>
+    <details className="tokdoc__used">
+      <summary>Used by {summary}</summary>
+      <p>
+        {use.components.length > 0 && `${use.components.join(', ')}.`}
+        {use.components.length > 0 && use.templates.length > 0 && ' '}
+        {use.templates.length > 0 && `Templates: ${use.templates.join(', ')}.`}
+      </p>
+    </details>
   )
 }
 

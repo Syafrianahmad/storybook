@@ -3,15 +3,19 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import './Dialog.css'
 
 export type DialogProps = {
+  /** Shows the dialog as modal. The app owns it: set it to false in `onClose`. */
   open: boolean
   /** Called when the person asks to close (Escape or the close button). The app sets `open` to false. */
   onClose: () => void
+  /** The heading, and the dialog's accessible name. */
   title: string
+  /** A sentence under the title, and the dialog's accessible description. */
   description?: string
   /** Buttons for the footer. Put the safest action first: the first control that can take focus gets it on open. */
   actions?: ReactNode
   /** Accessible name of the close button. Defaults to "Close"; translate it when the app is not in English. */
   closeLabel?: string
+  /** The body, between the description and the actions. It scrolls when it is too tall for the screen. */
   children?: ReactNode
 }
 

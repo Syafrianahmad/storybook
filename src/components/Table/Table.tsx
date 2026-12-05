@@ -7,15 +7,19 @@ export type TableSortDirection = 'ascending' | 'descending'
 export type TableSort = { column: string; direction: TableSortDirection }
 
 export type TableColumn<Row> = {
+  /** Unique in the table. The sort order names the column by this id. */
   id: string
   /** The column header. Its text is also the sort button's name. */
   header: ReactNode
+  /** What the cell of this column shows for a row. */
   cell: (row: Row) => ReactNode
   /** This column names the row: its cells are `<th scope="row">`. Usually the first column, and only one. */
   rowHeader?: boolean
   /** Makes the column sortable: the header becomes a button, and rows are ordered by this value. */
   sortValue?: (row: Row) => string | number
+  /** `end` for numbers, so the digits line up. Default `start`. */
   align?: 'start' | 'end'
+  /** A class on every header and cell of the column. */
   className?: string
   /** With `narrow="stack"`, a stacked cell shows its header as a visible label before the value. Default true. */
   stackedLabel?: boolean
@@ -26,13 +30,17 @@ export type TableProps<Row> = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   caption: ReactNode
   /** Hides the caption on screen; screen readers still read it. Use it when a visible heading already says the same. */
   captionHidden?: boolean
+  /** The columns, in order. */
   columns: TableColumn<Row>[]
+  /** The data, one item per row, in its own order until a sort is set. */
   rows: Row[]
+  /** A stable, unique key for a row, such as its id. */
   rowKey: (row: Row) => string
   /** The sort order, when the app owns it. Pass it with `onSortChange`. */
   sort?: TableSort | null
   /** The first sort order, when the table owns it. Default: the rows' own order. */
   defaultSort?: TableSort | null
+  /** Called with the new order when a sort button is pressed. */
   onSortChange?: (sort: TableSort) => void
   /** Shown in one row when there are no rows. Default 'No rows.' */
   empty?: ReactNode

@@ -69,7 +69,7 @@ export const Default: Story = {
   },
 }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // More columns than 320 px can hold: the table scrolls inside its own box, which becomes a named tab stop.
 type Release = { version: string; date: string; components: number; fixes: number; breaking: string; size: string; notes: string }

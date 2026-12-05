@@ -1,3 +1,15 @@
 {
-  "sourceHash": "5fe5a8b78935e23a6457b7605581aee751b927d3532cf8e7280ba81329e6554c"
+  "sourceHash": "550cdf3f09fe780f89500dec93bee116acc134af1d0c7467b0e6860775efec40",
+  "shown": {
+    "light": {
+      "activeProjects": "Active projects 3 of 5 total",
+      "donut": "Donut chart. 3 of 5 projects active, 2 paused.",
+      "height": 1329
+    },
+    "dark": {
+      "activeProjects": "Active projects 3 of 5 total",
+      "donut": "Donut chart. 3 of 5 projects active, 2 paused.",
+      "height": 1329
+    }
+  }
 }

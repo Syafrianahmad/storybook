@@ -30,7 +30,8 @@ function TypographyDocs() {
   return (
     <TokenPage
       title="Typography"
-      intro="Two families, a display face for headings, and a seven-step scale. Sizes are in rem, so they follow the browser's base font size."
+      intro="Two families in use, a display serif that is kept but no longer used, and a seven-step scale. Sizes are in rem, so they follow the browser's base font size."
+      toc={['When to use which', 'Families', 'Scale']}
     >
       <TokenSection title="When to use which">
         <DoDont
@@ -128,4 +129,4 @@ export const Default: Story = {
   },
 }
 
-export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' } }
+export const DefaultDark: Story = { ...Default, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }

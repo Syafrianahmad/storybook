@@ -67,6 +67,7 @@ export const Default: Story = {
 }
 
 export const Info: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { variant: 'info', children: 'In review' },
   play: async ({ canvas }) => {
     await expectBadgeContract(getBadge(canvas.getByText('In review')), 'info')
@@ -74,6 +75,7 @@ export const Info: Story = {
 }
 
 export const Success: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { variant: 'success', children: 'Published' },
   play: async ({ canvas }) => {
     await expectBadgeContract(getBadge(canvas.getByText('Published')), 'success')
@@ -81,6 +83,7 @@ export const Success: Story = {
 }
 
 export const Danger: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { variant: 'danger', children: 'Failed' },
   play: async ({ canvas }) => {
     await expectBadgeContract(getBadge(canvas.getByText('Failed')), 'danger')
@@ -267,7 +270,7 @@ export const LongText: Story = {
 }
 
 // Dark theme twins so the axe gate checks contrast in both themes.
-export const DefaultDark: Story = { globals: { theme: 'dark' } }
+export const DefaultDark: Story = { tags: ['!dev', '!autodocs'], globals: { theme: 'dark' } }
 
 export const InfoDark: Story = { args: { variant: 'info', children: 'In review' }, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
