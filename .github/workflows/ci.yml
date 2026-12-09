@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
+      - run: npm run check:tokens
       - run: npm run build
       - run: npm run lint:package
       - run: npm run check:package
@@ -31,3 +32,4 @@ jobs:
       - run: npm run build-storybook
       - run: npm run check:coverage
       - run: npm run check:browser
+      - run: npm run check:intro

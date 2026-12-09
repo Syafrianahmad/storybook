@@ -2,18 +2,24 @@
 .btn {
   position: relative;
   min-height: 2.75rem;
-  padding-inline: var(--cl-space-4);
+  padding-inline: var(--cl-space-6);
   border: 1px solid transparent;
-  border-radius: var(--cl-radius-control);
-  font: 500 var(--cl-text-md) / 1.2 var(--cl-font-sans);
+  border-radius: var(--cl-radius-control); /* the same corner as TextField and Tabs; only Badge is a pill */
+  font: 600 var(--cl-text-md) / 1.2 var(--cl-font-sans);
   /* A label with no spaces wraps instead of widening the button past a 320 px screen. */
   overflow-wrap: anywhere;
   cursor: pointer;
   transition: transform var(--cl-motion-press) var(--cl-ease-out);
 }
 
+/* Press: the button shrinks to 98% while held, over motion-press (100ms) with ease-out, and grows back on release.
+   Transform only, so nothing around it moves. A loading button ignores clicks, so it does not press. */
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
+}
+
+.btn--loading:active {
+  transform: none;
 }
 
 .btn--primary {
@@ -46,7 +52,7 @@
 
 .btn--lg {
   min-height: 3.25rem;
-  padding-inline: var(--cl-space-6);
+  padding-inline: var(--cl-space-8);
 }
 
 /* Loading keeps the label in place (hidden, still the accessible name) so the width never changes. */
@@ -82,10 +88,13 @@
   outline-offset: var(--cl-focus-offset);
 }
 
+/* Disabled is a dashed outline on the page colour, with muted text: no fill, so it never reads as a primary button.
+   The border is border-control (3:1 or more on bg and surface) and the text is text-muted (4.5:1), in both themes. */
 .btn:disabled {
   background: var(--cl-color-bg);
   color: var(--cl-color-text-muted);
-  border-color: var(--cl-color-divider);
+  border-color: var(--cl-color-border-control);
+  border-style: dashed;
   cursor: not-allowed;
 }
 

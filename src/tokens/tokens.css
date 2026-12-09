@@ -1,37 +1,45 @@
 /*
   Design tokens. Light is the default; opt into dark with data-theme="dark" on any ancestor.
-  Colours are checked by tokens.test.ts against WCAG contrast. Change a colour there-first.
+  Colours are checked against WCAG contrast by tokens.test.ts, which reads the pairs in pairs.ts. A new pairing needs a row there.
 */
 :root, [data-theme="light"] {
   /* Without it the browser draws form controls and scrollbars light even on a dark page. */
   color-scheme: light;
-  --cl-color-bg: #F1F3F5;
+  --cl-color-bg: #F4F3F0;
   --cl-color-surface: #FFFFFF;
-  --cl-color-text: #14181F;
-  --cl-color-text-muted: #4B5563;
-  --cl-color-divider: #D5D9DF; /* decorative only: carries no meaning, so exempt from contrast */
-  --cl-color-border-control: #7B8492;
-  --cl-color-accent: #1649C9;
-  --cl-color-accent-hover: #113A9E;
-  --cl-color-accent-soft: #E6EDFB;
+  --cl-color-text: #1B1A17;
+  --cl-color-text-muted: #56524A;
+  --cl-color-divider: #E2DFD8; /* decorative only: carries no meaning, so exempt from contrast */
+  --cl-color-border-control: #77726A;
+  --cl-color-accent: #0E5C4C;
+  --cl-color-accent-hover: #0A4438;
+  --cl-color-accent-soft: #D7EDE6;
   --cl-color-on-accent: #FFFFFF;
   --cl-color-danger: #B42318;
-  --cl-color-danger-hover: #8E1B12;
-  --cl-color-danger-soft: #FDECEA;
+  --cl-color-danger-hover: #8C1B12;
+  --cl-color-danger-soft: #FBE4E1;
   --cl-color-on-danger: #FFFFFF;
-  --cl-color-success: #1B6B3A;
-  --cl-shadow-panel: 0 1px 3px rgba(20, 24, 31, 0.06);
-  --cl-shadow-overlay: 0 8px 32px rgba(20, 24, 31, 0.08);
+  --cl-color-success: #1E6B3A;
+  --cl-color-highlight: #D4ECE2;
+  --cl-color-on-highlight: #0A3A2F;
+  --cl-color-sun: #E3AE3B;
+  --cl-color-on-sun: #2A1E00;
+  --cl-color-chart-1: #0C4C3F;
+  --cl-color-chart-2: #B98A12;
+  --cl-color-chart-3: #E07428;
+  /* Shadows are tinted with --cl-color-text (27 26 23), a neutral stone: never a coloured tint. */
+  --cl-shadow-panel: 0 1px 2px rgba(27, 26, 23, 0.06), 0 8px 20px -6px rgba(27, 26, 23, 0.12), 0 24px 48px -24px rgba(27, 26, 23, 0.16);
+  --cl-shadow-overlay: 0 2px 4px rgba(27, 26, 23, 0.08), 0 16px 32px -8px rgba(27, 26, 23, 0.18), 0 40px 80px -24px rgba(27, 26, 23, 0.30);
 
   --cl-font-sans: 'Instrument Sans', system-ui, sans-serif;
   --cl-font-mono: 'DM Mono', ui-monospace, monospace;
   --cl-text-xs: 0.75rem;
   --cl-text-sm: 0.875rem;
   --cl-text-md: 1rem;
-  --cl-text-lg: 1.1875rem;
-  --cl-text-xl: 1.4375rem;
-  --cl-text-2xl: 2.0625rem;
-  --cl-text-3xl: 3.5rem;
+  --cl-text-lg: 1.25rem;
+  --cl-text-xl: 1.75rem;
+  --cl-text-2xl: 2.5rem;
+  --cl-text-3xl: 4rem;
 
   --cl-space-1: 0.25rem;
   --cl-space-2: 0.5rem;
@@ -40,10 +48,11 @@
   --cl-space-6: 1.5rem;
   --cl-space-8: 2rem;
   --cl-space-12: 3rem;
-  --cl-space-16: 4rem;
 
-  --cl-radius-control: 0.375rem;
-  --cl-radius-panel: 0.625rem;
+  --cl-radius-control: 0.75rem;
+  --cl-radius-panel: 1rem;
+  --cl-radius-card: 1.5rem;
+  --cl-radius-pill: 999px;
 
   /* The focus ring is an outline, not a shadow, so forced-colors mode keeps it. */
   --cl-focus-width: 2px;
@@ -59,21 +68,28 @@
 /* Only colours, the shadow and color-scheme change in dark; everything else is inherited from :root. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --cl-color-bg: #0F1318;
-  --cl-color-surface: #171C23;
-  --cl-color-text: #E8EAED;
-  --cl-color-text-muted: #A4ABB5;
-  --cl-color-divider: #2A313B;
-  --cl-color-border-control: #8A929E;
-  --cl-color-accent: #7FA6FF;
-  --cl-color-accent-hover: #A5C0FF;
-  --cl-color-accent-soft: #1B2A4A;
-  --cl-color-on-accent: #0B1226;
-  --cl-color-danger: #FF8F85;
-  --cl-color-danger-hover: #FFB1A9;
-  --cl-color-danger-soft: #3A1B1A;
-  --cl-color-on-danger: #2A0A08;
-  --cl-color-success: #6FD08C;
-  --cl-shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --cl-shadow-overlay: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --cl-color-bg: #161512;
+  --cl-color-surface: #1F1E1A;
+  --cl-color-text: #F0EEE8;
+  --cl-color-text-muted: #AAA599;
+  --cl-color-divider: #33312B;
+  --cl-color-border-control: #86817A;
+  --cl-color-accent: #7FD1B9;
+  --cl-color-accent-hover: #A6E3D0;
+  --cl-color-accent-soft: #15332C;
+  --cl-color-on-accent: #06201A;
+  --cl-color-danger: #F4A097;
+  --cl-color-danger-hover: #F8C2BB;
+  --cl-color-danger-soft: #3A1714;
+  --cl-color-on-danger: #2A0A07;
+  --cl-color-success: #8AD9A2;
+  --cl-color-highlight: #1D4A3F;
+  --cl-color-on-highlight: #D6F0E6;
+  --cl-color-sun: #7A5A16;
+  --cl-color-on-sun: #FFF0CC;
+  --cl-color-chart-1: #8AD5BF;
+  --cl-color-chart-2: #88660D;
+  --cl-color-chart-3: #A85418;
+  --cl-shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+  --cl-shadow-overlay: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 2px 4px rgba(0, 0, 0, 0.4), 0 32px 72px -16px rgba(0, 0, 0, 0.75);
 }

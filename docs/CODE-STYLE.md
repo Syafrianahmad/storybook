@@ -28,6 +28,7 @@ There is no formatter configured. The rules below describe what `src/` already d
 ## Files and names
 
 - One folder per component: `src/components/<Name>/<Name>.tsx`, `.css`, `.stories.tsx`.
+- One folder per template: `src/templates/<Name>/`, with the same three files. Templates are Storybook-only pages, never exported from `src/index.ts`. Their CSS classes use a short prefix from the name, BEM-style: `dash`, `dash__header` for Dashboard.
 - Components in PascalCase. Helpers and token tools in camelCase files.
 - CSS classes: a short prefix for the component, BEM-style: `btn`, `btn--primary`, `btn__label`; `tf`, `tf__error`; `tabs__tab`; `dialog__actions`.
 

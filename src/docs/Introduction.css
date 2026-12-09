@@ -1,0 +1,159 @@
+/* The Introduction page. Only var(--cl-*) for colour and size. Imported by Introduction.tsx, never by src/index.ts. */
+
+.intro__mark {
+  display: block;
+  inline-size: 3rem;
+  block-size: 3rem;
+  margin-block-end: var(--cl-space-3);
+  color: var(--cl-color-accent);
+}
+
+/* The two calls to action: links that look like buttons, 44 px tall like every control. The selectors are long enough
+   to win over the docs page's own link colour. */
+.intro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-3);
+  margin-block-start: var(--cl-space-6);
+}
+
+.tokdoc .intro__actions .intro__cta {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: var(--cl-space-2) var(--cl-space-4);
+  border: 1px solid var(--cl-color-border-control);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-surface);
+  color: var(--cl-color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tokdoc .intro__actions .intro__cta:hover {
+  background: var(--cl-color-accent-soft);
+}
+
+.tokdoc .intro__actions .intro__cta--primary {
+  border-color: var(--cl-color-accent);
+  background: var(--cl-color-accent);
+  color: var(--cl-color-on-accent);
+}
+
+.tokdoc .intro__actions .intro__cta--primary:hover {
+  border-color: var(--cl-color-accent-hover);
+  background: var(--cl-color-accent-hover);
+}
+
+.tokdoc .intro__actions .intro__cta:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+/* The strip of live components. */
+.intro__strip {
+  margin-block-start: var(--cl-space-8);
+  padding: var(--cl-space-6);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-panel);
+}
+
+.tokdoc .intro__strip-title {
+  margin: 0 0 var(--cl-space-4);
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+  font-weight: 600;
+}
+
+.intro__strip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-4) var(--cl-space-6);
+}
+
+.intro__strip-row > * {
+  min-inline-size: 0;
+}
+
+/* Five numbers on one row when there is room, wrapping on a narrow page. */
+.intro__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--cl-space-3);
+  margin: var(--cl-space-8) 0 0;
+}
+
+.intro__stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: var(--cl-space-3) var(--cl-space-4);
+  border-inline-start: 3px solid var(--cl-color-accent);
+  background: var(--cl-color-surface);
+}
+
+.intro__stats dt {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+}
+
+.intro__stats dd {
+  margin: 0;
+  font-size: var(--cl-text-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.tokdoc .intro__note {
+  max-inline-size: 60ch;
+  margin-block-start: var(--cl-space-4); /* .tokdoc p sets margin 0 */
+}
+
+.intro__code {
+  overflow-x: auto;
+  margin: var(--cl-space-4) 0 0;
+  padding: var(--cl-space-4);
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-color-surface);
+  font-family: var(--cl-font-mono);
+  font-size: var(--cl-text-sm);
+  line-height: 1.6;
+}
+
+.intro__code:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+.intro__shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--cl-space-4);
+  margin-block-start: var(--cl-space-4);
+}
+
+.intro__shots img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--cl-radius-panel);
+  box-shadow: var(--cl-shadow-panel);
+}
+
+.intro__links {
+  margin: 0;
+  padding-inline-start: var(--cl-space-6);
+}
+
+.intro__links li + li {
+  margin-block-start: var(--cl-space-2);
+}
+
+.intro__note a,
+.intro__links a {
+  color: var(--cl-color-accent);
+}

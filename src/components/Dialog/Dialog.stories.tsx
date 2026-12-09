@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { Accordion } from '../Accordion/Accordion'
 import { Button } from '../Button/Button'
 import { RadioGroup } from '../RadioGroup/RadioGroup'
+import { Tabs } from '../Tabs/Tabs'
 import { Dialog } from './Dialog'
 import type { DialogProps } from './Dialog'
 
@@ -19,7 +20,10 @@ function Page(args: DialogProps) {
   }
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Delete Analytics</Button>
+      {/* The trigger of a destructive action is a danger button too, as the action in the dialog is. */}
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        Delete Analytics
+      </Button>
       <Dialog
         {...args}
         open={open}
@@ -39,6 +43,8 @@ function Page(args: DialogProps) {
   )
 }
 
+// Stories tagged ['!dev', '!autodocs'] test a regression or an internal detail. They are hidden from the sidebar and the
+// docs page but keep the 'test' tag, so npm test runs them, and they stay in index.json for check:browser and check:coverage.
 const meta = {
   title: 'Components/Dialog',
   component: Dialog,
@@ -53,6 +59,8 @@ type Story = StoryObj<typeof meta>
 // Roles and names: a modal dialog named by its title and described by its explanation.
 export const Default: Story = {
   play: async ({ canvas }) => {
+    // Destructive, so the trigger is the danger variant (DESIGN-SYSTEM: danger is for actions that remove something).
+    await expect(canvas.getByRole('button', { name: 'Delete Analytics' })).toHaveClass('btn--danger')
     await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
     const dialog = await canvas.findByRole('dialog')
     await expect(dialog).toHaveAccessibleName(title)
@@ -62,6 +70,7 @@ export const Default: Story = {
 
 // Focus lands on the safe action, cycles inside the dialog both ways, and never reaches the page behind.
 export const FocusAndTrap: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
     const dialog = await canvas.findByRole('dialog')
@@ -82,6 +91,7 @@ export const FocusAndTrap: Story = {
 
 // The close button in the header is a second way out, besides Escape: it tells the app and returns focus.
 export const CloseButton: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ args, canvas }) => {
     const opener = canvas.getByRole('button', { name: 'Delete Analytics' })
     await userEvent.click(opener)
@@ -95,6 +105,7 @@ export const CloseButton: Story = {
 
 // Escape closes the dialog, tells the app, and gives focus back to the button that opened it.
 export const EscapeCloses: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ args, canvas }) => {
     const opener = canvas.getByRole('button', { name: 'Delete Analytics' })
     await userEvent.click(opener)
@@ -108,6 +119,7 @@ export const EscapeCloses: Story = {
 
 // Choosing an action closes the dialog and returns focus to the opener too.
 export const ActionReturnsFocus: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvas }) => {
     const opener = canvas.getByRole('button', { name: 'Delete Analytics' })
     await userEvent.click(opener)
@@ -120,6 +132,7 @@ export const ActionReturnsFocus: Story = {
 
 // A stray click on the dimmed page must not decide a destructive question.
 export const BackdropClickKeepsOpen: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
     const dialog = await canvas.findByRole('dialog')
@@ -140,28 +153,82 @@ export const CloseLabel: Story = {
   },
 }
 
-export const CloseLabelDark: Story = { ...CloseLabel, globals: { theme: 'dark' } }
+export const CloseLabelDark: Story = { ...CloseLabel, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // Accordion is the first control, so its summary gets the first focus. Shift+Tab from it must wrap
 // to the close button, not leave the dialog.
 export const TrapStartsOnSummary: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => (
     <Page {...args}>
-      <Accordion items={[{ id: 's1', title: 'Satu', content: 'isi 1' }, { id: 's2', title: 'Dua', content: 'isi 2' }]} />
+      <Accordion items={[{ id: 's1', title: 'First', content: 'Body 1' }, { id: 's2', title: 'Second', content: 'Body 2' }]} />
     </Page>
   ),
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
     const dialog = await canvas.findByRole('dialog')
     const close = within(dialog).getByRole('button', { name: 'Close' })
-    await expect(within(dialog).getByText('Satu')).toHaveFocus()
+    await expect(within(dialog).getByText('First')).toHaveFocus()
     await userEvent.tab({ shift: true })
     await expect(dialog.contains(document.activeElement)).toBe(true) // focus must not leave the dialog
     await expect(close).toHaveFocus() // wrapped backward from the first control
   },
 }
 
-export const TrapStartsOnSummaryDark: Story = { ...TrapStartsOnSummary, globals: { theme: 'dark' } }
+export const TrapStartsOnSummaryDark: Story = { ...TrapStartsOnSummary, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
+
+// The checked radio is the group's tab stop, so it is the first control. Focus on open lands on No, not on Yes
+// (the browser skips Yes). Shift+Tab from No wraps to Close, and Tab from Close wraps back to No.
+export const TrapStartsOnCheckedRadio: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: (args) => (
+    <Page {...args}>
+      <RadioGroup label="Export before deleting?" items={[{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]} defaultValue="no" />
+    </Page>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
+    const dialog = await canvas.findByRole('dialog')
+    const no = within(dialog).getByRole('radio', { name: 'No' })
+    const close = within(dialog).getByRole('button', { name: 'Close' })
+    await expect(no).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    await expect(dialog.contains(document.activeElement)).toBe(true) // focus must not leave the dialog
+    await expect(close).toHaveFocus()
+    await userEvent.tab()
+    await expect(no).toHaveFocus()
+  },
+}
+
+// The selected tab is the tab list's tab stop, so it is the first control. The other tab is skipped: focus on open
+// lands on Members, not on Overview. Shift+Tab from Members wraps to Close, and Tab from Close wraps back to Members.
+export const TrapStartsOnSelectedTab: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: (args) => (
+    <Page {...args}>
+      <Tabs
+        label="Sections"
+        items={[
+          { id: 'overview', label: 'Overview', content: 'Workspace overview.' },
+          { id: 'members', label: 'Members', content: 'Workspace members.' },
+        ]}
+        defaultValue="members"
+      />
+    </Page>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
+    const dialog = await canvas.findByRole('dialog')
+    const members = within(dialog).getByRole('tab', { name: 'Members' })
+    const close = within(dialog).getByRole('button', { name: 'Close' })
+    await expect(members).toHaveFocus()
+    await userEvent.tab({ shift: true })
+    await expect(dialog.contains(document.activeElement)).toBe(true) // focus must not leave the dialog
+    await expect(close).toHaveFocus()
+    await userEvent.tab()
+    await expect(members).toHaveFocus()
+  },
+}
 
 // Long content: the close button and the actions must stay reachable after scrolling.
 const longContent = (
@@ -202,11 +269,12 @@ export const LongContent: Story = {
   },
 }
 
-export const LongContentDark: Story = { ...LongContent, globals: { theme: 'dark' } }
+export const LongContentDark: Story = { ...LongContent, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // Radio buttons in a disabled group and hidden inputs cannot take focus. Here they come first in the dialog: Shift+Tab
 // from the safe action must wrap to Close, and Tab from Close must wrap back to the safe action.
 export const SkipsUnfocusableControls: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => (
     <Page {...args}>
       <input type="hidden" name="scope" value="analytics" />
@@ -226,6 +294,35 @@ export const SkipsUnfocusableControls: Story = {
   },
 }
 
+// Controls the person cannot see come first in the dialog: one inside `hidden`, one with `display: none`, one with
+// `visibility: hidden`. Focus on open skips them and lands on the safe action, and the Tab cycle wraps past them.
+export const SkipsHiddenControls: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: (args) => (
+    <Page {...args}>
+      <div hidden>
+        <button type="button">Hidden option</button>
+      </div>
+      <button type="button" style={{ display: 'none' }}>
+        Undisplayed option
+      </button>
+      <button type="button" style={{ visibility: 'hidden' }}>
+        Invisible option
+      </button>
+    </Page>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
+    const dialog = await canvas.findByRole('dialog')
+    const keep = within(dialog).getByRole('button', { name: 'Keep workspace' })
+    await waitFor(() => expect(keep).toHaveFocus())
+    await userEvent.tab({ shift: true })
+    await expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+    await userEvent.tab()
+    await expect(keep).toHaveFocus()
+  },
+}
+
 // A title with no spaces wider than the dialog must wrap inside it, not widen the dialog or run under the close button.
 const unbrokenTitle = 'Analytics'.repeat(7)
 
@@ -242,6 +339,7 @@ export const LongTitle: Story = {
 
 // Open in both themes, so the axe gate checks the dialog itself in light and dark.
 export const OpenLight: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))
     await canvas.findByRole('dialog')
@@ -249,6 +347,7 @@ export const OpenLight: Story = {
 }
 
 export const OpenDark: Story = {
+  tags: ['!dev', '!autodocs'],
   globals: { theme: 'dark' },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Delete Analytics' }))

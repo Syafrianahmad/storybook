@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 storybook-static
+
+# Counts written by npm test and check:browser for check:intro
+.verify

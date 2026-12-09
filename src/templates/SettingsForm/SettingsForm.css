@@ -1,0 +1,127 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). Class prefix: sf (Settings form). */
+.sf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cl-space-6);
+  max-width: 44rem;
+  margin-inline: auto;
+  padding: var(--cl-space-6) min(var(--cl-space-4), 4vw);
+  color: var(--cl-color-text);
+  font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+}
+
+/* Headings shrink with the screen, as in the Dashboard: at 320 px with 200% text the full sizes would not fit a word
+   such as "Preferences" on the line. A word breaks only when it still cannot fit. */
+.sf h1 {
+  margin: 0;
+  font: 600 clamp(1.25rem, 10vw, var(--cl-text-3xl)) / 1.15 var(--cl-font-sans);
+  overflow-wrap: break-word;
+}
+
+.sf h2 {
+  margin: 0;
+  font: 600 clamp(1.125rem, 7vw, var(--cl-text-xl)) / 1.3 var(--cl-font-sans);
+  overflow-wrap: break-word;
+}
+
+.sf__note {
+  margin: var(--cl-space-2) 0 0;
+  color: var(--cl-color-text-muted);
+}
+
+.sf__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cl-space-6);
+}
+
+/* A section of the page. The border is transparent until forced colours, where it is the card's only edge. */
+.sf__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--cl-space-4);
+  min-width: 0;
+  padding: var(--cl-space-6) min(var(--cl-space-6), 4vw);
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-panel);
+}
+
+.sf__card > p {
+  margin: 0;
+}
+
+/* Language and time zone side by side when there is room, one under the other when not. */
+.sf__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0 var(--cl-space-4);
+}
+
+.sf__group {
+  display: grid;
+  justify-items: start;
+  gap: var(--cl-space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sf__group legend {
+  margin-block-end: var(--cl-space-1);
+  padding: 0;
+  font: 500 var(--cl-text-sm) / 1.5 var(--cl-font-sans);
+}
+
+.sf__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-3);
+}
+
+/* The two message boxes: as wide as their text. An empty one draws nothing. */
+.sf__status,
+.sf__summary {
+  justify-self: start;
+  max-width: 100%;
+}
+
+/* The summary takes focus after a failed submit (tabindex -1), so it shows the ring like a control. */
+.sf__summary:focus-visible,
+.sf__summary:focus {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+  border-radius: var(--cl-radius-control);
+}
+
+.sf__problems {
+  margin: var(--cl-space-2) 0 0;
+  padding-inline-start: var(--cl-space-6);
+}
+
+/* A link in a list is a target of its own (WCAG 2.5.8), not a link in a sentence. As inline text it was 20 px tall and
+   passed only because the lines are 24 px apart; inline-block and block padding make each one 24 px or more itself. */
+.sf__problems a {
+  display: inline-block;
+  padding-block: var(--cl-space-1);
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.sf__problems a:focus-visible {
+  outline: var(--cl-focus-width) solid currentColor;
+  outline-offset: 2px;
+  border-radius: var(--cl-space-1);
+}
+
+.sf__device {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2);
+}

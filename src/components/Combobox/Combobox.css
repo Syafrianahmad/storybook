@@ -1,0 +1,183 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). The text box, focus ring, invalid border and dashed disabled
+   look come from .tf__input in TextField.css; this file adds the arrow button and the list under the field. */
+.combobox {
+  position: relative;
+}
+
+.combobox__box {
+  position: relative;
+  display: flex;
+}
+
+/* Room for the arrow button, so long text never runs under it. */
+.combobox__input {
+  padding-inline-end: calc(2.75rem + var(--cl-space-1));
+  text-overflow: ellipsis;
+}
+
+/* A 44 px press target at the end of the field, inside its border. */
+.combobox__toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cl-radius-control);
+  background: none;
+  color: var(--cl-color-text);
+  cursor: pointer;
+}
+
+.combobox__toggle svg {
+  transition: transform var(--cl-motion-exit) var(--cl-ease-out);
+}
+
+.combobox__toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.combobox__toggle:disabled {
+  color: var(--cl-color-text-muted);
+  cursor: not-allowed;
+}
+
+/* The list: under the field, lined up with its start edge (the right edge in right-to-left), as wide as the field, and
+   never taller than about half a small screen, so it stays on screen at 320 px with 200% text and scrolls inside. */
+.combobox__list,
+.combobox__empty {
+  position: absolute;
+  inset-block-start: calc(100% + var(--cl-space-1));
+  inset-inline-start: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin: 0;
+  border: 1px solid transparent; /* visible only in forced colours; the shadow draws the edge */
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-overlay);
+  transition:
+    opacity var(--cl-motion-exit) var(--cl-ease-out),
+    transform var(--cl-motion-exit) var(--cl-ease-out);
+}
+
+.combobox__list {
+  display: grid;
+  max-block-size: min(18rem, 45vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--cl-space-1);
+  list-style: none;
+}
+
+.combobox__list[hidden] {
+  display: none;
+}
+
+.combobox__empty {
+  padding: var(--cl-space-3);
+  color: var(--cl-color-text-muted);
+}
+
+/* Opening: a fade and a 4 px drop over motion-exit, as MenuButton. */
+@starting-style {
+  .combobox__list,
+  .combobox__empty {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+/* Reduced motion: a fade only, and the arrow does not turn. */
+@media (prefers-reduced-motion: reduce) {
+  .combobox__list,
+  .combobox__empty {
+    transition: opacity var(--cl-motion-exit) var(--cl-ease-out);
+  }
+
+  @starting-style {
+    .combobox__list,
+    .combobox__empty {
+      transform: none;
+    }
+  }
+
+  .combobox__toggle svg {
+    transition: none;
+  }
+}
+
+/* An option: 44 px tall, the tick space first, then the label. */
+.combobox__option {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+  min-block-size: 2.75rem;
+  padding: var(--cl-space-2) var(--cl-space-3);
+  padding-inline-start: var(--cl-space-2);
+  border-inline-start: 3px solid transparent;
+  border-radius: var(--cl-radius-control);
+  color: var(--cl-color-text);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.combobox__option:hover {
+  background: var(--cl-color-accent-soft);
+}
+
+/* The highlighted option (aria-activedescendant): a tinted background and a bar on its start edge, so it does not show
+   by colour alone. */
+.combobox__option[data-active] {
+  border-inline-start-color: var(--cl-color-accent);
+  background: var(--cl-color-accent-soft);
+}
+
+.combobox__check {
+  flex: none;
+  visibility: hidden;
+  color: var(--cl-color-accent);
+}
+
+/* The chosen option: a tick and bold text. */
+.combobox__option[aria-selected='true'] {
+  font-weight: 600;
+}
+
+.combobox__option[aria-selected='true'] .combobox__check {
+  visibility: visible;
+}
+
+.combobox__option[aria-disabled='true'] {
+  color: var(--cl-color-text-muted);
+  cursor: not-allowed;
+}
+
+.combobox__option[aria-disabled='true']:hover {
+  background: none;
+}
+
+/* Forced colours: the highlight takes the system colours, the bar stays, and the arrow and tick follow the text. */
+@media (forced-colors: active) {
+  .combobox__toggle,
+  .combobox__check {
+    color: CanvasText;
+  }
+
+  .combobox__toggle:disabled {
+    color: GrayText;
+  }
+
+  .combobox__option[data-active] {
+    border-inline-start-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .combobox__option[aria-disabled='true'] {
+    color: GrayText;
+  }
+}

@@ -11,22 +11,26 @@ const items = [
   { id: 'archive', label: 'Archive' },
 ]
 
-// A button after the menu, so Tab and a click outside have somewhere to go.
+// Stories tagged ['!dev', '!autodocs'] test a regression or an internal detail. They are hidden from the sidebar and the
+// docs page but keep the 'test' tag, so npm test runs them, and they stay in index.json for check:browser and check:coverage.
 const meta = {
   title: 'Components/MenuButton',
   component: MenuButton,
   tags: ['autodocs'],
   args: { children: 'Actions', items, onSelect: fn() },
-  render: (args) => (
-    <>
-      <MenuButton {...args} />
-      <button type="button">Next</button>
-    </>
-  ),
 } satisfies Meta<typeof MenuButton>
 
 export default meta
 type Story = StoryObj<typeof meta>
+
+// A button after the menu, so Tab and a click outside have somewhere to go. Only the stories that need it show it,
+// so the examples start on "Actions".
+const withNext: Story['render'] = (args) => (
+  <>
+    <MenuButton {...args} />
+    <button type="button">Next</button>
+  </>
+)
 
 // Roles and names: a button that says it opens a menu, and a menu named by that button.
 export const Default: Story = {
@@ -47,6 +51,7 @@ export const Default: Story = {
 // Keyboard: ArrowDown on the trigger opens the menu on its first item. Arrows, Home and End move between items
 // and wrap at the ends. Escape closes it and gives focus back to the trigger.
 export const Keyboard: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole('button', { name: 'Actions' })
     await userEvent.tab()
@@ -73,6 +78,7 @@ export const Keyboard: Story = {
 
 // ArrowUp on the trigger opens the menu on its last item, as the menu button pattern asks.
 export const ArrowUpOpens: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ canvas }) => {
     await userEvent.tab()
     await userEvent.keyboard('{ArrowUp}')
@@ -83,6 +89,7 @@ export const ArrowUpOpens: Story = {
 
 // Choosing an item reports its id, closes the menu and gives focus back to the trigger.
 export const Choose: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ args, canvas }) => {
     const trigger = canvas.getByRole('button', { name: 'Actions' })
     await userEvent.click(trigger)
@@ -96,6 +103,7 @@ export const Choose: Story = {
 // Tab leaves the menu and closes it without choosing anything. Where focus lands after Tab is checked by
 // check:browser: user-event moves focus from the removed item, so it cannot show that step.
 export const TabCloses: Story = {
+  tags: ['!dev', '!autodocs'],
   play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
     await canvas.findByRole('menu')
@@ -108,16 +116,21 @@ export const TabCloses: Story = {
 
 // A press outside the menu closes it.
 export const ClickOutsideCloses: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: withNext,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
     await canvas.findByRole('menu')
     await userEvent.click(canvas.getByRole('button', { name: 'Next' }))
     await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(canvas.getByRole('button', { name: 'Next' })).toHaveFocus()
   },
 }
 
 // Open in both themes, so the axe gate checks the menu itself in light and dark.
 export const OpenLight: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: withNext,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
     await canvas.findByRole('menu')
@@ -125,6 +138,8 @@ export const OpenLight: Story = {
 }
 
 export const OpenDark: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: withNext,
   globals: { theme: 'dark' },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
@@ -142,7 +157,9 @@ function MenuInDialogDemo(args: MenuButtonProps) {
   )
 }
 
+// Opens a modal on render, which would cover the whole Docs page: a test only, out of the sidebar and Docs.
 export const MenuInDialog: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => <MenuInDialogDemo {...args} />,
   play: async ({ canvas, canvasElement }) => {
     const dialog = canvasElement.querySelector('dialog')
@@ -166,6 +183,7 @@ function GrowingMenu(args: MenuButtonProps) {
 }
 
 export const ItemsGrowKeepsFocus: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => <GrowingMenu {...args} />,
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
@@ -192,6 +210,7 @@ function ChangingItems(args: MenuButtonProps) {
 
 // Items that empty and then fill again must not bring the menu back by themselves, and must not take focus.
 export const EmptyThenRefillStaysClosed: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => <ChangingItems {...args} />,
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole('button', { name: 'Actions' })
@@ -208,6 +227,7 @@ export const EmptyThenRefillStaysClosed: Story = {
 
 // Items that empty while the trigger has focus leave focus on the trigger, not on the page.
 export const EmptiedKeepsFocus: Story = {
+  tags: ['!dev', '!autodocs'],
   render: (args) => <ChangingItems {...args} />,
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole('button', { name: 'Actions' })
@@ -220,9 +240,47 @@ export const EmptiedKeepsFocus: Story = {
   },
 }
 
+// Items that empty while an item has focus close the menu, and focus goes back to the trigger, not the page.
+export const EmptiedWhileOpenReturnsFocus: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: (args) => <ChangingItems {...args} />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole('button', { name: 'Actions' })
+    await userEvent.click(trigger)
+    await waitFor(() => expect(canvas.getByRole('menuitem', { name: 'Duplicate' })).toHaveFocus())
+    window.dispatchEvent(new CustomEvent('set-items', { detail: [] }))
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(trigger).toHaveFocus()
+  },
+}
+
+// Items that shrink while the last item has focus move focus to the new last item, still inside the menu:
+// arrows keep working, and Escape returns focus to the trigger.
+export const ItemsShrinkKeepsFocusInMenu: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: (args) => <ChangingItems {...args} />,
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole('button', { name: 'Actions' })
+    await userEvent.click(trigger)
+    await userEvent.keyboard('{End}')
+    await expect(canvas.getByRole('menuitem', { name: 'Archive' })).toHaveFocus()
+    window.dispatchEvent(new CustomEvent('set-items', { detail: items.slice(0, 2) }))
+    await waitFor(() => expect(canvas.getAllByRole('menuitem')).toHaveLength(2))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(canvas.getByRole('menuitem', { name: 'Rename' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    await expect(canvas.getByRole('menuitem', { name: 'Duplicate' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(canvas.queryByRole('menu')).toBeNull())
+    await expect(trigger).toHaveFocus()
+  },
+}
+
 // With no items the trigger ignores ArrowUp and ArrowDown. ArrowUp must not leave a "last item" flag behind:
 // a later click opens on the first item.
 export const EmptyIgnoresOpenKeys: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { items: [] },
   render: (args) => <ChangingItems {...args} />,
   play: async ({ canvas }) => {
@@ -239,6 +297,7 @@ export const EmptyIgnoresOpenKeys: Story = {
 
 // Without items there is nothing to open: no empty menu, and the trigger does not claim to be expanded.
 export const NoItems: Story = {
+  render: withNext,
   args: { items: [] },
   play: async ({ canvas }) => {
     const trigger = canvas.getByRole('button', { name: 'Actions' })
@@ -248,7 +307,7 @@ export const NoItems: Story = {
   },
 }
 
-export const NoItemsDark: Story = { ...NoItems, globals: { theme: 'dark' } }
+export const NoItemsDark: Story = { ...NoItems, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
 
 // Long labels must wrap, not push the menu off a 320 px screen. Width at 320 px is checked by check:browser (reflow), not here.
 export const LongLabels: Story = {
@@ -259,11 +318,29 @@ export const LongLabels: Story = {
   },
 }
 
-export const LongLabelsDark: Story = { ...LongLabels, globals: { theme: 'dark' } }
+export const LongLabelsDark: Story = { ...LongLabels, globals: { theme: 'dark' }, tags: ['!dev', '!autodocs'] }
+
+// A trigger at the right edge of the page: the menu lines up with the trigger's end instead, so it stays on screen.
+// check:browser opens it at 320 px with normal and 200% text.
+export const AtRightEdge: Story = {
+  tags: ['!dev', '!autodocs'],
+  render: (args) => (
+    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <MenuButton {...args} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole('button', { name: 'Actions' }))
+    const box = (await canvas.findByRole('menu')).getBoundingClientRect()
+    await expect(box.right).toBeLessThanOrEqual(document.documentElement.clientWidth)
+    await expect(box.left).toBeGreaterThanOrEqual(0)
+  },
+}
 
 // The menu box, padding and border included, never wider than the screen less the 2rem gutter in its max-width.
 // A label longer than any screen makes the cap apply at every viewport width the test browser has.
 export const WidthCapsAtScreen: Story = {
+  tags: ['!dev', '!autodocs'],
   args: { children: 'A'.repeat(60), items: [{ id: 'long', label: 'B'.repeat(300) }] },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole('button', { name: 'A'.repeat(60) }))

@@ -1,0 +1,184 @@
+/* The component docs pages (ComponentDocs.tsx). Tokens only, so they follow the theme and the palette. */
+.cdocs {
+  display: grid;
+  /* minmax(0, 1fr): a wide story or table never widens the column, it scrolls in its own box. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cl-space-8);
+  min-inline-size: 0;
+  color: var(--cl-color-text);
+  font-family: var(--cl-font-sans);
+}
+
+.cdocs > * {
+  min-inline-size: 0;
+}
+
+.cdocs section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cl-space-3);
+  min-inline-size: 0;
+}
+
+.cdocs h2,
+.cdocs h3 {
+  margin: 0;
+}
+
+/* One rhythm: the lead space-2 under the title, and space-8 (the grid gap) between the blocks that follow. Storybook's
+   own margins on the title and the story frame are taken out, so the gaps here are the only ones. */
+.cdocs__head {
+  display: grid;
+  gap: var(--cl-space-2);
+}
+
+.sbdocs.sbdocs-content .cdocs__head :is(h1, p) {
+  margin: 0;
+}
+
+.sbdocs.sbdocs-content .cdocs .sbdocs-preview {
+  margin-block-start: 0;
+}
+
+.sbdocs.sbdocs-content .cdocs .sbdocs-preview-actions {
+  margin-block-end: 0;
+}
+
+.cdocs__lead {
+  margin: 0;
+  max-inline-size: 60ch;
+  font-size: var(--cl-text-lg);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.cdocs__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: var(--cl-space-4);
+}
+
+.cdocs__variant {
+  display: grid;
+  gap: var(--cl-space-1);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.cdocs__variant figcaption {
+  font-weight: 600;
+}
+
+/* Storybook's story frame keeps a 2.5rem margin of its own; in a grid the gap already spaces the cells. */
+.cdocs__variant .docblock-code-toggle,
+.cdocs__variant > div {
+  margin: 0;
+}
+
+.cdocs__dodont {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--cl-space-4);
+}
+
+.cdocs__do,
+.cdocs__dont {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-2);
+  min-inline-size: 0;
+  padding: min(var(--cl-space-4), 4vw);
+  border: 1px solid var(--cl-color-success);
+  overflow-wrap: anywhere;
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-color-surface);
+}
+
+.cdocs__dont {
+  border-style: dashed;
+  border-color: var(--cl-color-danger);
+}
+
+.cdocs__do h3 {
+  color: var(--cl-color-success);
+}
+
+.cdocs__dont h3 {
+  color: var(--cl-color-danger);
+}
+
+.cdocs__do ul,
+.cdocs__dont ul {
+  margin: 0;
+  padding-inline-start: min(var(--cl-space-6), 6vw);
+}
+
+.cdocs__note {
+  margin: 0;
+  color: var(--cl-color-text-muted);
+}
+
+.cdocs__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  background: var(--cl-color-surface);
+}
+
+.cdocs__table th,
+.cdocs__table td {
+  padding: var(--cl-space-2) var(--cl-space-3);
+  border-block-end: 1px solid var(--cl-color-divider);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.cdocs__table thead th {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+  font-weight: 600;
+}
+
+.cdocs__table tbody th {
+  font-weight: 600;
+}
+
+.cdocs kbd {
+  font-family: var(--cl-font-mono);
+  font-size: var(--cl-text-sm);
+}
+
+.cdocs__kind {
+  display: block;
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+  font-weight: 400;
+}
+
+/* A story or the props table wider than the page (320 px with 200% text) scrolls inside its own box; the page does not. */
+.cdocs .docs-story {
+  overflow-x: auto;
+}
+
+.cdocs__props {
+  overflow-x: auto;
+  contain: inline-size;
+  min-inline-size: 0;
+}
+
+.cdocs__props:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+/* A one-word name such as "VisuallyHidden" fits at 320 px with 200% text: the size follows the screen width, and the
+   word breaks only when it still cannot fit. */
+.sbdocs.sbdocs-content .cdocs h1 {
+  font-size: clamp(1.25rem, 9vw, var(--cl-text-2xl));
+  overflow-wrap: anywhere;
+}
+
+/* A variant has no code bar under its frame, so its frame needs no bottom margin either. */
+.sbdocs.sbdocs-content .cdocs__variant .sbdocs-preview {
+  margin-block-end: 0;
+}

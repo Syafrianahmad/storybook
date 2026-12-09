@@ -11,6 +11,11 @@ export type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type'> & {
   error?: string
   /** Added to the label when `required` is set, so it is read with the name. Default '(required)'; translate it here. */
   requiredLabel?: string
+  /**
+   * true (default): the error is read out when it appears (role="alert"). Set false in a form whose error summary is
+   * announced on submit and takes focus, so only the summary speaks. The error stays the control's description either way.
+   */
+  announceError?: boolean
 }
 
 // A native checkbox inside its label: a click on the text toggles it, and the browser handles Space and the checked state.
@@ -21,9 +26,11 @@ export function Checkbox({
   hint,
   error,
   requiredLabel = '(required)',
+  announceError = true,
   className,
   'aria-describedby': describedByProp,
   'aria-invalid': ariaInvalid,
+  onChange,
   ...rest
 }: CheckboxProps) {
   const generatedId = useId()
@@ -40,6 +47,11 @@ export function Checkbox({
           {...rest}
           aria-invalid={error ? true : ariaInvalid}
           aria-describedby={describedBy || undefined}
+          onChange={(event) => {
+            // Marks a change by the person, so only that one plays the check motion (not a box that loads checked).
+            event.currentTarget.dataset.changed = ''
+            onChange?.(event)
+          }}
         />
         <span className="checkbox__label">
           {label}
@@ -57,7 +69,7 @@ export function Checkbox({
             <circle cx="12" cy="12" r="10" />
             <path d="M12 8v5M12 16.5v.01" />
           </svg>
-          <span role="alert">{error}</span>
+          <span role={announceError ? 'alert' : undefined}>{error}</span>
         </div>
       )}
     </>

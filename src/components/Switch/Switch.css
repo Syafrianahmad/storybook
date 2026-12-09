@@ -1,0 +1,186 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). */
+/* The whole row is the target, at least the 44px house size, as in Checkbox. */
+.switch__row {
+  display: inline-flex;
+  /* Capped, so a label with one very long word wraps inside the row instead of widening it past the screen. */
+  box-sizing: border-box;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--cl-space-3);
+  min-height: 2.75rem;
+  padding-inline: var(--cl-space-2);
+  border-radius: var(--cl-radius-control);
+  color: var(--cl-color-text);
+  font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+  cursor: pointer;
+}
+
+/* break-word, not anywhere: a word breaks only when it is longer than the line (a long unbroken label at 320 px), so
+   "summary" is never split while the label still has room. min-width 0 lets the label take what the track leaves. */
+.switch__label {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.switch__row:hover:not(:has(:disabled)) {
+  background: var(--cl-color-accent-soft);
+}
+
+.switch__track {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+/* The input itself is the track: 2.5rem by 1.5rem, a 2px border-control edge (3:1 or more on bg and surface). On, it
+   fills with the accent. The knob is drawn over it and lets clicks through to the input. */
+.switch__input {
+  appearance: none;
+  box-sizing: border-box;
+  width: 2.5rem;
+  height: 1.5rem;
+  margin: 0;
+  border: 2px solid var(--cl-color-border-control);
+  /* radius-control like every control. The track is 1.5rem tall, so 0.75rem rounds its ends fully. */
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-surface);
+  cursor: pointer;
+}
+
+.switch__input:checked {
+  border-color: var(--cl-color-accent);
+  background: var(--cl-color-accent);
+}
+
+.switch__input:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+/* Off: a solid knob in the border colour at the start. On: a knob in on-accent at the end, with the check in the accent.
+   Both are checked pairs: border-control on surface (3:1), on-accent on accent and accent on on-accent's surface. */
+.switch__knob {
+  position: absolute;
+  top: 0.25rem;
+  /* The start side: the left in left-to-right text, the right in right-to-left text. */
+  inset-inline-start: 0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--cl-color-border-control);
+  color: transparent;
+  pointer-events: none;
+  /* Sliding to its side: motion-exit (150ms), ease-out, a transform only. */
+  transition: transform var(--cl-motion-exit) var(--cl-ease-out);
+}
+
+.switch__knob svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.switch__input:checked + .switch__knob {
+  background: var(--cl-color-on-accent);
+  color: var(--cl-color-accent);
+  transform: translateX(1rem);
+}
+
+/* On is the end side, so in right-to-left text the knob slides to the left. Read from the nearest dir attribute: the
+   build lowers :dir(rtl) to a list of :lang() values, which misses dir="rtl" on a page in any other language. :where()
+   keeps these at the base rule's weight, so the later rule wins: a dir="ltr" box inside a right-to-left page slides
+   right again. Deeper nesting (rtl inside ltr inside rtl) is not followed. */
+:where([dir='rtl']) .switch__input:checked + .switch__knob {
+  transform: translateX(-1rem);
+}
+
+:where([dir='rtl'] [dir='ltr']) .switch__input:checked + .switch__knob {
+  transform: translateX(1rem);
+}
+
+/* Disabled: a dashed border-control track on the page colour, no fill even when on, a muted knob and label. The knob's
+   side and the check still say on or off. */
+.switch:has(.switch__input:disabled) .switch__row {
+  color: var(--cl-color-text-muted);
+  cursor: not-allowed;
+}
+
+.switch__input:disabled,
+.switch__input:disabled:checked {
+  border-style: dashed;
+  border-color: var(--cl-color-border-control);
+  background: var(--cl-color-bg);
+  cursor: not-allowed;
+}
+
+.switch__input:disabled + .switch__knob {
+  background: var(--cl-color-text-muted);
+}
+
+.switch__input:disabled:checked + .switch__knob {
+  color: var(--cl-color-bg);
+}
+
+.switch__hint {
+  /* In line with the label, which starts after the row's padding, the track and the gap (on the right in right-to-left text). */
+  margin: 0 0 var(--cl-space-2);
+  margin-inline-start: calc(var(--cl-space-2) + 2.5rem + var(--cl-space-3));
+  overflow-wrap: anywhere;
+  color: var(--cl-color-text-muted);
+  font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
+}
+
+/* Reduced motion: the knob jumps to its side. */
+@media (prefers-reduced-motion: reduce) {
+  .switch__knob {
+    transition: none;
+  }
+}
+
+/* Forced colours replace backgrounds, so the track and the knob draw their own system colours: CanvasText for off,
+   Highlight for on, GrayText when disabled. The knob's side and the check stay. */
+@media (forced-colors: active) {
+  .switch__input,
+  .switch__knob {
+    forced-color-adjust: none;
+  }
+
+  .switch__input {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .switch__input:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .switch__knob {
+    background: CanvasText;
+    color: transparent;
+  }
+
+  .switch__input:checked + .switch__knob {
+    background: Canvas;
+    color: Highlight;
+  }
+
+  .switch__input:disabled,
+  .switch__input:disabled:checked {
+    border-color: GrayText;
+    background: Canvas;
+  }
+
+  .switch__input:disabled + .switch__knob {
+    background: GrayText;
+  }
+
+  .switch__input:disabled:checked + .switch__knob {
+    color: Canvas;
+  }
+
+  .switch__input:focus-visible {
+    outline-color: Highlight;
+  }
+}

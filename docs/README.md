@@ -13,6 +13,8 @@ Project documentation for the accessible React component library. For installing
 | [manual-checks.md](manual-checks.md) | Run the by-hand keyboard and screen reader checks. |
 | [../CONTEXT.md](../CONTEXT.md) | Learn the vocabulary: Token, Theme, Pairing, Contrast floor. |
 
+Page templates live in `src/templates/`. They are Storybook-only examples, not part of the package. The Dashboard template (`Templates/Dashboard`, id `templates-dashboard--default`) is a full page built from our components. It has no docs page, so open it in Storybook. The rules for templates are in [AGENTS.md](AGENTS.md), rule 10.
+
 ## Suggested order
 
 New contributor: PRD, then ARCHITECTURE, then CODE-STYLE and TESTING. AI agent: AGENTS first.

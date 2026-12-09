@@ -1,0 +1,22 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). The border, focus ring, invalid border and dashed disabled look
+   come from .tf__input in TextField.css. */
+.textarea__control {
+  display: block;
+  padding-block: var(--cl-space-2);
+  /* Taller only: a sideways handle could drag the field past its container and the screen. */
+  resize: vertical;
+}
+
+.textarea__count {
+  margin: var(--cl-space-1) 0 0;
+  color: var(--cl-color-text-muted);
+  font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
+  text-align: end;
+}
+
+/* Near and at the limit the count turns to the text colour and bold: a change of weight, not only of colour. */
+.textarea__count[data-zone='near'],
+.textarea__count[data-zone='limit'] {
+  color: var(--cl-color-text);
+  font-weight: 600;
+}

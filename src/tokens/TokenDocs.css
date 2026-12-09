@@ -1,0 +1,882 @@
+/* Docs pages for the Foundations stories. Only var(--cl-*) for colour and size. Imported by TokenDocs.tsx, never by src/index.ts, so it is not in dist. */
+.tokdoc {
+  box-sizing: border-box;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  /* Inline padding capped at 4vw, as in the templates: at 320 px with 200% text the words get the room. */
+  padding: var(--cl-space-8) min(var(--cl-space-4), 4vw);
+  color: var(--cl-color-text);
+  font-family: var(--cl-font-sans);
+  line-height: 1.5;
+}
+
+.tokdoc p {
+  margin: 0;
+}
+
+.tokdoc code {
+  font-family: var(--cl-font-mono);
+  font-size: var(--cl-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__intro h1 {
+  margin: 0;
+  /* Smaller on a narrow screen, so "Typography" at 200% text still fits 320 px whole. break-word only breaks a word
+     that is wider than the line on its own. */
+  font-size: clamp(var(--cl-text-lg), 10vw, var(--cl-text-2xl));
+  overflow-wrap: break-word;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tokdoc__intro p {
+  margin-block-start: var(--cl-space-2);
+  max-inline-size: 60ch;
+  color: var(--cl-color-text-muted);
+  /* A long name (getBoundingClientRect) breaks rather than push the page sideways at 320 px with 200% text. */
+  overflow-wrap: break-word;
+}
+
+.tokdoc__section {
+  margin-block-start: var(--cl-space-12);
+}
+
+.tokdoc__section h2 {
+  margin: 0 0 var(--cl-space-4);
+  padding-block-end: var(--cl-space-2);
+  border-block-end: 1px solid var(--cl-color-divider);
+  font-size: clamp(var(--cl-text-lg), 7vw, var(--cl-text-xl));
+  overflow-wrap: break-word;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tokdoc__section > p {
+  margin-block-end: var(--cl-space-4);
+  max-inline-size: 60ch;
+  color: var(--cl-color-text-muted);
+}
+
+.tokdoc__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--cl-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tokdoc__card {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-2);
+  min-inline-size: 0;
+  padding: var(--cl-space-4);
+  /* Transparent in colour: forced colours turn it into a visible edge, since the shadow is dropped there. */
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-panel);
+  overflow-wrap: anywhere;
+}
+
+/* A shadow shows only over a colour other than the card's own surface, so the sample sits on the page background. */
+.tokdoc__stage {
+  padding: var(--cl-space-6);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-bg);
+}
+
+.tokdoc__swatch {
+  block-size: 4.5rem;
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-control);
+}
+
+.tokdoc__use {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+}
+
+.tokdoc__sample {
+  display: grid;
+  place-items: center;
+  block-size: 3.5rem;
+  border-radius: var(--cl-radius-control);
+  font-size: var(--cl-text-xl);
+  font-weight: 600;
+}
+
+/* Non-text sample: the border colour is the pair's foreground, set inline. */
+.tokdoc__sample--box {
+  border: 0.375rem solid;
+}
+
+.tokdoc__badge {
+  justify-self: start;
+  padding: var(--cl-space-1) var(--cl-space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--cl-radius-control);
+  font-size: var(--cl-text-xs);
+  font-weight: 600;
+}
+
+/* The pairs are in pairs.ts, which tokens.test.ts checks: success on surface, and danger on danger-soft. */
+.tokdoc__badge--pass {
+  color: var(--cl-color-success);
+}
+
+.tokdoc__badge--fail {
+  color: var(--cl-color-danger);
+  background: var(--cl-color-danger-soft);
+}
+
+.tokdoc__rows {
+  display: grid;
+  gap: var(--cl-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tokdoc__row {
+  display: grid;
+  gap: var(--cl-space-2);
+  min-inline-size: 0;
+  padding-block-end: var(--cl-space-6);
+  border-block-end: 1px solid var(--cl-color-divider);
+}
+
+.tokdoc__sample-text {
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+/* The bar and its px value on one line. Square ends: a rounded 4px bar would read as a dot. */
+.tokdoc__measure {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-3);
+}
+
+.tokdoc__bar {
+  display: block;
+  flex: none;
+  block-size: 1rem;
+  background: var(--cl-color-accent);
+}
+
+.tokdoc__px {
+  color: var(--cl-color-text-muted);
+  font: 400 var(--cl-text-sm) / 1.4 var(--cl-font-mono);
+}
+
+.tokdoc__radius {
+  block-size: 5rem;
+  border: 1px solid var(--cl-color-border-control);
+  background: var(--cl-color-accent-soft);
+}
+
+.tokdoc__elevated {
+  block-size: 5rem;
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+}
+
+/* The focus ring is an outline, as in the components: width and offset come from tokens. */
+.tokdoc__ring {
+  block-size: 3rem;
+  border: 1px solid var(--cl-color-border-control);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-surface);
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+.tokdoc__track {
+  position: relative;
+  block-size: 2rem;
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-accent-soft);
+}
+
+/* Only transform moves. Under reduced motion the dot jumps to its place. */
+.tokdoc__dot {
+  position: absolute;
+  inset-block: 0.25rem;
+  inset-inline-start: 0.25rem;
+  inline-size: 1.5rem;
+  border-radius: 50%;
+  background: var(--cl-color-accent);
+  transition-property: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tokdoc__dot {
+    transition: none;
+  }
+}
+
+/* The component motion table on the Motion page. It scrolls inside its own box on a narrow screen. */
+.tokdoc__scroll {
+  overflow-x: auto;
+}
+
+.tokdoc__scroll:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+.tokdoc__table {
+  min-inline-size: 36rem;
+  border-collapse: collapse;
+  font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
+}
+
+.tokdoc__table th,
+.tokdoc__table td {
+  padding: var(--cl-space-2) var(--cl-space-3);
+  border-block-end: 1px solid var(--cl-color-divider);
+  text-align: start;
+  vertical-align: top;
+}
+
+/* Palettes page. Each card sets its palette's colours inline, so everything inside it shows that palette. */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--cl-space-4);
+  margin: var(--cl-space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.palette-card {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-3);
+  min-inline-size: 0;
+  padding: var(--cl-space-4);
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  color: var(--cl-color-text);
+  overflow-wrap: anywhere;
+}
+
+/* The card's contents sit in one section, so the card keeps its box and the section keeps the grid. */
+.palette-card__body {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-3);
+}
+
+.palette-card h2 {
+  margin: 0;
+  font-size: var(--cl-text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.palette-card h3 {
+  margin: 0;
+  font-size: var(--cl-text-md);
+  font-weight: 600;
+}
+
+.palette-card p {
+  margin: 0;
+}
+
+/* Token names stay whole while they fit (the longest fits a 320 px card at the default text size); at 200% text a name
+   wider than the card breaks rather than widening the page. */
+.palette-card code {
+  overflow-wrap: break-word;
+}
+
+.palette-card__muted,
+.palette-card__summary {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+}
+
+.palette-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2);
+}
+
+.palette-card__danger {
+  justify-self: start;
+  padding: var(--cl-space-1) var(--cl-space-2);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-danger-soft);
+  color: var(--cl-color-danger);
+  font-size: var(--cl-text-sm);
+}
+
+.palette-card__pill {
+  padding: var(--cl-space-1) var(--cl-space-2);
+  border-radius: var(--cl-radius-pill);
+  font-size: var(--cl-text-xs);
+  font-weight: 600;
+}
+
+.palette-card__pill--active {
+  background: var(--cl-color-highlight);
+  color: var(--cl-color-on-highlight);
+}
+
+.palette-card__pill--paused {
+  background: var(--cl-color-sun);
+  color: var(--cl-color-on-sun);
+}
+
+.palette-card__chart {
+  display: flex;
+  gap: var(--cl-space-1);
+}
+
+.palette-card__chart span {
+  flex: 1;
+  block-size: 1rem;
+  border-radius: var(--cl-radius-control);
+}
+
+/* Under each token: what to paste, the copy button and which components use it. */
+.tokdoc__tools {
+  display: grid;
+  gap: var(--cl-space-2);
+  min-inline-size: 0;
+}
+
+.tokdoc__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cl-space-2);
+}
+
+/* The house button, narrower: it sits under every token. */
+.tokdoc .tokdoc__copy-button {
+  padding-inline: var(--cl-space-4);
+}
+
+.tokdoc__used {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+}
+
+/* Rules: the rule in words, then a right and a wrong example side by side (one above the other when narrow). */
+.tokdoc__rule {
+  display: grid;
+  gap: var(--cl-space-4);
+  margin-block-end: var(--cl-space-8);
+}
+
+.tokdoc__rule-text {
+  max-inline-size: 65ch;
+}
+
+.tokdoc__dodont {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--cl-space-4);
+}
+
+/* Do has a solid edge and a tick, Don't a dashed edge and a cross: the words, the shapes and the line all differ, so
+   the colour is extra. Success and danger on surface are checked pairs (4.5:1), so they also pass as edges. */
+.tokdoc__example {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--cl-space-4);
+  border: 2px solid var(--cl-color-success);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__example--dont {
+  border-style: dashed;
+  border-color: var(--cl-color-danger);
+}
+
+.tokdoc__verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-1);
+  color: var(--cl-color-success);
+  font-weight: 600;
+}
+
+.tokdoc__example--dont .tokdoc__verdict {
+  color: var(--cl-color-danger);
+}
+
+.tokdoc__example-stage {
+  display: grid;
+  gap: var(--cl-space-2);
+  min-inline-size: 0;
+  padding: var(--cl-space-4);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-bg);
+}
+
+.tokdoc__why {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+}
+
+/* Small drawings inside the examples: a field (a label over a box), a card holding a button, a text sample. */
+.tokdoc__mock-field {
+  display: grid;
+}
+
+.tokdoc__mock-input {
+  display: block;
+  block-size: 2.75rem;
+  border: 1px solid var(--cl-color-border-control);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__mock-card {
+  display: grid;
+  gap: var(--cl-space-3);
+  padding: var(--cl-space-4);
+  border: 1px solid var(--cl-color-divider);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__mock-button {
+  justify-self: start;
+  padding: var(--cl-space-2) var(--cl-space-4);
+  background: var(--cl-color-accent);
+  color: var(--cl-color-on-accent);
+  font-weight: 600;
+}
+
+/* A text sample on a pair that fails: the words are drawn by ::before from data-sample, so axe's contrast rule, which
+   reads text nodes, does not fail the page for a sample that is wrong on purpose. Its ratio is printed beside it. */
+.tokdoc__pair-sample {
+  display: grid;
+  place-items: center;
+  min-block-size: 3.5rem;
+  padding: var(--cl-space-2);
+  border-radius: var(--cl-radius-control);
+  font-weight: 600;
+}
+
+.tokdoc__pair-sample::before {
+  content: attr(data-sample);
+}
+
+/* The allowed pairs: one entry per text colour, its backgrounds as wrapping chips, so nothing scrolls at 320 px. */
+.tokdoc__pairs {
+  display: grid;
+  gap: var(--cl-space-4);
+  margin: 0;
+}
+
+.tokdoc__pairs dd {
+  margin: var(--cl-space-2) 0 0;
+}
+
+.tokdoc__pairs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tokdoc__pairs li {
+  padding: var(--cl-space-1) var(--cl-space-2);
+  border: 1px solid var(--cl-color-border-control);
+  border-radius: var(--cl-radius-control);
+}
+
+/* A plain list of rules, with the page's bullets. */
+.tokdoc__list {
+  display: grid;
+  gap: var(--cl-space-2);
+  max-inline-size: 65ch;
+  margin: 0;
+  padding-inline-start: var(--cl-space-6);
+}
+
+/* Focus & States: one block per component, its states as cards that wrap (one per line at 320 px). */
+.tokdoc__states {
+  display: grid;
+  gap: var(--cl-space-3);
+  justify-items: start;
+  margin-block-end: var(--cl-space-8);
+}
+
+.tokdoc__states h3 {
+  margin: 0;
+  font-size: var(--cl-text-lg);
+  font-weight: 600;
+}
+
+.tokdoc__state-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--cl-space-3);
+  justify-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tokdoc__state {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-3);
+  min-inline-size: 0;
+  padding: var(--cl-space-4);
+  /* Transparent in colour: forced colours turn it into a visible edge. */
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-panel);
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__state-name {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+  font-weight: 600;
+}
+
+/* Room around the sample, so a focus ring drawn outside the control is not cut off. */
+.tokdoc__sample-box {
+  min-inline-size: 0;
+  padding: var(--cl-space-1);
+}
+
+/* Layout & Reflow: the live grid demo and the measured values. */
+.tokdoc__demo {
+  display: grid;
+  gap: var(--cl-space-3);
+  margin-block-start: var(--cl-space-6);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__slider {
+  font-weight: 600;
+}
+
+/* The native range input, at least 44px tall to hit, with the house ring. */
+.tokdoc__range {
+  inline-size: min(100%, 24rem);
+  min-block-size: 2.75rem;
+  margin: 0;
+  accent-color: var(--cl-color-accent);
+}
+
+.tokdoc__range:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+.tokdoc__measured {
+  font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-mono);
+}
+
+.tokdoc__fit {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--cl-space-4);
+  max-inline-size: 100%;
+  padding: var(--cl-space-3);
+  border: 1px dashed var(--cl-color-border-control);
+  border-radius: var(--cl-radius-panel);
+}
+
+.tokdoc__fit-cell {
+  min-inline-size: 0;
+  padding: var(--cl-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-panel);
+}
+
+.tokdoc__note {
+  margin-block-start: var(--cl-space-4);
+  max-inline-size: 65ch;
+  color: var(--cl-color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Right-to-left & language: each component twice, left to right and right to left, side by side. */
+.tokdoc__pairs-rtl {
+  display: grid;
+  gap: var(--cl-space-6);
+}
+
+.tokdoc__direction-pair h3 {
+  margin: 0 0 var(--cl-space-2);
+  font-size: var(--cl-text-md);
+  font-weight: 600;
+}
+
+.tokdoc__directions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--cl-space-4);
+}
+
+.tokdoc__direction {
+  display: grid;
+  align-content: start;
+  gap: var(--cl-space-3);
+  min-inline-size: 0;
+  /* Capped at 4vw, as the page padding: at 320 px with 200% text a Switch row needs the room. */
+  padding: min(var(--cl-space-4), 4vw);
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__direction-name {
+  color: var(--cl-color-text-muted);
+  font-size: var(--cl-text-sm);
+}
+
+.tokdoc__icon-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-4);
+}
+
+.tokdoc__icon-sample {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-1);
+}
+
+/* An attribute selector, not :dir(): the minifier lowers :dir() to a :lang() list that does not match. */
+[dir='rtl'] .tokdoc__flip {
+  transform: scaleX(-1);
+}
+
+.tokdoc__translated {
+  display: grid;
+  gap: var(--cl-space-4);
+  box-sizing: border-box;
+  inline-size: min(100%, 18rem);
+  padding: var(--cl-space-4);
+  border: 1px dashed var(--cl-color-border-control);
+  border-radius: var(--cl-radius-panel);
+  hyphens: auto;
+}
+
+.tokdoc__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-2) var(--cl-space-6);
+  margin: 0 0 var(--cl-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+/* Target size: the measured hit areas, outlined. Dashed is 24 by 24 or more, dotted is smaller (passing by spacing or
+   failing), so the verdict is not colour alone. :not(:focus-visible) leaves the focus ring alone. */
+.tokdoc__targets[data-overlay] [data-hit]:not(:focus-visible) {
+  outline: 2px dashed var(--cl-color-accent);
+  outline-offset: 0;
+}
+
+.tokdoc__targets[data-overlay] :is([data-hit='fails'], [data-hit='spacing']):not(:focus-visible) {
+  outline-style: dotted;
+  outline-color: var(--cl-color-danger);
+}
+
+.tokdoc__targets {
+  margin-block-start: var(--cl-space-4);
+}
+
+.tokdoc__target-template {
+  display: grid;
+  gap: var(--cl-space-4);
+  margin-block-start: var(--cl-space-6);
+  /* The template brings its own padding and cards, so it runs to the page's edges (minus the page padding it cancels):
+     nested in a box of its own it was 40 px too wide at 320 px with 200% text. */
+  margin-inline: calc(-1 * min(var(--cl-space-4), 4vw));
+  padding-block-start: var(--cl-space-4);
+  border-block-start: 1px dashed var(--cl-color-border-control);
+  min-inline-size: 0;
+}
+
+/* User preferences: one block per preference, its rules, its live state and an example. */
+.tokdoc__pref {
+  display: grid;
+  gap: var(--cl-space-3);
+  max-inline-size: 65ch;
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__pref-example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-3);
+  padding: min(var(--cl-space-4), 4vw);
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__pref-example > * {
+  min-inline-size: 0;
+}
+
+/* Data visualization: the series markers use the Dashboard's shapes (filled circle, hollow square, diamond). */
+.tokdoc__marker {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+
+.tokdoc__marker--1 {
+  border-radius: 50%;
+  background: var(--cl-color-chart-1);
+}
+
+.tokdoc__marker--2 {
+  border: 2px solid var(--cl-color-chart-2);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__marker--3 {
+  background: var(--cl-color-chart-3);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.tokdoc__marker--plain {
+  border-radius: 50%;
+}
+
+.tokdoc__series {
+  display: flex;
+  align-items: center;
+  gap: var(--cl-space-3);
+}
+
+.tokdoc__series-swatch {
+  inline-size: 3rem;
+  block-size: 2rem;
+  border-radius: var(--cl-radius-control);
+}
+
+.tokdoc__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-2) var(--cl-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--cl-text-sm);
+}
+
+.tokdoc__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cl-space-2);
+}
+
+.tokdoc__chart {
+  display: grid;
+  gap: var(--cl-space-3);
+}
+
+.tokdoc__chart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--cl-space-2);
+  min-block-size: 8rem;
+}
+
+/* Each column shrinks with the card: the bar is at most 2rem wide, and a name breaks only if it is wider than its column. */
+.tokdoc__chart-col {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  gap: var(--cl-space-1);
+  min-inline-size: 0;
+  max-inline-size: 5rem;
+  font-size: var(--cl-text-xs);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.tokdoc__chart-bar {
+  box-sizing: border-box;
+  inline-size: min(100%, 2rem);
+  border-radius: var(--cl-radius-control) var(--cl-radius-control) 0 0;
+}
+
+.tokdoc__chart-bar--1 {
+  background: var(--cl-color-chart-1);
+}
+
+.tokdoc__chart-bar--2 {
+  border: 2px solid var(--cl-color-chart-2);
+  border-block-end: 0;
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__chart-bar--3 {
+  background: var(--cl-color-chart-3);
+}
+
+.tokdoc__sim-stage {
+  display: grid;
+  gap: var(--cl-space-3);
+  min-inline-size: 0;
+  padding: min(var(--cl-space-3), 3vw);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__sim-swatches {
+  display: flex;
+  gap: var(--cl-space-2);
+}
+
+.tokdoc__sim-swatch {
+  inline-size: 2rem;
+  block-size: 1.5rem;
+  border-radius: var(--cl-radius-control);
+}
+
+/* Writing for the interface: the strings read from the sources. */
+.tokdoc__strings {
+  display: grid;
+  gap: var(--cl-space-1);
+  margin: var(--cl-space-2) 0 var(--cl-space-4);
+  padding-inline-start: var(--cl-space-6);
+  overflow-wrap: anywhere;
+}
+
+.tokdoc__strings .tokdoc__used {
+  display: inline;
+}
+
+.tokdoc__mock-placeholder {
+  display: flex;
+  align-items: center;
+  padding-inline: var(--cl-space-3);
+  color: var(--cl-color-text-muted);
+}

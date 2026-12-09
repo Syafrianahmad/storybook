@@ -1,0 +1,157 @@
+/* Finding your way on the long Foundations pages (stage 12): the "On this page" links, the folded "Used by" lists and the
+   contrast matrix of the Colors page. Tokens only. */
+
+.tokdoc__toc {
+  margin-block-start: var(--cl-space-6);
+  padding: var(--cl-space-3) var(--cl-space-4);
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__toc ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cl-space-1) var(--cl-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 24 px tall at least (WCAG 2.5.8), as every other small target on these pages. */
+.tokdoc__toc a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
+  color: var(--cl-color-accent);
+  overflow-wrap: anywhere;
+}
+
+/* A section reached from a link starts below the top edge, not glued to it. */
+.tokdoc__section {
+  scroll-margin-block-start: var(--cl-space-4);
+}
+
+details.tokdoc__used summary {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 1.5rem;
+  cursor: pointer;
+}
+
+details.tokdoc__used p {
+  margin: var(--cl-space-1) 0 0;
+}
+
+/* The contrast matrix: text and non-text colours down the side, backgrounds across the top. Wider than a phone, so it
+   scrolls inside its own focusable, named box (WCAG 1.4.10 allows that for a data table); the page itself does not. */
+.tokdoc__matrix-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  /* Its width comes from the page, never from the table inside (a grid track would otherwise grow to fit the table). */
+  contain: inline-size;
+  /* The containing block of the hidden "Not checked" words (position: absolute), so they stay inside the box. */
+  position: relative;
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-color-surface);
+}
+
+.tokdoc__matrix-scroll:focus-visible {
+  outline: var(--cl-focus-width) solid var(--cl-color-accent);
+  outline-offset: var(--cl-focus-offset);
+}
+
+.tokdoc__matrix {
+  border-collapse: collapse;
+  font-size: var(--cl-text-sm);
+}
+
+.tokdoc__matrix caption {
+  padding: var(--cl-space-3) var(--cl-space-3) 0;
+  color: var(--cl-color-text-muted);
+  text-align: start;
+}
+
+.tokdoc__matrix th,
+.tokdoc__matrix td {
+  padding: var(--cl-space-2) var(--cl-space-1);
+  border-block-end: 1px solid var(--cl-color-divider);
+  text-align: start;
+  vertical-align: top;
+}
+
+.tokdoc__matrix thead th {
+  vertical-align: bottom;
+  font-weight: 600;
+}
+
+/* The first column and the cells' inline start line up with the caption and the group labels. */
+.tokdoc__matrix :is(th, td):first-child {
+  padding-inline-start: var(--cl-space-3);
+}
+
+/* The row headers stay in view while the columns scroll under them. */
+.tokdoc__matrix tbody th[scope='row'] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--cl-color-surface);
+  font-weight: 600;
+}
+
+.tokdoc__matrix .tokdoc__matrix-group th {
+  padding-block-start: var(--cl-space-4);
+  color: var(--cl-color-text-muted);
+  font-weight: 600;
+}
+
+/* The sample over the ratio and its tick or cross: narrow, so twelve backgrounds fit across 1280 px. */
+.tokdoc__matrix-cell {
+  display: grid;
+  justify-items: start;
+  gap: var(--cl-space-1);
+  white-space: nowrap;
+}
+
+.tokdoc__matrix-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  color: var(--cl-color-success);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tokdoc__matrix-result--fail {
+  padding-inline: var(--cl-space-1);
+  border-radius: var(--cl-radius-control);
+  background: var(--cl-color-danger-soft);
+  color: var(--cl-color-danger);
+}
+
+.tokdoc__matrix-icon {
+  inline-size: 1em;
+  block-size: 1em;
+  flex: none;
+}
+
+/* Words in the pair's own colours, drawn by ::before and hidden from screen readers, so a pair that fails on purpose
+   does not fail the page's axe check. A non-text pair shows a box edge instead of words. */
+.tokdoc__matrix-sample {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 1.25rem;
+  border: 2px solid transparent;
+  border-radius: var(--cl-radius-control);
+  font-weight: 600;
+}
+
+.tokdoc__matrix-sample::before {
+  content: attr(data-sample);
+}
+
+.tokdoc__matrix-none {
+  color: var(--cl-color-text-muted);
+}

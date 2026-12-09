@@ -18,7 +18,7 @@ export default defineConfig({
   test: {
     projects: [{
       extends: true,
-      test: { name: 'tokens', include: ['src/tokens/**/*.test.ts'], environment: 'node' },
+      test: { name: 'tokens', include: ['src/tokens/**/*.test.ts', 'src/docs/**/*.test.ts'], environment: 'node' },
     }, {
       extends: true,
       plugins: [
@@ -27,6 +27,8 @@ export default defineConfig({
       })],
       test: {
         name: 'storybook',
+        // The Dashboard story hit the 15 s default on a busy machine (normally 3.6-6.3 s).
+        testTimeout: 30000,
         browser: {
           enabled: true,
           headless: true,

@@ -1,62 +1,50 @@
-import { useId } from 'react'
 import type { ComponentPropsWithRef } from 'react'
+import { Field } from './Field'
 import './TextField.css'
 
 export type TextFieldProps = ComponentPropsWithRef<'input'> & {
+  /** The visible label. It is the accessible name. */
   label: string
+  /** Help text under the label. Read as the description, before the error. */
   hint?: string
+  /** Shown under the field and marks it invalid. The consumer decides when, usually after blur. */
   error?: string
   /** Text read after the label when the field is required. Default '(required)'; translate it here. */
   requiredLabel?: string
+  /**
+   * true (default): the error is read out when it appears (role="alert"). Set false in a form whose error summary is
+   * announced on submit and takes focus, so only the summary speaks. The error stays the control's description either way.
+   */
+  announceError?: boolean
 }
 
 // The consumer decides when an error shows (usually after blur); TextField only wires it up.
-// The error slot always exists, so a one-line error never moves what is below the field.
+// The label, hint, error slot and aria-describedby come from Field, which Select and Textarea share.
 export function TextField({
   label,
   hint,
   error,
   requiredLabel = '(required)',
+  announceError,
   id,
   className,
-  'aria-describedby': describedByProp,
-  'aria-invalid': ariaInvalid,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   ...rest
 }: TextFieldProps) {
-  const generatedId = useId()
-  const inputId = id ?? generatedId
-  const hintId = `${inputId}-hint`
-  const errorId = `${inputId}-error`
-  // The consumer's ids are added, not swapped in: an extra aria-describedby must not drop the hint or error.
-  const describedBy = [hint && hintId, error && errorId, describedByProp].filter(Boolean).join(' ')
   return (
-    <div className="tf">
-      <label className="tf__label" htmlFor={inputId}>
-        {rest.required ? `${label} ${requiredLabel}` : label}
-      </label>
-      {hint && (
-        <p className="tf__hint" id={hintId}>
-          {hint}
-        </p>
-      )}
-      <input
-        id={inputId}
-        className={['tf__input', className].filter(Boolean).join(' ')}
-        {...rest}
-        aria-invalid={error ? true : ariaInvalid}
-        aria-describedby={describedBy || undefined}
-      />
-      <div className="tf__error" id={errorId}>
-        {error && (
-          <>
-            <svg className="tf__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 8v5M12 16.5v.01" />
-            </svg>
-            <span role="alert">{error}</span>
-          </>
-        )}
-      </div>
-    </div>
+    <Field
+      label={label}
+      hint={hint}
+      error={error}
+      required={rest.required}
+      requiredLabel={requiredLabel}
+      announceError={announceError}
+      id={id}
+      describedBy={describedBy}
+      invalid={invalid}
+    >
+      {(control) => <input className={['tf__input', className].filter(Boolean).join(' ')} {...rest} {...control} />}
+    </Field>
   )
 }

@@ -5,19 +5,90 @@
   align-items: center;
   gap: var(--cl-space-3);
   min-height: 2.75rem;
+  padding-inline: var(--cl-space-2);
+  border-radius: var(--cl-radius-control);
   color: var(--cl-color-text);
   font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
   cursor: pointer;
   overflow-wrap: anywhere; /* a long unbroken label wraps at 320 px instead of running past the edge */
 }
 
+/* The hover fills the whole row. A disabled row gets none: it is not a target. */
+.checkbox:hover:not(:has(:disabled)) {
+  background: var(--cl-color-accent-soft);
+}
+
 /* The box stays the browser's own control, tinted with the accent colour. */
+/* The browser's default margin would push the label text off the hint's left edge. */
 .checkbox__input {
   flex: none;
+  margin: 0;
   width: 1.25rem;
   height: 1.25rem;
   accent-color: var(--cl-color-accent);
   cursor: pointer;
+}
+
+/* Disabled. The browser greys its own box to about 3:1 in dark and leaves the label as it is, so the box is drawn here:
+   a dashed border-control square (3:1 or more on bg and surface) with no fill, a muted label, and the check drawn by the
+   label (an input has no ::after in every browser). Enabled boxes stay the browser's own. */
+.checkbox:has(.checkbox__input:disabled) {
+  position: relative;
+  color: var(--cl-color-text-muted);
+  cursor: not-allowed;
+}
+
+.checkbox__input:disabled {
+  appearance: none;
+  box-sizing: border-box;
+  border: 2px dashed var(--cl-color-border-control);
+  border-radius: var(--cl-space-1);
+  background: none;
+  cursor: not-allowed;
+}
+
+/* The check: two borders turned 45 degrees, centred on the box (the box starts after the row's space-2 padding). */
+.checkbox:has(.checkbox__input:disabled:checked)::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(var(--cl-space-2) + 0.4375rem);
+  top: 50%;
+  box-sizing: border-box;
+  width: 0.375rem;
+  height: 0.75rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-60%) rotate(45deg);
+}
+
+/* Forced colours: the browser's own disabled box, which it draws in GrayText. */
+@media (forced-colors: active) {
+  .checkbox__input:disabled {
+    appearance: auto;
+  }
+
+  .checkbox:has(.checkbox__input:disabled:checked)::after {
+    content: none;
+  }
+}
+
+/* Checking the box: it grows from 80% and fades in from 60% over motion-exit (150ms), ease-out. The browser draws the
+   check, so the whole box moves. data-changed is set by the first change, so a box that loads checked does not move. */
+.checkbox__input[data-changed]:checked {
+  animation: checkbox-check var(--cl-motion-exit) var(--cl-ease-out);
+}
+
+@keyframes checkbox-check {
+  from {
+    opacity: 0.6;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkbox__input[data-changed]:checked {
+    animation: none;
+  }
 }
 
 .checkbox__input:focus-visible {
@@ -27,7 +98,7 @@
 
 /* Hint and error sit under the row, indented to line up with the label text. */
 .checkbox__hint {
-  margin: 0 0 var(--cl-space-2) calc(1.25rem + var(--cl-space-3));
+  margin: 0 0 var(--cl-space-2) calc(var(--cl-space-2) + 1.25rem + var(--cl-space-3));
   overflow-wrap: anywhere;
   color: var(--cl-color-text-muted);
   font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
@@ -37,7 +108,7 @@
   display: flex;
   gap: var(--cl-space-2);
   align-items: flex-start;
-  margin: var(--cl-space-1) 0 0 calc(1.25rem + var(--cl-space-3));
+  margin: var(--cl-space-1) 0 0 calc(var(--cl-space-2) + 1.25rem + var(--cl-space-3));
   overflow-wrap: anywhere;
   color: var(--cl-color-danger);
   font: 400 var(--cl-text-sm) / 1.45 var(--cl-font-sans);
