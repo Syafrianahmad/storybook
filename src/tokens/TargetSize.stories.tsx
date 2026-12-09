@@ -286,8 +286,14 @@ function TargetDocs() {
             <Example id="table-sort">
               <Table
                 caption="Projects"
-                columns={[{ id: 'name', header: 'Project', rowHeader: true, cell: (row: { name: string }) => row.name, sortValue: (row) => row.name }]}
-                rows={[{ name: 'Atlas' }, { name: 'Borealis' }]}
+                columns={[
+                  { id: 'name', header: 'Project', rowHeader: true, cell: (row: { name: string; owner: string }) => row.name, sortValue: (row) => row.name },
+                  { id: 'owner', header: 'Owner', cell: (row) => row.owner },
+                ]}
+                rows={[
+                  { name: 'Atlas', owner: 'Dewi' },
+                  { name: 'Borealis', owner: 'Arif' },
+                ]}
                 rowKey={(row) => row.name}
                 narrow="stack"
               />
