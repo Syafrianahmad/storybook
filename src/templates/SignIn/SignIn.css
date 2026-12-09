@@ -1,0 +1,43 @@
+/* Every value comes from src/tokens/tokens.css (--cl-*). Class prefix: si (Sign in). */
+.si {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: start;
+  padding: var(--cl-space-8) min(var(--cl-space-4), 4vw);
+  color: var(--cl-color-text);
+  font: 400 var(--cl-text-md) / 1.5 var(--cl-font-sans);
+}
+
+.si__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cl-space-4);
+  box-sizing: border-box;
+  inline-size: min(100%, 26rem);
+  padding: var(--cl-space-6) min(var(--cl-space-6), 4vw);
+  border: 1px solid transparent;
+  border-radius: var(--cl-radius-card);
+  background: var(--cl-color-surface);
+  box-shadow: var(--cl-shadow-panel);
+}
+
+.si h1 {
+  margin: 0;
+  font: 600 clamp(1.25rem, 10vw, var(--cl-text-2xl)) / 1.15 var(--cl-font-sans);
+  overflow-wrap: break-word;
+}
+
+.si__note {
+  margin: 0;
+  color: var(--cl-color-text-muted);
+}
+
+.si__note code {
+  font-family: var(--cl-font-mono);
+}
+
+/* The status is in the page before it has a message, so the message is read when it appears. Empty, it takes no room. */
+.si__status:has(:empty):not(:has(span)) {
+  display: none;
+}

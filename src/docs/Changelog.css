@@ -1,0 +1,55 @@
+/* The Changelog page. Only var(--cl-*) for colour and size. Imported by Changelog.tsx, never by src/index.ts. */
+
+.clog__list {
+  display: grid;
+  gap: var(--cl-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One entry: the badge and the file name on a line, the summary under them. */
+.clog__item {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: start;
+  gap: var(--cl-space-2) var(--cl-space-4);
+  padding: var(--cl-space-4);
+  border: 1px solid var(--cl-color-divider);
+  border-radius: var(--cl-radius-panel);
+  background: var(--cl-color-surface);
+}
+
+.clog__summary {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  color: var(--cl-color-text);
+  text-wrap: pretty;
+}
+
+.clog__id {
+  grid-column: 2;
+  color: var(--cl-color-text-muted);
+  font-family: var(--cl-font-mono);
+  font-size: var(--cl-text-xs);
+  overflow-wrap: anywhere;
+}
+
+.clog__empty {
+  margin: 0;
+  color: var(--cl-color-text-muted);
+}
+
+/* A narrow screen: the badge sits over the summary, so the text has the whole width. */
+@media (max-width: 40rem) {
+  .clog__item {
+    grid-template-columns: 1fr;
+  }
+
+  .clog__summary,
+  .clog__id {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

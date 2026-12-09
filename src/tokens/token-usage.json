@@ -29,7 +29,8 @@
       ],
       "templates": [
         "Dashboard",
-        "Settings form"
+        "Settings form",
+        "SignIn"
       ]
     },
     "--cl-color-text": {
@@ -50,7 +51,8 @@
       ],
       "templates": [
         "Dashboard",
-        "Settings form"
+        "Settings form",
+        "SignIn"
       ]
     },
     "--cl-color-text-muted": {
@@ -70,7 +72,8 @@
       ],
       "templates": [
         "Dashboard",
-        "Settings form"
+        "Settings form",
+        "SignIn"
       ]
     },
     "--cl-color-divider": {
@@ -245,7 +248,8 @@
       ],
       "templates": [
         "Dashboard",
-        "Settings form"
+        "Settings form",
+        "SignIn"
       ]
     },
     "--cl-shadow-overlay": {
@@ -276,13 +280,15 @@
       ],
       "templates": [
         "Dashboard",
-        "Settings form"
+        "Settings form",
+        "SignIn"
       ]
     },
     "--cl-font-mono": {
       "components": [],
       "templates": [
-        "Dashboard"
+        "Dashboard",
+        "SignIn"
       ]
     },
     "--cl-text-xs": {
@@ -328,7 +334,8 @@
       ],
       "templates": [
         "Dashboard",
-        "Settings form"
+        "Settings form",
+        "SignIn"
       ]
     },
     "--cl-text-lg": {
@@ -349,7 +356,8 @@
     "--cl-text-2xl": {
       "components": [],
       "templates": [
-        "Dashboard"
+        "Dashboard",
+        "SignIn"
       ]
     },
     "--cl-text-3xl": {
@@ -423,7 +431,8 @@
       ],
       "templates": [
         "Dashboard",
-        "Settings form"
+        "Settings form",
+        "SignIn"
       ]
     },
     "--cl-space-6": {
@@ -434,7 +443,8 @@
       ],
       "templates": [
         "Dashboard",
-        "Settings form"
+        "Settings form",
+        "SignIn"
       ]
     },
     "--cl-space-8": {
@@ -442,7 +452,8 @@
         "Button"
       ],
       "templates": [
-        "Dashboard"
+        "Dashboard",
+        "SignIn"
       ]
     },
     "--cl-space-12": {
@@ -486,7 +497,8 @@
       ],
       "templates": [
         "Dashboard",
-        "Settings form"
+        "Settings form",
+        "SignIn"
       ]
     },
     "--cl-radius-pill": {

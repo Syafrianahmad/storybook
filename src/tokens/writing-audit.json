@@ -197,6 +197,12 @@
         "files": [
           "templates/SettingsForm/SettingsForm.tsx"
         ]
+      },
+      {
+        "text": "Sign in",
+        "files": [
+          "templates/SignIn/SignIn.tsx"
+        ]
       }
     ],
     "labels": [
@@ -225,7 +231,8 @@
         "text": "Email",
         "files": [
           "components/TextField/TextField.stories.tsx",
-          "templates/SettingsForm/SettingsForm.tsx"
+          "templates/SettingsForm/SettingsForm.tsx",
+          "templates/SignIn/SignIn.tsx"
         ]
       },
       {
@@ -329,6 +336,18 @@
         "files": [
           "templates/SettingsForm/SettingsForm.tsx"
         ]
+      },
+      {
+        "text": "Password",
+        "files": [
+          "templates/SignIn/SignIn.tsx"
+        ]
+      },
+      {
+        "text": "Keep me signed in on this device",
+        "files": [
+          "templates/SignIn/SignIn.tsx"
+        ]
       }
     ],
     "hints": [
@@ -360,6 +379,12 @@
         "text": "Sign-ins from a new device.",
         "files": [
           "templates/SettingsForm/SettingsForm.tsx"
+        ]
+      },
+      {
+        "text": "At least 8 characters.",
+        "files": [
+          "templates/SignIn/SignIn.tsx"
         ]
       }
     ],
@@ -521,6 +546,12 @@
         "text": "This is a demo: no account was deleted.",
         "files": [
           "templates/SettingsForm/SettingsForm.tsx"
+        ]
+      },
+      {
+        "text": "That email and password do not match. Check them and try again. Signed in. This is a demo, so nothing was saved.",
+        "files": [
+          "templates/SignIn/SignIn.tsx"
         ]
       }
     ],

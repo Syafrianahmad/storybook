@@ -111,7 +111,7 @@ const preview: Preview = {
   ],
   parameters: {
     // Introduction (src/docs/Introduction.mdx) first, then the tokens, the components and the page templates.
-    options: { storySort: { order: ['Introduction', 'Foundations', 'Components', 'Templates'] } },
+    options: { storySort: { order: ['Introduction', 'Changelog', 'Foundations', 'Components', 'Templates'] } },
     // The docs pages in the library's own type and colours, in the toolbar's theme: Storybook's own parts (the props
     // table, the story frames' toolbar, the controls) take the light or dark docs theme below; preview.css puts the
     // headings and text on the tokens.
